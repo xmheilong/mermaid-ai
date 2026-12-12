@@ -19,7 +19,10 @@ export const setSelectionLines = StateEffect.define<readonly number[]>();
 
 const lineMark = Decoration.line({ class: "cm-selected-line" });
 
-function decorationsFor(lines: readonly number[], doc: EditorView["state"]["doc"]): DecorationSet {
+function decorationsFor(
+  lines: readonly number[],
+  doc: EditorView["state"]["doc"],
+): DecorationSet {
   const built: Array<Range<Decoration>> = [];
   for (const line of new Set(lines)) {
     if (!Number.isInteger(line) || line < 0 || line >= doc.lines) continue;

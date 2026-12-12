@@ -16,7 +16,7 @@ beforeAll(() => {
   }
 });
 
-const code = "flowchart TD\n    A[\"Start\"]\n    B[\"End\"]\n    A --> B\n    B --> A\n";
+const code = 'flowchart TD\n    A["Start"]\n    B["End"]\n    A --> B\n    B --> A\n';
 
 function node(id: string, selected: boolean): AnyNode {
   return {
@@ -39,7 +39,7 @@ function loadState(nodes: AnyNode[], edges: FlowEdge[]) {
 /** The text of the row the highlight sits on, if there is one. */
 function highlightedText(): string | null {
   const row = document.querySelector<HTMLElement>(".cm-selected-line");
-  return row ? row.textContent?.trim() ?? null : null;
+  return row ? (row.textContent?.trim() ?? null) : null;
 }
 
 describe("the canvas selection's highlight in the code", () => {
@@ -47,9 +47,7 @@ describe("the canvas selection's highlight in the code", () => {
     loadState([node("A", false), node("B", false)], [edge("e0_A_B", "A", "B", true)]);
     render(<CodePanel />);
     try {
-      await waitFor(() =>
-        expect(highlightedText()).toBe("A --> B"),
-      );
+      await waitFor(() => expect(highlightedText()).toBe("A --> B"));
     } finally {
       cleanup();
     }
@@ -59,7 +57,7 @@ describe("the canvas selection's highlight in the code", () => {
     loadState([node("A", false), node("B", true)], [edge("e0_A_B", "A", "B", false)]);
     render(<CodePanel />);
     try {
-      await waitFor(() => expect(highlightedText()).toBe("B[\"End\"]"));
+      await waitFor(() => expect(highlightedText()).toBe('B["End"]'));
     } finally {
       cleanup();
     }

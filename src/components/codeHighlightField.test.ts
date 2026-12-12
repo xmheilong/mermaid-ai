@@ -1,7 +1,11 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { applySelectionLines, selectionLinesField, setSelectionLines } from "./codeHighlightField";
+import {
+  applySelectionLines,
+  selectionLinesField,
+  setSelectionLines,
+} from "./codeHighlightField";
 
 const doc = "flowchart TD\n    A --> B\n    B --> C\n";
 

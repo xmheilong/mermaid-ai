@@ -19,19 +19,19 @@ const e = (source: string, target: string, label = ""): SelEdge => ({
 
 describe("codeLinesForSelection", () => {
   it("finds an edge's own statement line", () => {
-    const code = "flowchart TD\n    A[\"Start\"]\n    B[\"End\"]\n    A --> B\n";
+    const code = 'flowchart TD\n    A["Start"]\n    B["End"]\n    A --> B\n';
     expect(codeLinesForSelection(code, [], [e("A", "B")])).toEqual([3]);
   });
 
   it("finds each node's own statement line", () => {
-    const code = "flowchart TD\n    A[\"Start\"]\n    B[\"End\"]\n    A --> B\n";
+    const code = 'flowchart TD\n    A["Start"]\n    B["End"]\n    A --> B\n';
     expect(codeLinesForSelection(code, [n("A")], [])).toEqual([1]);
     expect(codeLinesForSelection(code, [n("B")], [])).toEqual([2]);
   });
 
   it("falls back to the introducing line when a node has no statement of its own", () => {
     // `N` is only ever named inside the edge that introduces it.
-    const code = "flowchart TD\n    A --> N[\"Late\"]\n";
+    const code = 'flowchart TD\n    A --> N["Late"]\n';
     expect(codeLinesForSelection(code, [n("N")], [])).toEqual([1]);
   });
 
@@ -44,20 +44,19 @@ describe("codeLinesForSelection", () => {
   });
 
   it("matches whole identifiers, not substrings", () => {
-    const code =
-      "flowchart TD\n    endpoint[\"E\"]\n    end_[\"F\"]\n    endpoint --> end_\n";
+    const code = 'flowchart TD\n    endpoint["E"]\n    end_["F"]\n    endpoint --> end_\n';
     expect(codeLinesForSelection(code, [], [e("endpoint", "end_")])).toEqual([3]);
     expect(codeLinesForSelection(code, [n("end_")], [])).toEqual([2]);
   });
 
   it("ignores comment and metadata lines", () => {
     const code =
-      "flowchart TD\n    A --> B\n    %% graph:positions {\"A\":{\"x\":1,\"y\":2},\"B\":{\"x\":3,\"y\":4}}\n";
+      'flowchart TD\n    A --> B\n    %% graph:positions {"A":{"x":1,"y":2},"B":{"x":3,"y":4}}\n';
     expect(codeLinesForSelection(code, [], [e("A", "B")])).toEqual([1]);
   });
 
   it("does not match an id quoted inside another node's label", () => {
-    const code = "flowchart TD\n    B[\"A\"]\n    B --> C[\"C\"]\n";
+    const code = 'flowchart TD\n    B["A"]\n    B --> C["C"]\n';
     expect(codeLinesForSelection(code, [], [e("B", "C")])).toEqual([2]);
     expect(codeLinesForSelection(code, [], [e("A", "B")])).toEqual([]);
   });
@@ -74,7 +73,7 @@ describe("codeLinesForSelection", () => {
 
   it("finds a group node's subgraph line", () => {
     const code =
-      "flowchart TD\n    subgraph g1[\"Group\"]\n        A[\"A\"]\n    end\n    A --> B[\"B\"]\n";
+      'flowchart TD\n    subgraph g1["Group"]\n        A["A"]\n    end\n    A --> B["B"]\n';
     expect(codeLinesForSelection(code, [n("g1")], [])).toEqual([1]);
   });
 
@@ -86,12 +85,10 @@ describe("codeLinesForSelection", () => {
   });
 
   it("combines several selected elements, sorted and deduplicated", () => {
-    const code = "flowchart TD\n    A[\"A\"]\n    B[\"B\"]\n    A --> B\n    B --> A\n";
+    const code = 'flowchart TD\n    A["A"]\n    B["B"]\n    A --> B\n    B --> A\n';
     // Both `A --> B` and `B --> A` carry the pair, so an unlabelled edge
     // lights up both.
-    expect(codeLinesForSelection(code, [n("B"), n("A")], [e("B", "A")])).toEqual([
-      1, 2, 3, 4,
-    ]);
+    expect(codeLinesForSelection(code, [n("B"), n("A")], [e("B", "A")])).toEqual([1, 2, 3, 4]);
     // Two identical edges — parallel selections of one line — deduplicate.
     expect(codeLinesForSelection(code, [], [e("A", "B"), e("A", "B")])).toEqual([3, 4]);
   });

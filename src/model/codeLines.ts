@@ -45,9 +45,7 @@ function escapeRe(text: string): string {
  */
 function hasIdentifier(text: string, id: string): boolean {
   if (!id) return false;
-  return new RegExp(
-    `(?<![A-Za-z0-9_$])${escapeRe(id)}(?![A-Za-z0-9_$])`,
-  ).test(text);
+  return new RegExp(`(?<![A-Za-z0-9_$])${escapeRe(id)}(?![A-Za-z0-9_$])`).test(text);
 }
 
 /** The line's text with quoted labels removed — an id inside quotes is

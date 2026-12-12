@@ -12,6 +12,7 @@
     "LICENSE",
     "NOTICE",
     "README.md",
+    "README.en.md",
     "THIRD-PARTY-NOTICES.md"
   ],
   "engines": {
