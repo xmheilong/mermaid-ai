@@ -2269,6 +2269,15 @@ body.resizing-side {
   color: var(--text-dim);
 }
 
+/* The rows the canvas selection lights up — a node's statement, a
+   connection's line. A wash of the accent, so it reads as "this is what you
+   clicked" rather than as a syntax colour; the gutter keeps its own ground,
+   since the row's identity is already carried by the text. */
+.code-editor-cm .cm-selected-line {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
 /* architecture diagrams */
 .service-node {
   display: flex;

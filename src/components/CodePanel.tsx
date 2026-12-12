@@ -1,7 +1,8 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useGraphStore } from "../store";
 import { CodeEditor } from "./CodeEditor";
-import { formatActiveEditor } from "./editorCommands";
+import { formatActiveEditor, revealLines } from "./editorCommands";
+import { codeLinesForSelection } from "../model/codeLines";
 import { MermaidPreview } from "./MermaidPreview";
 import { GraphOutline } from "./GraphOutline";
 // Generate, with its engines, services, vaults and their forms, is loaded when
@@ -81,6 +82,37 @@ export function CodePanel() {
   const [tab, setTab] = useState<"code" | "preview" | "outline" | "generate">("code");
   const [expanded, setExpanded] = useState(false);
   const t = useT();
+
+  // The selection, as a signature rather than the arrays themselves: this
+  // component re-renders on code edits already, and a drag rewrites `nodes`
+  // every frame, so subscribing to the arrays would redraw the panel through
+  // the whole gesture. Only a change of *which* elements are selected — or
+  // of the code under a standing selection — reaches the effect below.
+  const selectionSig = useGraphStore((s) => {
+    const nodes = s.nodes.flatMap((n) => (n.selected ? [n.id] : []));
+    const edges = s.edges.flatMap((e) => (e.selected ? [e.id] : []));
+    return `${nodes.join(",")}|${edges.join(",")}`;
+  });
+
+  // The selection lights its lines up in the editor: click a connection and
+  // its `A --> B` row glows, click a node and its statement does. A fresh
+  // selection scrolls the first line into view; a code edit under a standing
+  // selection only re-derives the lines from the new text, so typing never
+  // drags the page away from the cursor.
+  const lastSelectionSig = useRef<string | null>(null);
+  useEffect(() => {
+    const fresh = selectionSig !== lastSelectionSig.current;
+    lastSelectionSig.current = selectionSig;
+    const { nodes, edges } = useGraphStore.getState();
+    revealLines(
+      codeLinesForSelection(
+        code,
+        nodes.filter((n) => n.selected),
+        edges.filter((e) => e.selected),
+      ),
+      fresh,
+    );
+  }, [code, selectionSig]);
 
   // The toolbar opens the panel with "Generate with AI": whatever clause was
   // on screen, the AI tab is the point of the gesture. Adjusted during render

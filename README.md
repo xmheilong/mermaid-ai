@@ -6,7 +6,9 @@
 
 A draw.io-style diagram editor with **two-way sync to Mermaid code**. Edit visually
 (drag-and-drop, connect, rename) or edit the Mermaid text — each side updates the
-other. Because the document _is_ standard Mermaid, LLMs can generate, read, and
+other. Selecting a node or a connection on the canvas highlights the lines it is
+written on, so a diagram and its source stay findable in both directions.
+Because the document _is_ standard Mermaid, LLMs can generate, read, and
 modify your diagrams as plain text, and anything they produce opens on the canvas.
 
 Runs entirely on your own machine — in a browser, as a desktop app, or inside

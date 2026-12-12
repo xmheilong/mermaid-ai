@@ -1,6 +1,7 @@
 import type { Command, EditorView } from "@codemirror/view";
 import { formatMermaid } from "../format";
 import { useGraphStore } from "../store";
+import { applySelectionLines } from "./codeHighlightField";
 import { applyMetaFold } from "./metaFold";
 
 /**
@@ -15,8 +16,35 @@ import { applyMetaFold } from "./metaFold";
  */
 let activeView: EditorView | null = null;
 
+/**
+ * The lines the canvas selection last asked the code to light up.
+ *
+ * The editor unmounts whenever another tab wins the code panel, and a
+ * selection made while it is away must still be honoured when the code tab
+ * comes back — so the request outlives the view that first received it.
+ */
+let lastReveal: readonly number[] = [];
+
 export function registerEditorView(view: EditorView | null) {
   activeView = view;
+  // A remount replays the standing request, without scrolling: the code tab
+  // coming back is not a canvas click, and the page should not jump under it.
+  if (view && lastReveal.length > 0) applySelectionLines(view, lastReveal, false);
+}
+
+/**
+ * Light up the lines the canvas has selected — nodes and connections alike —
+ * scrolling the first of them into view only when the request is a fresh
+ * selection rather than a rewrite of the text underneath one.
+ *
+ * `lines` are 0-based, already computed against the current document; empty
+ * means the selection went away and any highlight goes with it. With no view
+ * mounted there is nothing to light, and the request is held for the next
+ * mount instead of being dropped.
+ */
+export function revealLines(lines: readonly number[], scroll: boolean): void {
+  lastReveal = lines;
+  if (activeView) applySelectionLines(activeView, lines, scroll);
 }
 
 /**

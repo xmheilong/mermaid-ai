@@ -24,6 +24,17 @@ itself ships, the following count as the public API for semver purposes:
 Breaking any of those requires a major version. The React component structure,
 CSS class names and internal store shape are _not_ public API.
 
+## [Unreleased]
+
+### Added
+
+- **Click a node or a connection and its source lights up.** Selecting on the
+  canvas highlights the corresponding statement lines in the Mermaid editor
+  and scrolls the first of them into view; clearing the selection clears the
+  highlight. Edits in either view keep the mapping live — the lines are
+  re-derived from the current text, so a highlight never lands on a row the
+  element no longer owns.
+
 ## [1.8.0-alpha.1] — 2026-12-11
 
 ### Added

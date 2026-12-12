@@ -10,6 +10,7 @@ import { useGraphStore } from "../store";
 import { lightHighlight } from "./editorHighlight";
 import { mermaidFallback } from "./mermaidStream";
 import { formatDocument, registerEditorView } from "./editorCommands";
+import { selectionLinesField } from "./codeHighlightField";
 import { applyMetaFold, metaFold } from "./metaFold";
 import { usePrefs } from "../prefs";
 import { t } from "../i18n";
@@ -107,6 +108,9 @@ export function CodeEditor({
         extensions: [
           basicSetup,
           metaFold(),
+          // The rows the canvas selection lights up, held and mapped by the
+          // field so they follow the text the user edits underneath.
+          selectionLinesField,
           useLib ? mermaid() : mermaidFallback,
           ...(resolved === "dark" ? [oneDark] : [syntaxHighlighting(lightHighlight)]),
           EditorView.lineWrapping,
