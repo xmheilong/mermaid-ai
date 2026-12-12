@@ -50,17 +50,20 @@ export class ArchyneEditorProvider implements vscode.CustomTextEditorProvider {
       void panel.webview.postMessage({ type: "load", code: document.getText() });
 
     const applyFromCanvas = async (code: string) => {
-      if (code === document.getText()) return;
-      lastFromCanvas = code;
+      // The text as it will sit in the document: the write pads the final
+      // newline, and `lastFromCanvas` has to name exactly what was written.
+      // Storing the raw message here made the echo-guard below fail by one
+      // newline whenever the canvas posted code that lacked one — an edge
+      // click's corner-commit does — so every such write came back as a
+      // spurious `load`, re-parsed the document, and threw the selection off.
+      const written = code.endsWith("\n") ? code : `${code}\n`;
+      if (written === document.getText()) return;
+      lastFromCanvas = written;
       const edit = new vscode.WorkspaceEdit();
       // The whole document, replaced. A Mermaid file is small, and a canvas
       // edit is a re-serialization of the entire graph rather than a change
       // to a known range — there is no smaller truthful edit to make.
-      edit.replace(
-        document.uri,
-        new vscode.Range(0, 0, document.lineCount, 0),
-        code.endsWith("\n") ? code : `${code}\n`,
-      );
+      edit.replace(document.uri, new vscode.Range(0, 0, document.lineCount, 0), written);
       await vscode.workspace.applyEdit(edit);
     };
 

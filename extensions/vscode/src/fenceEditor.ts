@@ -183,8 +183,15 @@ class FenceBinding {
   }
 
   private async applyFromCanvas(code: string): Promise<void> {
-    if (this.detached || code === this.showing) return;
-    this.showing = code;
+    // The diagram as the document will hold it: the write strips the trailing
+    // newlines (the closing fence keeps its own line), and `followDocument`
+    // compares against exactly that extracted text. Holding the raw message
+    // here made every write look like an edit from outside — the block's text
+    // after the write never matched — so each one pushed a fresh `load` back
+    // into the canvas, re-parsed it, and threw the selection off.
+    const body = code.replace(/\n+$/, "");
+    if (this.detached || body === this.showing) return;
+    this.showing = body;
 
     if (wouldBreakFence(code, this.fence.marker)) {
       // Writing it would end the fence early and turn the rest of the diagram

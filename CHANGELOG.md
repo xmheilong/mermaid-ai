@@ -35,6 +35,17 @@ CSS class names and internal store shape are _not_ public API.
   re-derived from the current text, so a highlight never lands on a row the
   element no longer owns.
 
+### Fixed
+
+- **In VS Code, a selected connection no longer snaps itself off.** Clicking a
+  connection commits its corners, which writes the document — and the
+  extension's echo guard, comparing its own write against the raw message, saw
+  a foreign edit whenever the write padded the final newline, pushed the text
+  back as a fresh load, and the re-parse rebuilt the edges unselected. The
+  guard now compares the text as written, the Markdown panel does the same
+  against its block, and a re-parse carries an edge's selection across the
+  way a node's already did.
+
 ## [1.8.0-alpha.1] — 2026-12-11
 
 ### Added

@@ -1149,13 +1149,18 @@ export const useGraphStore = create<GraphState>((set, get) => {
         }
         // Carry the selection across the re-parse.
         //
-        // Re-parsing rebuilds every node from the text, and the rebuilt ones
-        // arrived unselected. Any position-only edit rewrites the positions
-        // comment, which schedules a re-parse 400ms later — so moving a node
-        // with the arrow keys deselected it a moment afterwards and the next
-        // press did nothing. Aligning a selection had the same fate, and made
-        // it obvious. A node that is still there keeps its selection; one
-        // that the edit removed cannot.
+        // Re-parsing rebuilds every node and edge from the text, and the
+        // rebuilt ones arrived unselected. Any position-only edit rewrites the
+        // positions comment, which schedules a re-parse 400ms later — so
+        // moving a node with the arrow keys deselected it a moment afterwards
+        // and the next press did nothing. Aligning a selection had the same
+        // fate, and made it obvious. A node that is still there keeps its
+        // selection; one that the edit removed cannot.
+        //
+        // Edges need it just as much: selecting a connection commits its
+        // corners (`RoutedEdge`'s settle), which rewrites the text, and the
+        // VS Code host answers every write with a fresh parse. Without this
+        // the selected edge snapped off the moment it was clicked.
         const selectedIds = new Set(
           get()
             .nodes.filter((n) => n.selected)
@@ -1164,6 +1169,11 @@ export const useGraphStore = create<GraphState>((set, get) => {
         if (selectedIds.size > 0) {
           nodes = nodes.map((n) => (selectedIds.has(n.id) ? { ...n, selected: true } : n));
         }
+        const selectedEdgeIds = new Set(
+          get()
+            .edges.filter((e) => e.selected)
+            .map((e) => e.id),
+        );
 
         // How a node is drawn lives in its own comment, keyed by id, and is
         // matched back on here rather than surviving on the node objects,
@@ -1185,7 +1195,9 @@ export const useGraphStore = create<GraphState>((set, get) => {
           iconLibrary: carried,
           kind: parsed.kind,
           nodes,
-          edges: annotateParallel(parsed.kind, routed),
+          edges: annotateParallel(parsed.kind, routed).map((e) =>
+            selectedEdgeIds.has(e.id) ? { ...e, selected: true } : e,
+          ),
           direction: parsed.direction,
           classDefs: parsed.classDefs,
           warning: parsed.warning ?? null,

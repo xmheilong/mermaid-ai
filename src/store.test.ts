@@ -331,6 +331,29 @@ describe("selection", () => {
     expect(edges.filter((e) => e.selected).map((e) => e.id)).toEqual([edgeId]);
   });
 
+  it("carries an edge's selection across a re-parse, like a node's", async () => {
+    // The VS Code host echoes every canvas write back as a `load`, and a load
+    // re-parses. Rebuilding the edges used to arrive unselected, so in VS Code
+    // a selected connection snapped off the moment its lines were written —
+    // the click-flash. Whatever survives the text survives the re-parse.
+    await load(FLOWCHART);
+    const edgeId = useGraphStore.getState().edges[0].id;
+    useGraphStore.getState().selectOnly(edgeId, "edge");
+
+    // The same text again — what the host's echo carries — and with the
+    // positions comment an edge click writes, which is what the next echo
+    // carries back.
+    await load(FLOWCHART);
+    expect(useGraphStore.getState().edges.filter((e) => e.selected).map((e) => e.id)).toEqual([
+      edgeId,
+    ]);
+
+    await load(`${FLOWCHART}\n%% graph:positions {"a":{"x":10,"y":10}}\n`);
+    expect(useGraphStore.getState().edges.filter((e) => e.selected).map((e) => e.id)).toEqual([
+      edgeId,
+    ]);
+  });
+
   it("deletes the whole selection and the edges attached to it", async () => {
     await load(FLOWCHART);
     useGraphStore.getState().selectOnly("a", "node");
