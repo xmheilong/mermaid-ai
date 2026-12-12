@@ -44,6 +44,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 jobs:
   publish:
@@ -118,12 +119,21 @@ jobs:
       # when you want to re-run the whole thing.
       - name: Publish to the Marketplace
         if: ${{ !inputs.dry_run }}
-        run: >-
-          npx vsce publish ${{ steps.channel.outputs.flag }}
-          --packagePath archyne.vsix --skip-duplicate
         working-directory: extensions/vscode
         env:
           VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: |
+          # A PAT in the environment keeps the old path. Without one,
+          # trusted publishing (OIDC) takes over: the publisher on the
+          # Marketplace must have a policy bound to this repository and
+          # this workflow file, or the token exchange fails closed.
+          if [[ -n "$VSCE_PAT" ]]; then
+            npx vsce publish ${{ steps.channel.outputs.flag }} \
+              --packagePath archyne.vsix --skip-duplicate
+          else
+            npx @vscode/vsce@latest publish ${{ steps.channel.outputs.flag }} \
+              --oidc --packagePath archyne.vsix --skip-duplicate
+          fi
 
       # The same bytes, to the registry VSCodium, Cursor, Windsurf, Gitpod and
       # Theia read — none of which can install from Microsoft's. Skipped
