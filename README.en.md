@@ -17,6 +17,10 @@ Runs entirely on your own machine — in a browser, as a desktop app, or inside
 VS Code. No server, no accounts, nothing leaves it. Self-host by serving the
 `dist/` folder from any static file server.
 
+> This repository is a fork of [Archyne](https://github.com/archyne/archyne)
+> (by Dario / naxeris, MIT licensed), maintained by xmheilong. The original
+> copyright notice lives in [LICENSE](LICENSE).
+
 <p align="center">
   <a href="https://github.com/archyne/archyne/actions/workflows/ci.yml"><img src="https://github.com/archyne/archyne/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://www.npmjs.com/package/archyne"><img src="https://img.shields.io/npm/v/archyne.svg" alt="npm"></a>

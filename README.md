@@ -15,6 +15,9 @@
 整个程序跑在你自己的机器上——浏览器里、桌面应用里，或者 VS Code 里。没有服务器、
 没有账号，什么都不会离开你的电脑。把 `dist/` 目录放到任意静态文件服务器上即可自托管。
 
+> 本仓库是 [Archyne](https://github.com/archyne/archyne)（作者 Dario / naxeris，MIT 协议）
+> 的修改版（fork），由 xmheilong 维护；原始版权声明见 [LICENSE](LICENSE)。
+
 <p align="center">
   <a href="https://github.com/archyne/archyne/actions/workflows/ci.yml"><img src="https://github.com/archyne/archyne/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://www.npmjs.com/package/archyne"><img src="https://img.shields.io/npm/v/archyne.svg" alt="npm"></a>
