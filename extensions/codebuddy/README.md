@@ -1,6 +1,6 @@
 # Archyne for CodeBuddy
 
-A CodeBuddy plugin that puts [Archyne](https://github.com/xmheilong/archyne) —
+A CodeBuddy plugin that puts [Archyne](https://github.com/xmheilong/mermaid-mcp-canvas) —
 a visual editor for Mermaid diagrams — one command away. Archyne runs entirely
 locally: the editor is static files, makes no network requests, and the
 diagram stays two-way synced with the ordinary `.mmd` / `.mermaid` file (or a
@@ -27,7 +27,7 @@ From the official marketplace:
 Or from a checkout of this repository:
 
 ```
-/plugin marketplace add xmheilong/archyne
+/plugin marketplace add xmheilong/mermaid-mcp-canvas
 /plugin install archyne@archyne
 ```
 

@@ -5,8 +5,8 @@
   "author": {
     "name": "xmheilong"
   },
-  "homepage": "https://github.com/xmheilong/archyne",
-  "repository": "https://github.com/xmheilong/archyne",
+  "homepage": "https://github.com/xmheilong/mermaid-mcp-canvas",
+  "repository": "https://github.com/xmheilong/mermaid-mcp-canvas",
   "license": "MIT",
   "keywords": ["mermaid", "diagram", "markdown", "flowchart", "uml"],
   "category": "开发工具",

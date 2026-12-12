@@ -1,6 +1,6 @@
 {
-  "name": "archyne",
-  "displayName": "Archyne — visual editor for Mermaid",
+  "name": "mermaid-mcp-canvas",
+  "displayName": "Mermaid MCP Canvas",
   "description": "Edit Mermaid diagrams on a canvas, with two-way sync to the text — in a .mmd file, or in a ```mermaid block inside your Markdown. The file stays ordinary, and VS Code keeps owning it.",
   "version": "1.8.0",
   "publisher": "xmheilong",
@@ -27,13 +27,13 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/archyne/archyne.git",
+    "url": "git+https://github.com/xmheilong/mermaid-mcp-canvas.git",
     "directory": "extensions/vscode"
   },
   "bugs": {
-    "url": "https://github.com/archyne/archyne/issues"
+    "url": "https://github.com/xmheilong/mermaid-mcp-canvas/issues"
   },
-  "homepage": "https://github.com/archyne/archyne/tree/main/extensions/vscode",
+  "homepage": "https://github.com/xmheilong/mermaid-mcp-canvas/tree/main/extensions/vscode",
   "main": "./out/extension.js",
   "activationEvents": [
     "onLanguage:markdown",
