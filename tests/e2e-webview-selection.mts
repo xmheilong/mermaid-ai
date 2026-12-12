@@ -70,20 +70,19 @@ await page.waitForTimeout(800);
 /** Drain what the webview posted, answering the way the extension would. */
 async function drainExtensionSide(doc: { text: string }): Promise<void> {
   interface HostMessage {
-  type?: string;
-  code?: string;
-}
-interface WebviewWindow {
-  __out: HostMessage[];
-  __hostSend: (msg: HostMessage) => void;
-}
-const inbox: HostMessage[] = await page.evaluate(
-  () =>
+    type?: string;
+    code?: string;
+  }
+  interface WebviewWindow {
+    __out: HostMessage[];
+    __hostSend: (msg: HostMessage) => void;
+  }
+  const inbox: HostMessage[] = await page.evaluate(() =>
     (window as unknown as WebviewWindow).__out.splice(
       0,
       (window as unknown as WebviewWindow).__out.length,
     ),
-);
+  );
   for (const msg of inbox) {
     console.log(`    webview→host ${JSON.stringify(msg)}`);
     if (msg.type === "ready") {
@@ -132,14 +131,23 @@ async function clickFirstEdge(): Promise<void> {
 console.log("--- scenario 1: plain edge click, no prior edit ---");
 await clickFirstEdge();
 await page.waitForTimeout(300);
-check("highlight present right after the click", (await highlighted()) > 0,
-  `${await highlighted()} rows`);
+check(
+  "highlight present right after the click",
+  (await highlighted()) > 0,
+  `${await highlighted()} rows`,
+);
 await drainExtensionSide(doc);
 await page.waitForTimeout(1500);
-check("highlight still present after 1.5s", (await highlighted()) > 0,
-  `${await highlighted()} rows`);
-check("edge still selected on the canvas", (await edgeSelected()) === 1,
-  `${await edgeSelected()} selected`);
+check(
+  "highlight still present after 1.5s",
+  (await highlighted()) > 0,
+  `${await highlighted()} rows`,
+);
+check(
+  "edge still selected on the canvas",
+  (await edgeSelected()) === 1,
+  `${await edgeSelected()} selected`,
+);
 
 /* ---------- scenario 2: canvas edit, then click the new edge ---------- */
 console.log("--- scenario 2: drag a node (canvas edit), then click an edge ---");
@@ -147,7 +155,9 @@ const node = await page.locator(".react-flow__node").first().boundingBox();
 if (node) {
   await page.mouse.move(node.x + node.width / 2, node.y + node.height / 2);
   await page.mouse.down();
-  await page.mouse.move(node.x + node.width / 2 + 60, node.y + node.height / 2 + 40, { steps: 8 });
+  await page.mouse.move(node.x + node.width / 2 + 60, node.y + node.height / 2 + 40, {
+    steps: 8,
+  });
   await page.mouse.up();
 }
 await page.waitForTimeout(1500); // change debounce (300ms) + round trip
@@ -156,14 +166,23 @@ await page.waitForTimeout(800);
 
 await clickFirstEdge();
 await page.waitForTimeout(300);
-check("highlight present right after the click", (await highlighted()) > 0,
-  `${await highlighted()} rows`);
+check(
+  "highlight present right after the click",
+  (await highlighted()) > 0,
+  `${await highlighted()} rows`,
+);
 await drainExtensionSide(doc);
 await page.waitForTimeout(1500);
-check("highlight still present after 1.5s", (await highlighted()) > 0,
-  `${await highlighted()} rows`);
-check("edge still selected on the canvas", (await edgeSelected()) === 1,
-  `${await edgeSelected()} selected`);
+check(
+  "highlight still present after 1.5s",
+  (await highlighted()) > 0,
+  `${await highlighted()} rows`,
+);
+check(
+  "edge still selected on the canvas",
+  (await edgeSelected()) === 1,
+  `${await edgeSelected()} selected`,
+);
 
 await browser.close();
 process.exit(failed ? 1 : 0);

@@ -344,14 +344,20 @@ describe("selection", () => {
     // positions comment an edge click writes, which is what the next echo
     // carries back.
     await load(FLOWCHART);
-    expect(useGraphStore.getState().edges.filter((e) => e.selected).map((e) => e.id)).toEqual([
-      edgeId,
-    ]);
+    expect(
+      useGraphStore
+        .getState()
+        .edges.filter((e) => e.selected)
+        .map((e) => e.id),
+    ).toEqual([edgeId]);
 
     await load(`${FLOWCHART}\n%% graph:positions {"a":{"x":10,"y":10}}\n`);
-    expect(useGraphStore.getState().edges.filter((e) => e.selected).map((e) => e.id)).toEqual([
-      edgeId,
-    ]);
+    expect(
+      useGraphStore
+        .getState()
+        .edges.filter((e) => e.selected)
+        .map((e) => e.id),
+    ).toEqual([edgeId]);
   });
 
   it("deletes the whole selection and the edges attached to it", async () => {

@@ -2274,8 +2274,19 @@ body.resizing-side {
    clicked" rather than as a syntax colour; the gutter keeps its own ground,
    since the row's identity is already carried by the text. */
 .code-editor-cm .cm-selected-line {
-  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  /* Opaque and dark, not a transparent wash: the row's tokens sit on this
+     background, and oneDark's string red (#e06c75) measures 4.36:1 against
+     the 22% accent wash over the editor's backdrop — under the 4.5:1 floor
+     the a11y suite audits. Mixed this far down over near-black the same
+     token clears it with margin (4.86:1), and the row still reads as
+     lit — lighter than both the app and the dialog backdrops it can sit
+     on, with the accent bar carrying the emphasised edge. */
+  background: color-mix(in srgb, var(--accent) 18%, #0b0c10);
   box-shadow: inset 2px 0 0 var(--accent);
+}
+
+:root[data-theme="light"] .code-editor-cm .cm-selected-line {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
 }
 
 /* architecture diagrams */
