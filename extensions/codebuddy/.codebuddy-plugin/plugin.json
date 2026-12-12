@@ -1,0 +1,15 @@
+{
+  "name": "archyne",
+  "version": "1.8.0",
+  "description": "Preview and edit Mermaid diagrams on a local canvas — two-way sync between the diagram and the .mmd/.mermaid file, or a ```mermaid block inside Markdown. The file stays ordinary and stays yours.",
+  "author": {
+    "name": "xmheilong"
+  },
+  "homepage": "https://github.com/xmheilong/archyne",
+  "repository": "https://github.com/xmheilong/archyne",
+  "license": "MIT",
+  "keywords": ["mermaid", "diagram", "markdown", "flowchart", "uml"],
+  "category": "开发工具",
+  "commands": ["./commands/preview.md"],
+  "skills": ["./skills/mermaid-canvas/SKILL.md"]
+}
