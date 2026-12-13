@@ -213,7 +213,7 @@ check(
   "a chosen type size is actually drawn",
   (await page.$$eval(".shape-label", (ls) => ls.map((l) => getComputedStyle(l).fontSize))).join(
     " ",
-  ) === "12px 22px",
+  ) === "14px 22px",
   await page.$$eval(".shape-label", (ls) =>
     ls.map((l) => getComputedStyle(l).fontSize).join(" "),
   ),
@@ -249,8 +249,8 @@ check(
 );
 
 // Back at the default the declaration comes out rather than being spelled
-// on every node: 12px written down is 12px nobody chose.
-await typeSize.fill("12");
+// on every node: 14px written down is 14px nobody chose.
+await typeSize.fill("14");
 await page.waitForTimeout(700);
 check(
   "and back at the default it comes out of the file",

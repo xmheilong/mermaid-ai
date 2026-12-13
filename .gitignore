@@ -11,11 +11,13 @@ release
 sbom.json
 
 # Built into the VS Code extension: its compiled output, the copy of the app
-# it packages, and the package itself. All three are produced by
-# `extensions/vscode` → `npm run build`.
+# it packages, the validator bundle it loads, and the package itself. All of
+# it is produced by `extensions/vscode` → `npm run build`, which a fresh
+# checkout and the publish workflow both run.
 extensions/*/out
 extensions/*/media/app
 extensions/*/media/host
+extensions/*/media/validator
 extensions/*/*.vsix
 
 # Output of the browser-driven e2e scripts (tests/e2e-*.mts). They write their
@@ -24,6 +26,7 @@ extensions/*/*.vsix
 export-e2e*.png
 export-e2e*.pdf
 import-e2e*.png
+clipboard-e2e*.png
 e2e-out
 *-server.log
 
