@@ -5,6 +5,7 @@ import {
   fenceReplacement,
   findMermaidFences,
   refindFence,
+  sameDiagram,
   wouldBreakFence,
   type Fence,
 } from "./fences";
@@ -257,5 +258,22 @@ describe("where the block ends up after a write", () => {
     const once = write(source, fence, "flowchart TD\n");
     const [reread] = findMermaidFences(once);
     expect(write(once, reread, "flowchart TD\n")).toBe(once);
+  });
+});
+
+describe("sameDiagram", () => {
+  it("ignores the trailing space a blank line cannot keep", () => {
+    // The canvas holds the spaces the person just typed; the file comes back
+    // with the line bare, because `fenceReplacement` leaves blank lines
+    // unindented. Read as a difference, the panel pushed the file's text back
+    // into the canvas on every pause in typing: it re-parsed, the caret went
+    // to the top of the document, and the keystroke was posted again.
+    expect(sameDiagram("flowchart TD\n  a --> b\n  ", "flowchart TD\n  a --> b\n")).toBe(true);
+    expect(sameDiagram("flowchart TD\n  a --> b\n\t", "flowchart TD\n  a --> b\n")).toBe(true);
+  });
+
+  it("still tells two different diagrams apart", () => {
+    expect(sameDiagram("flowchart TD\n  a --> b", "flowchart TD\n  a --> c")).toBe(false);
+    expect(sameDiagram("flowchart TD\n  a --> b", "flowchart TD\n    a --> b")).toBe(false);
   });
 });

@@ -1,7 +1,7 @@
 import type { Messages } from "./en";
 
 export const messages: Messages = {
-  "app.name": "Archyne",
+  "app.name": "Mermaid MCP Canvas",
   "app.tagline": "visueller Diagramm-Editor",
   "app.loading": "Diagramm-Engine wird geladen…",
 
@@ -14,7 +14,7 @@ export const messages: Messages = {
   "kind.c4": "C4-Modell",
   "kind.requirement": "Anforderungsdiagramm (SysML)",
 
-  "toolbar.about": "Über Archyne und Lizenzen",
+  "toolbar.about": "Über Mermaid MCP Canvas und Lizenzen",
   "toolbar.aboutTitle": "Über & Lizenzen",
   "toolbar.shapesDrawer": "Formen",
   "toolbar.codeDrawer": "Code",
@@ -224,9 +224,9 @@ export const messages: Messages = {
   "export.cancel": "Abbrechen",
   "export.confirm": "{format} exportieren",
 
-  "about.title": "Über Archyne",
+  "about.title": "Über Mermaid MCP Canvas",
   "about.trademark":
-    "Archyne ist ein unabhängiges Projekt. Es steht in keiner Verbindung zu Mermaid oder Mermaid Chart und wird von ihnen weder unterstützt noch gesponsert. „Mermaid“ ist eine Marke des jeweiligen Inhabers und wird hier nur zur Beschreibung des Dateiformats verwendet, das Archyne liest und schreibt.",
+    "Mermaid MCP Canvas ist ein unabhängiges Projekt. Es steht in keiner Verbindung zu Mermaid oder Mermaid Chart und wird von ihnen weder unterstützt noch gesponsert. „Mermaid“ ist eine Marke des jeweiligen Inhabers und wird hier nur zur Beschreibung des Dateiformats verwendet, das Mermaid MCP Canvas liest und schreibt.",
   "about.close": "Schließen",
   "about.version": "Version {version}",
 
@@ -402,7 +402,7 @@ export const messages: Messages = {
 
   "unsupported.title": "Schreibgeschützt: {type}-Diagramme",
   "unsupported.body":
-    "Archyne hat für diese Diagrammfamilie noch keinen visuellen Editor, daher ist die Fläche schreibgeschützt. Der Mermaid-Code lässt sich uneingeschränkt bearbeiten, und beim Speichern bleibt deine Datei unverändert.",
+    "Mermaid MCP Canvas hat für diese Diagrammfamilie noch keinen visuellen Editor, daher ist die Fläche schreibgeschützt. Der Mermaid-Code lässt sich uneingeschränkt bearbeiten, und beim Speichern bleibt deine Datei unverändert.",
 
   "unsupported.badge": "{type} (schreibgeschützt)",
   "unsupported.paletteHint":
@@ -415,7 +415,7 @@ export const messages: Messages = {
   "doc.menuLabel": "Diagramm: {name} — wechseln oder verwalten",
   "doc.openDocuments": "Geöffnete Diagramme",
   "doc.closeNamed": "{name} schließen",
-  "doc.tabsHint": "In Archyne geöffnete Diagramme",
+  "doc.tabsHint": "In Mermaid MCP Canvas geöffnete Diagramme",
   "doc.tabsPrev": "Frühere Diagramme anzeigen",
   "doc.tabsNext": "Spätere Diagramme anzeigen",
   "doc.list": "Alle Diagramme",
@@ -439,10 +439,10 @@ export const messages: Messages = {
   "doc.nameLabel": "Name",
   "doc.renameConfirm": "Umbenennen",
   "doc.renameHint":
-    "Das ist eine Bezeichnung in Archyne. Die Datei auf der Festplatte wird nicht umbenannt.",
+    "Das ist eine Bezeichnung in Mermaid MCP Canvas. Die Datei auf der Festplatte wird nicht umbenannt.",
   "doc.deleteTitle": "„{name}“ löschen?",
   "doc.deleteBody":
-    "Damit wird das Diagramm aus Archyne entfernt. Eine Datei, in die Sie es gespeichert haben, bleibt unberührt.",
+    "Damit wird das Diagramm aus Mermaid MCP Canvas entfernt. Eine Datei, in die Sie es gespeichert haben, bleibt unberührt.",
   "doc.deleteUnsaved":
     "Dieses Diagramm hat Änderungen, die nicht in eine Datei gespeichert sind. Beim Löschen gehen sie verloren. Eine zuvor gespeicherte Datei bleibt unberührt.",
   "doc.switchTo": "Zu {name} wechseln",
@@ -588,7 +588,7 @@ export const messages: Messages = {
     "Adresse: Singapur wie vorgegeben; Peking ist https://dashscope.aliyuncs.com/compatible-mode/v1, Hongkong https://cn-hongkong.dashscope.aliyuncs.com/compatible-mode/v1, und jede Region (Virginia, Frankfurt, Tokio …) erreichen Sie unter der Adresse Ihres Workspaces, https://<workspace-id>.<region>.maas.aliyuncs.com/compatible-mode/v1. Der API-Schlüssel muss aus derselben Region stammen, sonst antwortet der Dienst mit 401. Modelle heißen etwa qwen-plus.",
   "ai.vaults": "Tresore ({count})",
   "ai.vaultsHint":
-    "Bewahren Sie die Schlüssel eines Dienstes im Tresor Ihrer Cloud statt auf diesem Computer auf. Archyne liest sie mit dem Befehlszeilenwerkzeug des Tresors, so wie Sie dort angemeldet sind, hält sie nur im Speicher und fragt Sie, bevor es einen zum ersten Mal irgendwohin sendet.",
+    "Bewahren Sie die Schlüssel eines Dienstes im Tresor Ihrer Cloud statt auf diesem Computer auf. Mermaid MCP Canvas liest sie mit dem Befehlszeilenwerkzeug des Tresors, so wie Sie dort angemeldet sind, hält sie nur im Speicher und fragt Sie, bevor es einen zum ersten Mal irgendwohin sendet.",
   "ai.vaultPick": "Tresor",
   "ai.vaultAdd": "Tresor hinzufügen",
   "ai.vaultRemove": "Tresor entfernen",
@@ -627,9 +627,9 @@ export const messages: Messages = {
   "ai.secretNoFile": "Noch keine Datei geladen",
   "ai.settingsDone": "Zurück zur Unterhaltung",
   "ai.vaultAuthorize": "Autorisieren …",
-  "ai.vaultAuthorizedYes": "Autorisiert: Archyne darf es an diesen Dienst senden.",
+  "ai.vaultAuthorizedYes": "Autorisiert: Mermaid MCP Canvas darf es an diesen Dienst senden.",
   "ai.vaultAuthorizedNo":
-    "Noch nicht autorisiert: Archyne liest es erst, wenn Sie es autorisieren.",
+    "Noch nicht autorisiert: Mermaid MCP Canvas liest es erst, wenn Sie es autorisieren.",
   "ai.vaultNotAuthorized":
     "Ein Geheimnis aus einem Tresor ist noch nicht autorisiert: Autorisieren Sie es in den Einstellungen dieses Dienstes.",
   "ai.vaultDenied": "Nicht autorisiert: Aus dem Tresor wurde nichts gelesen.",
@@ -705,7 +705,8 @@ export const messages: Messages = {
   "ai.oauthIssuer": "Autorisierungsserver",
   "ai.oauthIssuerHint": "Leer lassen, um ihn über den Dienst zu finden",
   "ai.oauthClientId": "Client-ID",
-  "ai.oauthRegister": "Archyne beim Server registrieren, wenn keine Client-ID vorhanden ist",
+  "ai.oauthRegister":
+    "Mermaid MCP Canvas beim Server registrieren, wenn keine Client-ID vorhanden ist",
   "ai.oauthClientSecret": "Client-Secret (nur für vertrauliche Clients)",
   "ai.oauthScopes": "Scopes",
   "ai.oauthResource": "Resource",
@@ -722,7 +723,7 @@ export const messages: Messages = {
   "ai.remoteProblemFlow": "Wähle, wie du dich anmeldest.",
   "ai.remoteProblemIssuer": "Die Adresse des Autorisierungsservers muss https sein.",
   "ai.remoteProblemClient":
-    "Gib eine Client-ID ein oder lass Archyne sich selbst registrieren.",
+    "Gib eine Client-ID ein oder lass Mermaid MCP Canvas sich selbst registrieren.",
   "ai.oauthFlowMachine": "Als diese App, ohne Person (Client Credentials)",
   "ai.oauthClientAuth": "Client-Authentifizierung",
   "ai.oauthClientAuthAuto": "Automatisch",
@@ -794,7 +795,8 @@ export const messages: Messages = {
   "editor.fontSmaller": "Kleinerer Text",
   "editor.fontLarger": "Größerer Text",
   "editor.fontReset": "Schriftgröße zurücksetzen",
-  "editor.metaFolded": "Layout-Daten, die Archyne in die Datei schreibt. Zum Öffnen klicken.",
+  "editor.metaFolded":
+    "Layout-Daten, die Mermaid MCP Canvas in die Datei schreibt. Zum Öffnen klicken.",
   "shortcuts.editor": "Code-Editor",
 
   "error.title": "Etwas ist schiefgelaufen",

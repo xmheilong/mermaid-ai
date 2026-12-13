@@ -35,7 +35,30 @@ CSS class names and internal store shape are _not_ public API.
   re-derived from the current text, so a highlight never lands on a row the
   element no longer owns.
 
+- **The Shapes and Code panels can be hidden.** Their toolbar toggles now work
+  at every width: above the drawer breakpoint they take the two columns away
+  one at a time and bring them back, and the choice is remembered between
+  sessions. Both start open, as they always have; below the breakpoint they
+  open the overlay drawers exactly as before, one at a time and unremembered.
+
+### Changed
+
+- **"Open on canvas" takes the editor rather than splitting beside it.** The
+  canvas opened in a second column next to the Markdown file, which halved the
+  room for the diagram you were there to edit. It now opens in the editor
+  group the file is already in — the way opening any other file does — with
+  the Markdown tab one click back.
+
 ### Fixed
+
+- **Typing an indentation no longer throws the caret to the top of the file.**
+  A blank line holding only spaces cannot be written back as it stands — the
+  writer leaves blank lines bare — so the panel's own write came back looking
+  like an edit from outside. It pushed the file's text into the canvas, which
+  re-parsed it, put the caret at line 1, and posted the keystroke again: a
+  loop, once per pause in typing. The two spellings now compare as the same
+  diagram, and a write that would replace a block with its own text is skipped
+  instead of applied.
 
 - **In VS Code, a selected connection no longer snaps itself off.** Clicking a
   connection commits its corners, which writes the document — and the

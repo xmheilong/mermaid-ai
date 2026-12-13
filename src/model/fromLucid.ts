@@ -3,7 +3,7 @@
  *
  * A `.lucid` file is a zip holding a `document.json` — Lucid's Standard
  * Import format, which the product both documents and exports. Of the
- * drawings Archyne reads, this is the friendliest: a shape carries its own
+ * drawings Mermaid MCP Canvas reads, this is the friendliest: a shape carries its own
  * absolute bounding box, the connectivity is on the line that connects, and
  * the Y axis already grows downward like the canvas. What comes across is
  * what the file can say: the boxes and their text, the shape each one is,
@@ -239,7 +239,7 @@ function colourStyles(shape: LucidShape): string[] {
   if (text) {
     out.push(`color:${text}`);
   } else if (fillColour) {
-    // Lucid's palettes are pale — labels drawn black on them — and Archyne's
+    // Lucid's palettes are pale — labels drawn black on them — and Mermaid MCP Canvas's
     // canvas draws labels light-on-dark, so a pale fill needs dark text to
     // stay readable.
     const readable = readableOn(fillColour);
@@ -439,7 +439,7 @@ export function lucidToMermaid(bytes: Uint8Array, page?: number): LucidImport {
 /**
  * Whether a zip is a Lucid package.
  *
- * Both zips Archyne reads open with the same `PK` signature, so the binary
+ * Both zips Mermaid MCP Canvas reads open with the same `PK` signature, so the binary
  * dispatcher has to tell them apart by what is inside — and the marker that
  * says Lucid is the required `document.json` at the root.
  */

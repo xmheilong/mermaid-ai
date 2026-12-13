@@ -12,16 +12,16 @@
  */
 const { contextBridge, ipcRenderer } = require("electron");
 
-contextBridge.exposeInMainWorld("archyne", {
+contextBridge.exposeInMainWorld("mermaidMcpCanvas", {
   /** File passed on the command line, if any. Resolves once, at startup. */
-  openedFile: () => ipcRenderer.invoke("archyne:opened-file"),
+  openedFile: () => ipcRenderer.invoke("mermaid-mcp-canvas:opened-file"),
 
   /**
    * A second instance handed us a file, or the user used the app menu.
    * @param {(file: { path: string, content: string }) => void} callback
    */
   onOpenFile: (callback) => {
-    ipcRenderer.on("archyne:open-file", (_event, file) => callback(file));
+    ipcRenderer.on("mermaid-mcp-canvas:open-file", (_event, file) => callback(file));
   },
 
   /**
@@ -30,7 +30,7 @@ contextBridge.exposeInMainWorld("archyne", {
    * foreign formats.
    * @param {"open" | "import"} [mode]
    */
-  showOpen: (mode) => ipcRenderer.invoke("archyne:show-open", { mode }),
+  showOpen: (mode) => ipcRenderer.invoke("mermaid-mcp-canvas:show-open", { mode }),
 
   /**
    * Native save dialog. Returns the chosen path, or null if cancelled.
@@ -38,35 +38,36 @@ contextBridge.exposeInMainWorld("archyne", {
    * @param {string} content
    */
   showSave: (defaultPath, content) =>
-    ipcRenderer.invoke("archyne:show-save", { defaultPath, content }),
+    ipcRenderer.invoke("mermaid-mcp-canvas:show-save", { defaultPath, content }),
 
   /**
    * Overwrite a path the user has already chosen.
    * @param {string} path
    * @param {string} content
    */
-  writeFile: (path, content) => ipcRenderer.invoke("archyne:write-file", { path, content }),
+  writeFile: (path, content) =>
+    ipcRenderer.invoke("mermaid-mcp-canvas:write-file", { path, content }),
   /**
    * Modification time of a path already opened, for noticing edits made
    * outside the app — an agent writing through the MCP server edits the
    * same file the user has open.
    * @param {string} path
    */
-  statFile: (path) => ipcRenderer.invoke("archyne:stat-file", { path }),
+  statFile: (path) => ipcRenderer.invoke("mermaid-mcp-canvas:stat-file", { path }),
 
   /**
    * Re-read a path already opened. No dialog, and no new capability: the
    * path can only have come from an open or save the user went through.
    * @param {string} path
    */
-  readFile: (path) => ipcRenderer.invoke("archyne:read-file", { path }),
+  readFile: (path) => ipcRenderer.invoke("mermaid-mcp-canvas:read-file", { path }),
 
   /**
    * Tell the shell which theme the app is showing, so the parts Chromium
    * draws itself match it. Fire-and-forget: nothing waits on the answer.
    * @param {"dark" | "light"} theme
    */
-  setTheme: (theme) => ipcRenderer.send("archyne:set-theme", theme),
+  setTheme: (theme) => ipcRenderer.send("mermaid-mcp-canvas:set-theme", theme),
 
   /**
    * Download icons from links the user pasted. The shell does it because it
@@ -75,7 +76,7 @@ contextBridge.exposeInMainWorld("archyne", {
    * the renderer sanitises everything before it is stored or drawn.
    * @param {string[]} urls
    */
-  fetchIcons: (urls) => ipcRenderer.invoke("archyne:fetch-icons", { urls }),
+  fetchIcons: (urls) => ipcRenderer.invoke("mermaid-mcp-canvas:fetch-icons", { urls }),
 
   /**
    * Download the pictures an imported drawing points at, so they go into the
@@ -83,7 +84,7 @@ contextBridge.exposeInMainWorld("archyne", {
    * the links that did not.
    * @param {string[]} urls
    */
-  fetchImages: (urls) => ipcRenderer.invoke("archyne:fetch-images", { urls }),
+  fetchImages: (urls) => ipcRenderer.invoke("mermaid-mcp-canvas:fetch-images", { urls }),
 
   /**
    * Generate through the shell (desktop/ai.cjs): the page describes the
@@ -95,42 +96,43 @@ contextBridge.exposeInMainWorld("archyne", {
   ai: {
     /** @param {unknown[]} list @param {string} locale */
     setConnections: (list, locale) =>
-      ipcRenderer.invoke("archyne:ai-connections", list, locale),
+      ipcRenderer.invoke("mermaid-mcp-canvas:ai-connections", list, locale),
     /** @param {string} id @param {string} field @param {string | null} value */
     setSecret: (id, field, value) =>
-      ipcRenderer.invoke("archyne:ai-secret", { id, field, value }),
+      ipcRenderer.invoke("mermaid-mcp-canvas:ai-secret", { id, field, value }),
     /** @param {string} id */
-    secretFields: (id) => ipcRenderer.invoke("archyne:ai-secret-fields", { id }),
-    canKeepSecrets: () => ipcRenderer.invoke("archyne:ai-can-keep-secrets"),
+    secretFields: (id) => ipcRenderer.invoke("mermaid-mcp-canvas:ai-secret-fields", { id }),
+    canKeepSecrets: () => ipcRenderer.invoke("mermaid-mcp-canvas:ai-can-keep-secrets"),
     /** @param {string} id */
-    probe: (id) => ipcRenderer.invoke("archyne:ai-probe", { id }),
+    probe: (id) => ipcRenderer.invoke("mermaid-mcp-canvas:ai-probe", { id }),
     /** @param {string} requestId @param {string} id @param {string} model @param {unknown[]} messages */
     chat: (requestId, id, model, messages) =>
-      ipcRenderer.invoke("archyne:ai-chat", { requestId, id, model, messages }),
+      ipcRenderer.invoke("mermaid-mcp-canvas:ai-chat", { requestId, id, model, messages }),
     /** @param {string} requestId */
-    cancel: (requestId) => ipcRenderer.send("archyne:ai-cancel", { requestId }),
+    cancel: (requestId) => ipcRenderer.send("mermaid-mcp-canvas:ai-cancel", { requestId }),
     /** @param {string} id */
-    signIn: (id) => ipcRenderer.invoke("archyne:ai-sign-in", { id }),
+    signIn: (id) => ipcRenderer.invoke("mermaid-mcp-canvas:ai-sign-in", { id }),
     /** @param {string} id */
-    cancelSignIn: (id) => ipcRenderer.send("archyne:ai-cancel-sign-in", { id }),
+    cancelSignIn: (id) => ipcRenderer.send("mermaid-mcp-canvas:ai-cancel-sign-in", { id }),
     /** @param {string} id */
-    signOut: (id) => ipcRenderer.invoke("archyne:ai-sign-out", { id }),
+    signOut: (id) => ipcRenderer.invoke("mermaid-mcp-canvas:ai-sign-out", { id }),
     /** @param {string} id */
-    authStatus: (id) => ipcRenderer.invoke("archyne:ai-auth-status", { id }),
+    authStatus: (id) => ipcRenderer.invoke("mermaid-mcp-canvas:ai-auth-status", { id }),
     /** @param {string} id @param {string} field */
     importSecretFile: (id, field) =>
-      ipcRenderer.invoke("archyne:ai-import-secret", { id, field }),
+      ipcRenderer.invoke("mermaid-mcp-canvas:ai-import-secret", { id, field }),
     /** @param {string} id @param {string} field */
     authorizeVaultSecret: (id, field) =>
-      ipcRenderer.invoke("archyne:ai-authorize-vault", { id, field }),
+      ipcRenderer.invoke("mermaid-mcp-canvas:ai-authorize-vault", { id, field }),
     /** @param {string} id */
-    vaultAuthorized: (id) => ipcRenderer.invoke("archyne:ai-vault-authorized", { id }),
+    vaultAuthorized: (id) =>
+      ipcRenderer.invoke("mermaid-mcp-canvas:ai-vault-authorized", { id }),
     /** @param {(event: unknown) => void} callback @returns {() => void} unsubscribe */
     onEvent: (callback) => {
       /** @param {Electron.IpcRendererEvent} _event @param {unknown} payload */
       const listener = (_event, payload) => callback(payload);
-      ipcRenderer.on("archyne:ai-event", listener);
-      return () => ipcRenderer.removeListener("archyne:ai-event", listener);
+      ipcRenderer.on("mermaid-mcp-canvas:ai-event", listener);
+      return () => ipcRenderer.removeListener("mermaid-mcp-canvas:ai-event", listener);
     },
   },
 });

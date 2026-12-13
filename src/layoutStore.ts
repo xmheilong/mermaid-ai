@@ -1,15 +1,23 @@
 import { create } from "zustand";
 
 /**
- * Drawer state for narrow viewports, and the width of the side panel.
+ * Drawer state for narrow viewports, visibility for wide ones, and the width
+ * of the side panel.
  *
  * The three-panel layout is fixed-width (170px palette + canvas + 380px side
  * panel), which leaves nothing for the canvas below roughly 1100px. Under the
  * breakpoint the palette and side panel become overlay drawers instead, so
  * the canvas keeps the full width and either panel is one tap away.
  *
- * Opening one closes the other: on a screen this narrow, two overlays at once
- * would cover the diagram entirely.
+ * Above the breakpoint the same two flags say whether the columns are there
+ * at all: the toolbar's toggles take them away and bring them back, and the
+ * choice is remembered. They start open — the layout the app has always had.
+ * On a narrow window they start closed, because a drawer that opens itself
+ * over the diagram is not what anybody asked for.
+ *
+ * Opening one drawer closes the other: on a screen this narrow, two overlays
+ * at once would cover the diagram entirely. Above the breakpoint the two
+ * columns are independent — taking one away says nothing about the other.
  *
  * `sideWidth` is the one part of that the user owns. It stays `null` until
  * somebody drags the divider, and while it is null the stylesheet decides —
@@ -17,6 +25,24 @@ import { create } from "zustand";
  * everyone who never touches it.
  */
 const STORAGE_KEY = "graph:layout";
+const PANELS_KEY = "graph:panels";
+
+/**
+ * The stylesheet's drawer breakpoint (`@media (max-width: 900px)`), asked in
+ * JavaScript so the flags and the CSS cannot drift apart about which layout
+ * they are describing.
+ */
+const DRAWER_QUERY = "(max-width: 900px)";
+
+/** Whether the panels are drawers right now rather than columns. */
+function drawers(): boolean {
+  try {
+    return window.matchMedia(DRAWER_QUERY).matches;
+  } catch {
+    // No matchMedia (older embedders): the roomy default — columns.
+    return false;
+  }
+}
 
 /**
  * Both floors are also written into `.side` in the stylesheet, which is what
@@ -43,7 +69,9 @@ export function clampSideWidth(px: number, viewport = window.innerWidth): number
 }
 
 interface LayoutState {
+  /** The palette column above the breakpoint; its drawer below it. */
   paletteOpen: boolean;
+  /** The side panel's column above the breakpoint; its drawer below it. */
   sideOpen: boolean;
   /** User-chosen width in px, or null to follow the stylesheet. */
   sideWidth: number | null;
@@ -53,6 +81,8 @@ interface LayoutState {
   setSideWidth: (px: number) => void;
   resetSideWidth: () => void;
 }
+
+type Panels = Pick<LayoutState, "paletteOpen" | "sideOpen">;
 
 function load(): number | null {
   try {
@@ -74,12 +104,61 @@ function persist(sideWidth: number | null) {
   }
 }
 
-export const useLayoutStore = create<LayoutState>((set) => ({
-  paletteOpen: false,
-  sideOpen: false,
+function loadPanels(): Panels | null {
+  try {
+    const raw = localStorage.getItem(PANELS_KEY);
+    if (!raw) return null;
+    const value = JSON.parse(raw) as { paletteOpen?: unknown; sideOpen?: unknown };
+    if (typeof value.paletteOpen !== "boolean" || typeof value.sideOpen !== "boolean") {
+      return null;
+    }
+    return { paletteOpen: value.paletteOpen, sideOpen: value.sideOpen };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Remember the columns, and forget them once both are back.
+ *
+ * Written only at wide widths: below the breakpoint the same flags are
+ * drawer state, which has always started closed each session, and a tablet's
+ * open drawer is not a choice about the desktop layout.
+ */
+function persistPanels(panels: Panels) {
+  try {
+    if (panels.paletteOpen && panels.sideOpen) localStorage.removeItem(PANELS_KEY);
+    else localStorage.setItem(PANELS_KEY, JSON.stringify(panels));
+  } catch {
+    // Storage unavailable; the panels still hold for this session.
+  }
+}
+
+/** What the two flags mean when nothing has been chosen yet. */
+function initialPanels(): Panels {
+  // Drawers start closed whatever the wide layout remembered: one left open
+  // would cover the diagram on first paint.
+  if (drawers()) return { paletteOpen: false, sideOpen: false };
+  return loadPanels() ?? { paletteOpen: true, sideOpen: true };
+}
+
+export const useLayoutStore = create<LayoutState>((set, get) => ({
+  ...initialPanels(),
   sideWidth: load(),
-  togglePalette: () => set((s) => ({ paletteOpen: !s.paletteOpen, sideOpen: false })),
-  toggleSide: () => set((s) => ({ sideOpen: !s.sideOpen, paletteOpen: false })),
+  togglePalette: () => {
+    const narrow = drawers();
+    const paletteOpen = !get().paletteOpen;
+    const sideOpen = narrow ? false : get().sideOpen;
+    set({ paletteOpen, sideOpen });
+    if (!narrow) persistPanels({ paletteOpen, sideOpen });
+  },
+  toggleSide: () => {
+    const narrow = drawers();
+    const sideOpen = !get().sideOpen;
+    const paletteOpen = narrow ? false : get().paletteOpen;
+    set({ paletteOpen, sideOpen });
+    if (!narrow) persistPanels({ paletteOpen, sideOpen });
+  },
   closeDrawers: () => set({ paletteOpen: false, sideOpen: false }),
   setSideWidth: (px) => {
     const width = clampSideWidth(px);
@@ -91,3 +170,24 @@ export const useLayoutStore = create<LayoutState>((set) => ({
     persist(null);
   },
 }));
+
+/**
+ * Crossing the breakpoint changes what the flags mean, so they are set again
+ * when it does: drawers on the way down (closed, as they always start), and
+ * the remembered columns on the way up — otherwise a window widened from
+ * narrow would come back with no panels at all, having never been told to
+ * show them.
+ */
+try {
+  const mq = window.matchMedia(DRAWER_QUERY);
+  const onBreakpoint = () => {
+    if (mq.matches) {
+      useLayoutStore.setState({ paletteOpen: false, sideOpen: false });
+      return;
+    }
+    useLayoutStore.setState(loadPanels() ?? { paletteOpen: true, sideOpen: true });
+  };
+  mq.addEventListener("change", onBreakpoint);
+} catch {
+  // No matchMedia: the flags keep what they have across a resize.
+}

@@ -28,7 +28,7 @@
  * because the diagram failed to render at all.
  *
  * Run:  npm run build && npm run preview, then
- *       ARCHYNE_URL=http://localhost:4173 npx tsx tests/e2e-csp.mts
+ *       MERMAID_MCP_CANVAS_URL=http://localhost:4173 npx tsx tests/e2e-csp.mts
  */
 import { chromium, type Browser, type Page } from "playwright";
 import { BASE, CHANNEL, codeUrl } from "./env.mts";

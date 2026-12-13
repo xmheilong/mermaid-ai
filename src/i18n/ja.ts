@@ -2,7 +2,7 @@ import type { Messages } from "./en";
 
 /** Japanese. */
 export const messages: Messages = {
-  "app.name": "Archyne",
+  "app.name": "Mermaid MCP Canvas",
   "app.tagline": "ビジュアル図エディター",
   "app.loading": "図エンジンを読み込んでいます…",
 
@@ -15,7 +15,7 @@ export const messages: Messages = {
   "kind.c4": "C4 モデル",
   "kind.requirement": "要求図 (SysML)",
 
-  "toolbar.about": "Archyne とライセンスについて",
+  "toolbar.about": "Mermaid MCP Canvas とライセンスについて",
   "toolbar.aboutTitle": "概要とライセンス",
   "toolbar.shapesDrawer": "図形",
   "toolbar.codeDrawer": "コード",
@@ -221,9 +221,9 @@ export const messages: Messages = {
   "export.cancel": "キャンセル",
   "export.confirm": "{format} をエクスポート",
 
-  "about.title": "Archyne について",
+  "about.title": "Mermaid MCP Canvas について",
   "about.trademark":
-    "Archyne は独立したプロジェクトです。Mermaid および Mermaid Chart とは提携しておらず、両者による承認や後援も受けていません。「Mermaid」は各権利者の商標であり、ここでは Archyne が読み書きするファイル形式を説明する目的でのみ使用しています。",
+    "Mermaid MCP Canvas は独立したプロジェクトです。Mermaid および Mermaid Chart とは提携しておらず、両者による承認や後援も受けていません。「Mermaid」は各権利者の商標であり、ここでは Mermaid MCP Canvas が読み書きするファイル形式を説明する目的でのみ使用しています。",
   "about.close": "閉じる",
   "about.version": "バージョン {version}",
 
@@ -405,7 +405,7 @@ export const messages: Messages = {
   "doc.menuLabel": "図: {name} — 切り替えまたは管理",
   "doc.openDocuments": "開いている図",
   "doc.closeNamed": "{name} を閉じる",
-  "doc.tabsHint": "Archyne で開いている図",
+  "doc.tabsHint": "Mermaid MCP Canvas で開いている図",
   "doc.tabsPrev": "前の図を表示",
   "doc.tabsNext": "次の図を表示",
   "doc.list": "すべての図",
@@ -428,9 +428,11 @@ export const messages: Messages = {
   "doc.renameTitle": "図の名前を変更",
   "doc.nameLabel": "名前",
   "doc.renameConfirm": "変更",
-  "doc.renameHint": "これは Archyne 内のラベルです。ディスク上のファイル名は変わりません。",
+  "doc.renameHint":
+    "これは Mermaid MCP Canvas 内のラベルです。ディスク上のファイル名は変わりません。",
   "doc.deleteTitle": "「{name}」を削除しますか？",
-  "doc.deleteBody": "図を Archyne から削除します。保存先のファイルはそのまま残ります。",
+  "doc.deleteBody":
+    "図を Mermaid MCP Canvas から削除します。保存先のファイルはそのまま残ります。",
   "doc.deleteUnsaved":
     "この図にはファイルに保存していない変更があります。削除すると失われます。以前保存したファイルはそのまま残ります。",
   "doc.switchTo": "{name} に切り替え",
@@ -574,7 +576,7 @@ export const messages: Messages = {
     "アドレス: 既定はシンガポールです。北京は https://dashscope.aliyuncs.com/compatible-mode/v1、香港は https://cn-hongkong.dashscope.aliyuncs.com/compatible-mode/v1。その他のリージョン（バージニア、フランクフルト、東京など）はワークスペース固有のアドレス https://<workspace-id>.<region>.maas.aliyuncs.com/compatible-mode/v1 で利用できます。API キーは同じリージョンで作成したものが必要で、異なると 401 が返ります。モデル名は qwen-plus のような形式です。",
   "ai.vaults": "保管庫 ({count})",
   "ai.vaultsHint":
-    "サービスのキーを、このコンピューターではなくクラウドの保管庫に置けます。Archyne はサインイン済みの保管庫のコマンドライン ツールでキーを読み取り、メモリ上にだけ保持し、初めてどこかへ送信する前に確認します。",
+    "サービスのキーを、このコンピューターではなくクラウドの保管庫に置けます。Mermaid MCP Canvas はサインイン済みの保管庫のコマンドライン ツールでキーを読み取り、メモリ上にだけ保持し、初めてどこかへ送信する前に確認します。",
   "ai.vaultPick": "保管庫",
   "ai.vaultAdd": "保管庫を追加",
   "ai.vaultRemove": "保管庫を削除",
@@ -613,8 +615,9 @@ export const messages: Messages = {
   "ai.secretNoFile": "まだファイルが読み込まれていません",
   "ai.settingsDone": "会話に戻る",
   "ai.vaultAuthorize": "承認…",
-  "ai.vaultAuthorizedYes": "承認済み: Archyne はこのサービスに送信できます。",
-  "ai.vaultAuthorizedNo": "まだ承認されていません。承認するまで Archyne は読み取りません。",
+  "ai.vaultAuthorizedYes": "承認済み: Mermaid MCP Canvas はこのサービスに送信できます。",
+  "ai.vaultAuthorizedNo":
+    "まだ承認されていません。承認するまで Mermaid MCP Canvas は読み取りません。",
   "ai.vaultNotAuthorized":
     "保管庫のシークレットがまだ承認されていません。このサービスの設定で承認してください。",
   "ai.vaultDenied": "承認されませんでした。保管庫からは何も読み取っていません。",
@@ -686,7 +689,7 @@ export const messages: Messages = {
   "ai.oauthIssuer": "認可サーバー",
   "ai.oauthIssuerHint": "空欄にするとサービスから自動で見つけます",
   "ai.oauthClientId": "クライアント ID",
-  "ai.oauthRegister": "クライアント ID がない場合は Archyne をサーバーに登録する",
+  "ai.oauthRegister": "クライアント ID がない場合は Mermaid MCP Canvas をサーバーに登録する",
   "ai.oauthClientSecret": "クライアントシークレット（機密クライアントのみ）",
   "ai.oauthScopes": "スコープ",
   "ai.oauthResource": "Resource",
@@ -702,7 +705,8 @@ export const messages: Messages = {
   "ai.oauthFailed": "サインインに失敗しました: {error}",
   "ai.remoteProblemFlow": "サインイン方法を選択してください。",
   "ai.remoteProblemIssuer": "認可サーバーのアドレスは https である必要があります。",
-  "ai.remoteProblemClient": "クライアント ID を入力するか、Archyne に自動登録させてください。",
+  "ai.remoteProblemClient":
+    "クライアント ID を入力するか、Mermaid MCP Canvas に自動登録させてください。",
   "ai.oauthFlowMachine": "このアプリとして、人を介さずに（client credentials）",
   "ai.oauthClientAuth": "クライアント認証",
   "ai.oauthClientAuthAuto": "自動",
@@ -771,7 +775,8 @@ export const messages: Messages = {
   "editor.fontSmaller": "文字を小さく",
   "editor.fontLarger": "文字を大きく",
   "editor.fontReset": "文字サイズを既定に戻す",
-  "editor.metaFolded": "Archyne がファイルに書き込むレイアウト情報。クリックで開きます。",
+  "editor.metaFolded":
+    "Mermaid MCP Canvas がファイルに書き込むレイアウト情報。クリックで開きます。",
   "shortcuts.editor": "コードエディター",
 
   "error.title": "問題が発生しました",

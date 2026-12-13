@@ -5,7 +5,7 @@
  *
  * The bundled collections are brand logos and general-purpose glyphs. The
  * icons people actually want for a cloud architecture are the vendors' own,
- * and those cannot be shipped inside Archyne: Microsoft's terms permit their
+ * and those cannot be shipped inside Mermaid MCP Canvas: Microsoft's terms permit their
  * use in architectural diagrams and reserve every other right, which covers
  * an editor redistributing them as a feature. The same is true of most such
  * sets.

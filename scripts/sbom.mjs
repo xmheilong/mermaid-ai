@@ -8,9 +8,9 @@
  * Run:  npm run sbom
  *
  * **`dependencies` here means "in the shipped bundle", not "npm must install
- * it".** The published tarball is `bin/` and `dist/`: `bin/archyne.mjs` imports
+ * it".** The published tarball is `bin/` and `dist/`: `bin/mermaid-mcp-canvas.mjs` imports
  * nothing but Node builtins, and `dist/` is a resolved Vite bundle, so a
- * consumer loads none of these at run time — `npm i archyne` fetches 267
+ * consumer loads none of these at run time — `npm i mermaid-mcp-canvas` fetches 267
  * packages it will never open, and moving them to devDependencies would make
  * that number nearly zero.
  *
@@ -102,7 +102,7 @@ const sbom = {
   metadata: {
     // No timestamp: it would make the file churn on every run and defeat the
     // drift check, which wants a stable diff.
-    tools: [{ name: "archyne/scripts/sbom.mjs" }],
+    tools: [{ name: "mermaid-mcp-canvas/scripts/sbom.mjs" }],
     component: {
       type: "application",
       name: pkg.name,

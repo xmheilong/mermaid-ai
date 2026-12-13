@@ -1,10 +1,10 @@
 /**
- * Archyne desktop shell: a thin Electron window around the static build.
+ * Mermaid MCP Canvas desktop shell: a thin Electron window around the static build.
  *
  * Everything still runs locally in the renderer — no backend. The shell
  * reaches the network in three places, each only because the user asked:
- * `archyne:fetch-icons`, for a link they pasted (see the notes there);
- * `archyne:fetch-images`, for the pictures in a drawing they imported; and
+ * `mermaid-mcp-canvas:fetch-icons`, for a link they pasted (see the notes there);
+ * `mermaid-mcp-canvas:fetch-images`, for the pictures in a drawing they imported; and
  * the Generate engines in ./ai.cjs, for a service they configured.
  */
 const { app, BrowserWindow, dialog, ipcMain, nativeTheme, shell } = require("electron");
@@ -192,7 +192,9 @@ function reachesLocalNetwork(hostname) {
 async function download(url) {
   const res = await fetch(url, {
     redirect: "follow",
-    headers: { "user-agent": `Archyne/${app.getVersion()} (+https://archyne.dev)` },
+    headers: {
+      "user-agent": `Mermaid MCP Canvas/${app.getVersion()} (+https://mermaid-mcp-canvas.dev)`,
+    },
   });
   if (!res.ok || !res.body) return null;
 
@@ -298,20 +300,20 @@ function registerIpc() {
   // The renderer's theme is CSS, which reaches only what the page paints. The
   // widgets Chromium draws itself — the option list a <select> pops up, the
   // native dialogs, the scrollbars — follow the *app's* theme, and that
-  // defaults to whatever Windows is set to. A dark Archyne on a light Windows
+  // defaults to whatever Windows is set to. A dark Mermaid MCP Canvas on a light Windows
   // therefore opened a white option list. Told here, they match the app.
-  ipcMain.on("archyne:set-theme", (_event, theme) => {
+  ipcMain.on("mermaid-mcp-canvas:set-theme", (_event, theme) => {
     nativeTheme.themeSource = theme === "light" ? "light" : "dark";
   });
 
-  ipcMain.handle("archyne:opened-file", async () => {
+  ipcMain.handle("mermaid-mcp-canvas:opened-file", async () => {
     if (!pendingFile) return null;
     const filePath = pendingFile;
     pendingFile = undefined; // hand it over exactly once
     return readFile(filePath);
   });
 
-  ipcMain.handle("archyne:show-open", async (event, arg) => {
+  ipcMain.handle("mermaid-mcp-canvas:show-open", async (event, arg) => {
     // The sender's window can already be gone if the user closed it mid-call;
     // fall back to an app-modal dialog rather than crashing.
     const win = BrowserWindow.fromWebContents(event.sender);
@@ -326,7 +328,7 @@ function registerIpc() {
     return readFile(filePaths[0]);
   });
 
-  ipcMain.handle("archyne:show-save", async (event, { defaultPath, content }) => {
+  ipcMain.handle("mermaid-mcp-canvas:show-save", async (event, { defaultPath, content }) => {
     const win = BrowserWindow.fromWebContents(event.sender);
     const options = { defaultPath, filters: FILTERS };
     const { canceled, filePath } = win
@@ -340,7 +342,7 @@ function registerIpc() {
   // Reading a file the renderer already holds a path for: no dialog, and no
   // new capability — the path can only have come from an open or save the
   // user went through.
-  ipcMain.handle("archyne:stat-file", async (_event, { path: filePath }) => {
+  ipcMain.handle("mermaid-mcp-canvas:stat-file", async (_event, { path: filePath }) => {
     try {
       const stat = await fsp.stat(filePath);
       return { mtimeMs: stat.mtimeMs };
@@ -349,7 +351,7 @@ function registerIpc() {
     }
   });
 
-  ipcMain.handle("archyne:read-file", async (_event, { path: filePath }) => {
+  ipcMain.handle("mermaid-mcp-canvas:read-file", async (_event, { path: filePath }) => {
     try {
       return await fsp.readFile(filePath, "utf8");
     } catch {
@@ -357,13 +359,16 @@ function registerIpc() {
     }
   });
 
-  ipcMain.handle("archyne:write-file", async (_event, { path: filePath, content }) => {
-    await fsp.writeFile(filePath, content, "utf8");
-  });
+  ipcMain.handle(
+    "mermaid-mcp-canvas:write-file",
+    async (_event, { path: filePath, content }) => {
+      await fsp.writeFile(filePath, content, "utf8");
+    },
+  );
 
   // Icons from pasted links: one `.svg`, or a vendor's whole `.zip`. See the
   // notes above `MAX_DOWNLOAD_BYTES` for what this is allowed to reach.
-  ipcMain.handle("archyne:fetch-icons", async (_event, { urls }) => {
+  ipcMain.handle("mermaid-mcp-canvas:fetch-icons", async (_event, { urls }) => {
     const icons = [];
     const failed = [];
 
@@ -399,7 +404,7 @@ function registerIpc() {
 
   // Pictures in an imported drawing, as data URLs keyed by the link they came
   // from. See the notes above `MAX_IMAGE_BYTES`.
-  ipcMain.handle("archyne:fetch-images", async (_event, { urls }) => {
+  ipcMain.handle("mermaid-mcp-canvas:fetch-images", async (_event, { urls }) => {
     /** @type {Record<string, string>} */
     const images = {};
     /** @type {string[]} */
@@ -446,7 +451,7 @@ if (!gotLock) {
       existing.focus();
       if (file) {
         void readFile(file).then((payload) =>
-          existing.webContents.send("archyne:open-file", payload),
+          existing.webContents.send("mermaid-mcp-canvas:open-file", payload),
         );
       }
       return;

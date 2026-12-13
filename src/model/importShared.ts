@@ -99,9 +99,9 @@ function luminance(hex: string): number | null {
  * A text colour that can be read on `fill`, or null when the fill is not a
  * colour this can judge.
  *
- * Every editor Archyne imports from draws its labels black on a white page,
+ * Every editor Mermaid MCP Canvas imports from draws its labels black on a white page,
  * so its palettes are all pale. Carrying a fill across without a text colour
- * puts a pale fill under Archyne's light-on-dark label and the words
+ * puts a pale fill under Mermaid MCP Canvas's light-on-dark label and the words
  * disappear. The value is chosen for contrast rather than copied, because a
  * dark fill would be just as unreadable in black.
  */

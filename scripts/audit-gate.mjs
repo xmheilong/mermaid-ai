@@ -1,5 +1,5 @@
 /**
- * Dependency-advisory gate for what Archyne actually ships.
+ * Dependency-advisory gate for what Mermaid MCP Canvas actually ships.
  *
  * `npm audit` on its own is a poor gate: it reports the dev tree too (Electron,
  * Playwright, the toolchain — none of which reach a user), and a single new
@@ -15,7 +15,7 @@
  *     written reason and an expiry date. Expired entries fail — an exception
  *     you have to renew is an exception someone re-reads.
  *
- * Accept an advisory when it is genuinely unreachable from Archyne's code, not
+ * Accept an advisory when it is genuinely unreachable from Mermaid MCP Canvas's code, not
  * because fixing it is inconvenient. Write down which of those it is.
  *
  * Run:  npm run audit
@@ -152,7 +152,7 @@ if (blocking.length > 0) {
   }
   console.error(
     `\nFix them (\`npm audit fix\`, or bump the dependency that pulls them in), or — ` +
-      `only if the advisory cannot be reached from Archyne's code — add an entry to ` +
+      `only if the advisory cannot be reached from Mermaid MCP Canvas's code — add an entry to ` +
       `audit-allow.json with a reason and an expiry date.`,
   );
   process.exit(1);

@@ -98,7 +98,7 @@ async function leaf(
 
 export async function testPki(clientSubject = "CN=svc-1"): Promise<TestPki> {
   x509.cryptoProvider.set(crypto);
-  const ca = await authority("CN=Archyne Test CA");
+  const ca = await authority("CN=Mermaid MCP Canvas Test CA");
   const other = await authority("CN=Some Other CA");
   return {
     ca: ca.cert.toString("pem"),

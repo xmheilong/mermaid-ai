@@ -1,0 +1,9 @@
+{
+  "config.title": "Mermaid MCP Canvas",
+  "config.codeLens.description": "在 Markdown 文件的 Mermaid 代码块上方显示「在画布上打开」操作。",
+  "config.bridgePort.description": "agent 桥的本地 HTTP 端口（仅 127.0.0.1）——包含 REST 路由和 /mcp 处的 MCP 端点。只应答本机回环地址，并拒绝任何携带 Origin 头的请求，因此正在浏览的网页无法驱动它。设为 0 可关闭；环境变量 MERMAID_MCP_CANVAS_PORT 优先覆盖此端口。",
+  "customEditor.displayName": "Mermaid MCP Canvas",
+  "command.category": "Mermaid MCP Canvas",
+  "command.open.title": "在画布上打开",
+  "command.openFence.title": "在画布上打开光标处的 Mermaid 代码块"
+}

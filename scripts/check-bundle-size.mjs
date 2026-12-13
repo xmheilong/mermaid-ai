@@ -1,7 +1,7 @@
 /**
  * Bundle budget for the *initial* page load.
  *
- * Archyne lazily loads the heavy things — mermaid's per-diagram renderers and
+ * Mermaid MCP Canvas lazily loads the heavy things — mermaid's per-diagram renderers and
  * the Iconify collections — so total `dist/` size is not a useful signal (it
  * is tens of megabytes and always will be). What matters is what a browser
  * must download before the editor is interactive: the entry script, every

@@ -5,6 +5,7 @@ import {
   fenceReplacement,
   findMermaidFences,
   refindFence,
+  sameDiagram,
   wouldBreakFence,
   type Fence,
 } from "./fences";
@@ -24,7 +25,7 @@ import { webviewHtml } from "./webview";
  * dirty dot, undo and Ctrl+S stay VS Code's — as they are for `.mmd`.
  */
 
-const VIEW_TYPE = "archyne.fence";
+const VIEW_TYPE = "mermaid-mcp-canvas.fence";
 
 /**
  * What an empty block opens as.
@@ -66,7 +67,11 @@ export class FencePanels {
     const panel = vscode.window.createWebviewPanel(
       VIEW_TYPE,
       panelTitle(uri, fence),
-      { viewColumn: vscode.ViewColumn.Beside, preserveFocus: false },
+      // In the editor group the file is open in, not split beside it: the
+      // canvas is a place you go to edit the diagram, and taking the whole
+      // group is what opening any other file does. The Markdown tab stays in
+      // the group, one click back.
+      { viewColumn: vscode.ViewColumn.Active, preserveFocus: false },
       {
         enableScripts: true,
         // The only directory the webview may read; the app asks for nothing
@@ -176,6 +181,11 @@ class FenceBinding {
     }
     this.fence = found;
     if (found.text === this.showing) return;
+    // The same diagram spelled with trailing whitespace the file does not
+    // keep: pushing it back would re-parse the canvas mid-keystroke and put
+    // the caret back at the top of the document. `applyFromCanvas` writes the
+    // blank line bare, so this is the normal state after every such write.
+    if (sameDiagram(found.text, this.showing)) return;
     // Still the empty block we seeded, which the file is right not to hold.
     if (found.text === "" && this.showing === EMPTY_BLOCK) return;
     this.showing = found.text;
@@ -199,7 +209,7 @@ class FenceBinding {
       // the file have diverged, and quietly dropping later edits that happen to
       // be writable would be worse than saying so once.
       this.detach(
-        "This diagram contains a line that would close the Markdown code fence, so Archyne stopped writing to the file.",
+        "This diagram contains a line that would close the Markdown code fence, so Mermaid MCP Canvas stopped writing to the file.",
       );
       return;
     }
@@ -214,12 +224,18 @@ class FenceBinding {
       return;
     }
 
+    const replacement = fenceReplacement(code, current.indent);
+    const range = new vscode.Range(current.startLine, 0, current.endLine, 0);
+    // Nothing to write when the only difference was whitespace the file does
+    // not keep. Applying the block over its own text still counts as an edit:
+    // the caret moves, and the canvas is mid-keystroke.
+    if (document.getText(range) === replacement) {
+      this.fence = current;
+      return;
+    }
+
     const edit = new vscode.WorkspaceEdit();
-    edit.replace(
-      document.uri,
-      new vscode.Range(current.startLine, 0, current.endLine, 0),
-      fenceReplacement(code, current.indent),
-    );
+    edit.replace(document.uri, range, replacement);
     await vscode.workspace.applyEdit(edit);
     this.fence = fenceAfterWrite(current, code);
   }
@@ -252,7 +268,7 @@ class FenceBinding {
     this.panel.title = `${this.panel.title} (detached)`;
     void vscode.window.showWarningMessage(
       message ??
-        "The Mermaid block this canvas was editing is no longer in the file, so Archyne stopped writing to it.",
+        "The Mermaid block this canvas was editing is no longer in the file, so Mermaid MCP Canvas stopped writing to it.",
     );
   }
 

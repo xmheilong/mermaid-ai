@@ -7,18 +7,18 @@
  * carrying nothing but the ad-hoc signature the Electron binary arrives with
  * from the linker. That is not the same as "unsigned":
  *
- *     Identifier=Electron                  ← not dev.archyne.app
+ *     Identifier=Electron                  ← not dev.mermaid-mcp-canvas.app
  *     flags=0x20002(adhoc,linker-signed)
  *     Info.plist=not bound
  *     Sealed Resources=none
  *
- *     $ codesign --verify --deep --strict Archyne.app
- *     Archyne.app: code has no resources but signature indicates they must
+ *     $ codesign --verify --deep --strict Mermaid MCP Canvas.app
+ *     Mermaid MCP Canvas.app: code has no resources but signature indicates they must
  *                  be present
  *
  * The signature claims a resource envelope that the bundle does not have, so
  * it does not merely fail to establish who built the app — it fails to verify
- * at all. Gatekeeper reports that as **"Archyne is damaged and can't be
+ * at all. Gatekeeper reports that as **"Mermaid MCP Canvas is damaged and can't be
  * opened. You should move it to the Trash."**, and on Apple Silicon there is
  * no way past it: `xattr -dr com.apple.quarantine` removes the quarantine
  * flag, which is a different thing from repairing the signature, and the

@@ -1,10 +1,10 @@
 {
-  "name": "archyne",
-  "version": "1.8.0-alpha.1",
+  "name": "mermaid-mcp-canvas",
+  "version": "1.9.1-alpha.1",
   "license": "MIT",
   "type": "module",
   "bin": {
-    "archyne": "bin/archyne.mjs"
+    "mermaid-mcp-canvas": "bin/mermaid-mcp-canvas.mjs"
   },
   "files": [
     "bin",
@@ -20,12 +20,12 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/archyne/archyne.git"
+    "url": "git+https://github.com/xmheilong/mermaid-mcp-canvas.git"
   },
   "bugs": {
-    "url": "https://github.com/archyne/archyne/issues"
+    "url": "https://github.com/xmheilong/mermaid-mcp-canvas/issues"
   },
-  "homepage": "https://archyne.github.io/archyne/",
+  "homepage": "https://xmheilong.github.io/mermaid-mcp-canvas/",
   "keywords": [
     "mermaid",
     "diagram",
@@ -88,6 +88,7 @@
     "test:e2e:recipes": "tsx tests/e2e-recipes.mts",
     "test:e2e:paint": "tsx tests/e2e-paint.mts",
     "test:e2e:legibility": "tsx tests/e2e-legibility.mts",
+    "test:e2e:layout": "tsx tests/e2e-mermaid-layout.mts",
     "test:e2e:ai": "tsx tests/e2e-ai.mts",
     "test:e2e:ai-server": "tsx tests/e2e-ai-server.mts",
     "test:e2e:desktop-ai": "tsx tests/e2e-desktop-ai.mts",
@@ -99,7 +100,7 @@
     "test:e2e:vscode-ai": "tsx tests/e2e-vscode-ai.mts",
     "test:e2e:slide": "tsx tests/e2e-slide.mts",
     "test:e2e:metrics": "tsx tests/e2e-metrics.mts",
-    "start": "node bin/archyne.mjs",
+    "start": "node bin/mermaid-mcp-canvas.mjs",
     "prepublishOnly": "npm run build",
     "desktop": "electron desktop/main.cjs",
     "desktop:build": "npm run build && electron-builder --win"

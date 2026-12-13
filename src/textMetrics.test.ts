@@ -32,10 +32,12 @@ describe("the approximation", () => {
   const approx = approximateTextMetrics();
 
   it("has nothing to measure in an empty string", () => {
+    // The type size moves with `.shape-label`; the rule under test is the
+    // line box, so it is read off the font rather than restated here.
     expect(approx.measure("", NODE_FONT)).toEqual({
       width: 0,
-      height: 12 * 1.33,
-      ascent: 12 * 1.04,
+      height: NODE_FONT.size * 1.33,
+      ascent: NODE_FONT.size * 1.04,
     });
   });
 

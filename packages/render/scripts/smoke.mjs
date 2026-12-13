@@ -35,7 +35,7 @@ function check(label, ok, detail) {
   }
 }
 
-const work = await mkdtemp(join(tmpdir(), "archyne-render-smoke-"));
+const work = await mkdtemp(join(tmpdir(), "mermaid-mcp-canvas-render-smoke-"));
 try {
   // `npm pack` produces exactly what a publish would upload, `files` and all.
   const { stdout } = await run("npm", ["pack", "--pack-destination", work], {
@@ -75,7 +75,7 @@ try {
   await writeFile(
     core,
     [
-      'import { renderSvg, canRender } from "archyne-render";',
+      'import { renderSvg, canRender } from "mermaid-mcp-canvas-render";',
       "",
       "const nodes = [",
       '  { id: "a", type: "shape", position: { x: 0, y: 0 },',
@@ -105,7 +105,7 @@ try {
       "globalThis.DOMParser = dom.window.DOMParser;",
       "globalThis.Node = dom.window.Node;",
       "",
-      'const { render } = await import("archyne-render/mermaid");',
+      'const { render } = await import("mermaid-mcp-canvas-render/mermaid");',
       'const out = await render(\'flowchart TD\\n  a["One"] --> b["Two"]\\n\');',
       "console.log(JSON.stringify({",
       '  hasBoth: out.svg.includes("One") && out.svg.includes("Two"),',
@@ -130,7 +130,9 @@ try {
   check("reporting the size it drew at", parsed.sized, mermaidOut);
 
   // Types are half of what an `exports` map promises.
-  const files = await readdir(join(work, "node_modules/archyne-render/dist/types/render"));
+  const files = await readdir(
+    join(work, "node_modules/mermaid-mcp-canvas-render/dist/types/render"),
+  );
   check(
     "declarations ship for both entry points",
     files.includes("index.d.ts") && files.includes("mermaid.d.ts"),
@@ -141,6 +143,8 @@ try {
 }
 
 console.log(
-  failed ? "\narchyne-render is not consumable" : "\narchyne-render works from outside",
+  failed
+    ? "\nmermaid-mcp-canvas-render is not consumable"
+    : "\nmermaid-mcp-canvas-render works from outside",
 );
 process.exit(failed ? 1 : 0);

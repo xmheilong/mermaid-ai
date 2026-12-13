@@ -1,5 +1,5 @@
 {
-  "name": "archyne-render",
+  "name": "mermaid-mcp-canvas-render",
   "version": "1.8.0-alpha.1",
   "description": "Render Mermaid diagrams to a self-contained SVG string, with orthogonal edge routing and ELK layout",
   "license": "MIT",
@@ -24,13 +24,13 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/archyne/archyne.git",
+    "url": "git+https://github.com/xmheilong/mermaid-mcp-canvas.git",
     "directory": "packages/render"
   },
   "bugs": {
-    "url": "https://github.com/archyne/archyne/issues"
+    "url": "https://github.com/xmheilong/mermaid-mcp-canvas/issues"
   },
-  "homepage": "https://github.com/archyne/archyne/tree/main/packages/render",
+  "homepage": "https://github.com/xmheilong/mermaid-mcp-canvas/tree/main/packages/render",
   "keywords": [
     "mermaid",
     "svg",

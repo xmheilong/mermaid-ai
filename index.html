@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <!--
-      Archyne makes no network requests on its own account: everything it
+      Mermaid MCP Canvas makes no network requests on its own account: everything it
       needs — the icon packs, mermaid's renderers — is bundled, and nothing
       here calls home.
 
@@ -46,7 +46,7 @@
         font-src data:             html-to-image inlines fonts as data URLs
 
       `frame-ancestors` is deliberately absent: it is ignored in a meta tag,
-      and Archyne supports being embedded. Operators who want to restrict who
+      and Mermaid MCP Canvas supports being embedded. Operators who want to restrict who
       may frame their deployment should send it as an HTTP header — see the
       self-hosting notes in CONTRIBUTING.md.
     -->
@@ -65,10 +65,11 @@
         form-action 'none'
       "
     />
-    <!-- SVG where supported; the raster stays for engines that ignore it. -->
-    <link rel="icon" type="image/svg+xml" href="./logo.svg" />
-    <link rel="alternate icon" type="image/png" href="./logo.png" />
-    <title>Archyne — a visual editor for Mermaid diagrams</title>
+    <!-- SVG where supported; the raster stays for engines that ignore it.
+         The tab icon is the simplified chip mark so it survives 16px. -->
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="alternate icon" type="image/png" href="./favicon.png" />
+    <title>Mermaid MCP Canvas — a visual editor for Mermaid diagrams</title>
 
     <!--
       What a search engine and a pasted link have to go on. Without these the
@@ -84,16 +85,22 @@
       content="Draw diagrams on a canvas and get Mermaid code, or edit the code and watch the canvas follow. Seven diagram families, import from draw.io, Visio, PlantUML and DOT, PNG/SVG/PDF export. Runs entirely on your machine — no server, no accounts."
     />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Archyne — a visual editor for Mermaid diagrams" />
+    <meta
+      property="og:title"
+      content="Mermaid MCP Canvas — a visual editor for Mermaid diagrams"
+    />
     <meta
       property="og:description"
       content="Draw on a canvas, get Mermaid code — and edit either side. Local-first: no server, no accounts, nothing leaves your machine."
     />
-    <meta property="og:url" content="https://archyne.github.io/archyne/" />
-    <meta property="og:image" content="https://archyne.github.io/archyne/preview.png" />
+    <meta property="og:url" content="https://xmheilong.github.io/mermaid-mcp-canvas/" />
+    <meta
+      property="og:image"
+      content="https://xmheilong.github.io/mermaid-mcp-canvas/preview.png"
+    />
     <meta
       property="og:image:alt"
-      content="Archyne editing a flowchart: shape palette on the left, canvas in the middle, Mermaid source on the right"
+      content="Mermaid MCP Canvas editing a flowchart: shape palette on the left, canvas in the middle, Mermaid source on the right"
     />
     <meta name="twitter:card" content="summary_large_image" />
     <style>
@@ -149,7 +156,7 @@
     <div id="root">
       <div class="splash">
         <img class="splash-mark" src="./logo.svg" alt="" />
-        <div class="splash-name">Archyne</div>
+        <div class="splash-name">Mermaid MCP Canvas</div>
       </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>

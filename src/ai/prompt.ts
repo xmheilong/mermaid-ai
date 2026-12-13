@@ -3,7 +3,7 @@ import type { AiRequest, ChatMessage } from "./types";
 
 /**
  * The system instructions, sent as-is every turn. Kept to a few short
- * paragraphs: the models Archyne targets are sized to run on an ordinary
+ * paragraphs: the models Mermaid MCP Canvas targets are sized to run on an ordinary
  * machine — they have room for a short brief, not for an essay. The forms are
  * shown rather than described, by the worked exchange in `EXAMPLES`.
  */

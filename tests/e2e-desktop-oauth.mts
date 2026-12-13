@@ -4,7 +4,7 @@
  * Against the stand-in authorization server (src/ai/host/authServer.testkit),
  * which also plays the protected service. The person types only the
  * service's address: the authorization server is found from the service's
- * Protected Resource Metadata (RFC 9728) and Archyne registers itself (RFC
+ * Protected Resource Metadata (RFC 9728) and Mermaid MCP Canvas registers itself (RFC
  * 7591). Then: sign in through the browser (PKCE, loopback redirect), call
  * the service with the token, sign out (revoked), and sign in again with a
  * device code shown in the panel.
@@ -34,7 +34,7 @@ function check(label: string, ok: boolean, detail: string): void {
 const as = authorizationServer({ pendingPolls: 3 });
 await as.start();
 
-const userData = mkdtempSync(join(tmpdir(), "archyne-oauth-"));
+const userData = mkdtempSync(join(tmpdir(), "mcp-canvas-oauth-"));
 const app = await electron.launch({
   args: ["desktop/main.cjs", `--user-data-dir=${userData}`],
 });
@@ -73,7 +73,7 @@ const authState = () => page.locator("[data-auth]").getAttribute("data-auth");
 await page.getByRole("button", { name: "Sign in" }).click();
 await page.waitForSelector('[data-auth="signed-in"]', { timeout: 30_000 });
 check(
-  "signed in with only the service's address: server found (RFC 9728), Archyne registered (RFC 7591)",
+  "signed in with only the service's address: server found (RFC 9728), Mermaid MCP Canvas registered (RFC 7591)",
   as.log.some((l) => l.path === "/.well-known/oauth-protected-resource/v1") &&
     as.registered.length === 1,
   JSON.stringify(as.log.map((l) => l.path)),

@@ -1,10 +1,10 @@
 # SysML — requirements, blocks, states and activities
 
-Archyne edits SysML the way it edits UML: as Mermaid, with the canvas as a
+Mermaid MCP Canvas edits SysML the way it edits UML: as Mermaid, with the canvas as a
 view over the text. Mermaid has no single "SysML" diagram, so SysML arrives in
 two ways:
 
-| SysML diagram                | Written as                      | In Archyne                           |
+| SysML diagram                | Written as                      | In Mermaid MCP Canvas                |
 | ---------------------------- | ------------------------------- | ------------------------------------ |
 | **Requirement diagram**      | `requirementDiagram`            | its own family, edited visually      |
 | **Block definition diagram** | `classDiagram` with `<<block>>` | the class family, and a template     |
@@ -129,7 +129,7 @@ Details worth knowing:
 - **Double quotes** cannot be escaped inside a quoted value or name, so a `"`
   becomes `'`. Line breaks in a text become spaces.
 - **Class colours stay on the class.** Mermaid folds a `classDef`'s
-  declarations into each member's own style list; Archyne takes them back out,
+  declarations into each member's own style list; Mermaid MCP Canvas takes them back out,
   so a member of `hot` does not acquire a `style` line repeating `hot`'s
   colours.
 

@@ -44,10 +44,10 @@ type Strings = {
 
 const STRINGS: Record<string, Strings> = {
   en: {
-    title: "Archyne",
+    title: "Mermaid MCP Canvas",
     message: "Send a secret from a vault?",
     detail:
-      "Archyne will read “{secret}” from the vault “{vault}” and send it to {destination} as the {field}. You are asked once; pointing the service elsewhere asks again.",
+      "Mermaid MCP Canvas will read “{secret}” from the vault “{vault}” and send it to {destination} as the {field}. You are asked once; pointing the service elsewhere asks again.",
     rows: { secret: "Secret", vault: "Vault", destination: "Sent to", field: "As" },
     note: "You are asked once; pointing the service elsewhere asks again.",
     allow: "Allow",
@@ -68,10 +68,10 @@ const STRINGS: Record<string, Strings> = {
     },
   },
   it: {
-    title: "Archyne",
+    title: "Mermaid MCP Canvas",
     message: "Inviare un segreto da una cassaforte?",
     detail:
-      "Archyne leggerà “{secret}” dalla cassaforte “{vault}” e lo invierà a {destination} come {field}. Te lo chiede una volta sola; se il servizio punta altrove, te lo chiederà di nuovo.",
+      "Mermaid MCP Canvas leggerà “{secret}” dalla cassaforte “{vault}” e lo invierà a {destination} come {field}. Te lo chiede una volta sola; se il servizio punta altrove, te lo chiederà di nuovo.",
     rows: { secret: "Segreto", vault: "Cassaforte", destination: "Inviato a", field: "Come" },
     note: "Te lo chiede una volta sola; se il servizio punta altrove, te lo chiederà di nuovo.",
     allow: "Consenti",
@@ -92,10 +92,10 @@ const STRINGS: Record<string, Strings> = {
     },
   },
   de: {
-    title: "Archyne",
+    title: "Mermaid MCP Canvas",
     message: "Ein Geheimnis aus einem Tresor senden?",
     detail:
-      "Archyne liest „{secret}“ aus dem Tresor „{vault}“ und sendet es als {field} an {destination}. Sie werden einmal gefragt; zeigt der Dienst woandershin, erneut.",
+      "Mermaid MCP Canvas liest „{secret}“ aus dem Tresor „{vault}“ und sendet es als {field} an {destination}. Sie werden einmal gefragt; zeigt der Dienst woandershin, erneut.",
     rows: { secret: "Geheimnis", vault: "Tresor", destination: "Gesendet an", field: "Als" },
     note: "Sie werden einmal gefragt; zeigt der Dienst woandershin, erneut.",
     allow: "Erlauben",
@@ -116,10 +116,10 @@ const STRINGS: Record<string, Strings> = {
     },
   },
   es: {
-    title: "Archyne",
+    title: "Mermaid MCP Canvas",
     message: "¿Enviar un secreto desde un almacén?",
     detail:
-      "Archyne leerá «{secret}» del almacén «{vault}» y lo enviará a {destination} como {field}. Se te pregunta una vez; si el servicio apunta a otro sitio, se te volverá a preguntar.",
+      "Mermaid MCP Canvas leerá «{secret}» del almacén «{vault}» y lo enviará a {destination} como {field}. Se te pregunta una vez; si el servicio apunta a otro sitio, se te volverá a preguntar.",
     rows: { secret: "Secreto", vault: "Almacén", destination: "Enviado a", field: "Como" },
     note: "Se te pregunta una vez; si el servicio apunta a otro sitio, se te volverá a preguntar.",
     allow: "Permitir",
@@ -140,10 +140,10 @@ const STRINGS: Record<string, Strings> = {
     },
   },
   ja: {
-    title: "Archyne",
+    title: "Mermaid MCP Canvas",
     message: "保管庫のシークレットを送信しますか?",
     detail:
-      "Archyne は保管庫「{vault}」から「{secret}」を読み取り、{field}として {destination} に送信します。確認は一度だけです。サービスの接続先を変えると、もう一度確認します。",
+      "Mermaid MCP Canvas は保管庫「{vault}」から「{secret}」を読み取り、{field}として {destination} に送信します。確認は一度だけです。サービスの接続先を変えると、もう一度確認します。",
     rows: { secret: "シークレット", vault: "保管庫", destination: "送信先", field: "用途" },
     note: "確認は一度だけです。サービスの接続先を変えると、もう一度確認します。",
     allow: "許可",
@@ -164,10 +164,10 @@ const STRINGS: Record<string, Strings> = {
     },
   },
   zh: {
-    title: "Archyne",
+    title: "Mermaid MCP Canvas",
     message: "要发送保管库中的机密吗？",
     detail:
-      "Archyne 将从保管库“{vault}”读取“{secret}”，并作为{field}发送到 {destination}。只会询问一次；若服务改指向其他地址，会再次询问。",
+      "Mermaid MCP Canvas 将从保管库“{vault}”读取“{secret}”，并作为{field}发送到 {destination}。只会询问一次；若服务改指向其他地址，会再次询问。",
     rows: { secret: "机密", vault: "保管库", destination: "发送到", field: "用作" },
     note: "只会询问一次；若服务改指向其他地址，会再次询问。",
     allow: "允许",
@@ -188,10 +188,10 @@ const STRINGS: Record<string, Strings> = {
     },
   },
   ar: {
-    title: "Archyne",
+    title: "Mermaid MCP Canvas",
     message: "هل تريد إرسال سرّ من خزنة؟",
     detail:
-      "سيقرأ Archyne ‏«{secret}» من الخزنة «{vault}» ويرسله إلى {destination} بصفته {field}. يُطلب منك ذلك مرة واحدة؛ وإذا وُجِّهت الخدمة إلى عنوان آخر فسيُطلب منك مجددًا.",
+      "سيقرأ Mermaid MCP Canvas ‏«{secret}» من الخزنة «{vault}» ويرسله إلى {destination} بصفته {field}. يُطلب منك ذلك مرة واحدة؛ وإذا وُجِّهت الخدمة إلى عنوان آخر فسيُطلب منك مجددًا.",
     rows: { secret: "السرّ", vault: "الخزنة", destination: "يُرسل إلى", field: "بصفته" },
     note: "يُطلب منك ذلك مرة واحدة؛ وإذا وُجِّهت الخدمة إلى عنوان آخر فسيُطلب منك مجددًا.",
     allow: "سماح",

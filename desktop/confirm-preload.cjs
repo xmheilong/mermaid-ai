@@ -5,10 +5,10 @@
  */
 const { contextBridge, ipcRenderer } = require("electron");
 
-contextBridge.exposeInMainWorld("archyneConfirm", {
-  text: () => ipcRenderer.invoke("archyne:confirm-text"),
+contextBridge.exposeInMainWorld("mcpCanvasConfirm", {
+  text: () => ipcRenderer.invoke("mermaid-mcp-canvas:confirm-text"),
   /** @param {boolean} allowed */
-  answer: (allowed) => ipcRenderer.send("archyne:confirm-answer", allowed === true),
+  answer: (allowed) => ipcRenderer.send("mermaid-mcp-canvas:confirm-answer", allowed === true),
   /** @param {number} height */
-  fit: (height) => ipcRenderer.send("archyne:confirm-fit", Number(height) || 0),
+  fit: (height) => ipcRenderer.send("mermaid-mcp-canvas:confirm-fit", Number(height) || 0),
 });

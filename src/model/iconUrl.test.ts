@@ -139,7 +139,7 @@ describe("the content security policy", () => {
 
   it("lets the same hosts be drawn as images, for mermaid's image shape", () => {
     // A node whose picture is a URL is the one icon form that survives
-    // leaving Archyne, and `img-src` is what decides whether it draws here.
+    // leaving Mermaid MCP Canvas, and `img-src` is what decides whether it draws here.
     const imgSrc = /img-src([^;]*);/.exec(policy)?.[1] ?? "";
     for (const host of ICON_HOSTS) {
       expect(imgSrc, host).toContain(`https://${host}`);

@@ -1,7 +1,7 @@
 /**
  * A diagram as a self-contained SVG string.
  *
- * This is the shape that makes Archyne importable. The editor can already be
+ * This is the shape that makes Mermaid MCP Canvas importable. The editor can already be
  * embedded — an iframe and a `postMessage` protocol (`src/embed.ts`) — but an
  * application can only ever be *embedded*, and every Markdown preview that
  * draws diagrams bundles a library or shells out to a binary instead. Mermaid
@@ -17,7 +17,7 @@
  *
  * ## What it does not do yet
  *
- * Every family Archyne edits: flowchart, state, ER, class, C4, architecture,
+ * Every family Mermaid MCP Canvas edits: flowchart, state, ER, class, C4, architecture,
  * sequence and requirement. A kind it does not know is refused rather than half-drawn — see
  * `SUPPORTED`.
  *
@@ -42,7 +42,7 @@ import {
   type ShapeNodeData,
 } from "../model/types";
 import { absoluteBoxes } from "../boxes";
-import { allLabels, LABEL_PAD, plateSize } from "../labels";
+import { allLabels, LABEL_FONT, LABEL_PAD, plateSize } from "../labels";
 import { allRoutes } from "../routes";
 import { roundedPolyline, type Point } from "../routing";
 import {
@@ -1210,7 +1210,7 @@ export function renderSvg(
     `.sl{fill:none;stroke:${c.nodeStroke};stroke-width:${BOX_MODEL_BORDER}}`,
     `.gf{fill:none;stroke:${c.nodeStroke};stroke-width:1.5;stroke-dasharray:6 4}`,
     `.e{fill:none;stroke:${c.edge};stroke-width:1.5}`,
-    `.el{fill:${c.edgeLabel};font-family:${NODE_FONT.family};font-size:11px}`,
+    `.el{fill:${c.edgeLabel};font-family:${NODE_FONT.family};font-size:${LABEL_FONT.size}px}`,
     `.el-bg{fill:${c.edgeLabelBg}}`,
     // Sequence: the lifelines, the frames a block draws, and a note's plate.
     `.lifeline{stroke:${c.nodeStroke};stroke-width:1;stroke-dasharray:4 4;opacity:0.7}`,

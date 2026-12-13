@@ -79,7 +79,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # Not marked as a prerelease, even though every Archyne release so
+          # Not marked as a prerelease, even though every Mermaid MCP Canvas release so
           # far is an alpha — because on GitHub the two are exclusive, whatever
           # the API's separate `make_latest` field suggests. Setting both was
           # tried: the request is accepted, the flag has no effect, and
@@ -94,7 +94,7 @@ jobs:
             echo "Release $TAG already exists; reusing it."
           else
             gh release create "$TAG" --draft --latest \
-              --title "Archyne $TAG" --generate-notes
+              --title "Mermaid MCP Canvas $TAG" --generate-notes
           fi
 
   desktop:
@@ -181,7 +181,7 @@ jobs:
       # `prepublishOnly` builds dist/, which `files` ships.
       #
       # **Published to `latest`, alpha or not.** This used to go to `next`, on
-      # the reasoning that `npx archyne` should not hand a stranger a
+      # the reasoning that `npx mermaid-mcp-canvas` should not hand a stranger a
       # prerelease. That reasoning assumed a stable release existed to hand
       # them instead; there has never been one, so `latest` sat on
       # 0.1.0-alpha.1 — the build from before the import subsystem — and every

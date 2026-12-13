@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="public/logo.svg" alt="Archyne" width="120">
+  <img src="public/logo.svg" alt="Mermaid MCP Canvas" width="120">
 </p>
 
-# Archyne — a visual editor for Mermaid diagrams
+# Mermaid MCP Canvas — a visual editor for Mermaid diagrams
 
 English | [简体中文](README.md)
 
@@ -22,46 +22,45 @@ VS Code. No server, no accounts, nothing leaves it. Self-host by serving the
 > copyright notice lives in [LICENSE](LICENSE).
 
 <p align="center">
-  <a href="https://github.com/archyne/archyne/actions/workflows/ci.yml"><img src="https://github.com/archyne/archyne/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://www.npmjs.com/package/archyne"><img src="https://img.shields.io/npm/v/archyne.svg" alt="npm"></a>
+  <a href="https://github.com/xmheilong/mermaid-mcp-canvas/actions/workflows/ci.yml"><img src="https://github.com/xmheilong/mermaid-mcp-canvas/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT"></a>
 </p>
 
 ## Try it
 
-**[Open the live demo →](https://archyne.github.io/archyne/)** — it is the same
+**[Open the live demo →](https://xmheilong.github.io/mermaid-mcp-canvas/)** — it is the same
 static build, running in your browser. Nothing is uploaded.
 
 Or run it locally, with no clone and no build:
 
 ```sh
-npx archyne                 # opens http://localhost:4173
-npx archyne diagram.mmd     # …with a diagram already loaded
+npx mermaid-mcp-canvas                 # opens http://localhost:4173
+npx mermaid-mcp-canvas diagram.mmd     # …with a diagram already loaded
 ```
 
 Or inside the editor you already have open:
 
 ```sh
-code --install-extension naxeris.archyne
+code --install-extension xmheilong.mermaid-mcp-canvas
 ```
 
-Archyne registers as an optional editor for `.mmd`, so the file stays VS Code's
+Mermaid MCP Canvas registers as an optional editor for `.mmd`, so the file stays VS Code's
 — its dirty dot, its undo, its save, its diff against `HEAD`. A
 ` ```mermaid ` block inside Markdown gets an **Open on canvas** action above the
 fence, which is where most Mermaid actually lives: the diagram is edited in
 place, and the rest of the document is left alone. It is on the
-[Marketplace](https://marketplace.visualstudio.com/items?itemName=naxeris.archyne)
-and on [Open VSX](https://open-vsx.org/extension/naxeris/archyne), for
+[Marketplace](https://marketplace.visualstudio.com/items?itemName=xmheilong.mermaid-mcp-canvas)
+and on [Open VSX](https://open-vsx.org/extension/xmheilong/mermaid-mcp-canvas), for
 VSCodium, Cursor, Windsurf, Gitpod and Theia.
 
 Desktop builds for Windows, macOS and Linux are attached to every
-[release](https://github.com/archyne/archyne/releases/latest). They are **not
+[release](https://github.com/xmheilong/mermaid-mcp-canvas/releases/latest). They are **not
 yet code-signed** — Windows warns, macOS needs one `xattr` command — and each
-release page says so; the web version and `npx archyne` avoid the question
+release page says so; the web version and `npx mermaid-mcp-canvas` avoid the question
 entirely.
 
 <p align="center">
-  <img src="docs/images/editor-flowchart-light.png" alt="Archyne editing a flowchart: shape palette on the left, canvas in the middle, Mermaid source on the right" width="100%">
+  <img src="docs/images/editor-flowchart-light.png" alt="Mermaid MCP Canvas editing a flowchart: shape palette on the left, canvas in the middle, Mermaid source on the right" width="100%">
 </p>
 
 <table>
@@ -86,7 +85,7 @@ The screenshots are generated from the real app by
 npm install
 npm run dev            # development, http://localhost:5173
 npm run build          # production build into dist/ (static, any web server)
-npm start              # serve the build locally (same as npx archyne)
+npm start              # serve the build locally (same as npx mermaid-mcp-canvas)
 npm test               # round-trip parser/serializer tests
 npm run mcp            # MCP server (stdio) for LLM agents
 npm run mcp:smoke      # end-to-end MCP server test
@@ -101,7 +100,7 @@ the file association), and **Save writes back to that same file** — as it does
 in the browser too, on engines with the File System Access API. Elsewhere,
 Save falls back to a download.
 
-Diagram families Archyne has no visual editor for — `gantt`, `pie`, `mindmap`
+Diagram families Mermaid MCP Canvas has no visual editor for — `gantt`, `pie`, `mindmap`
 and friends — still open, rendered read-only, with the Mermaid code fully
 editable and the file untouched on save.
 
@@ -116,7 +115,7 @@ import is never written back.
 produced is put up in a preview — the diagram drawn by Mermaid's own renderer,
 what kind it became, how many elements and connections came across, and every
 caveat that applies: pages skipped, elements with no equivalent, a drawing
-that looked like a different sort of diagram. The preview opens on a read-only Archyne
+that looked like a different sort of diagram. The preview opens on a read-only Mermaid MCP Canvas
 canvas — the same components the editor draws with, so it is what you will
 get, with zoom and pan — and two buttons switch to Mermaid's own rendering
 and to the generated source. Where a source can be read more than one way —
@@ -258,13 +257,13 @@ arrives as the box it looks like rather than as an empty subgraph.
 > Windows note: if `desktop:build` fails with `EPERM … rename win-unpacked`,
 > your project sits in a Defender-protected folder (e.g. Documents). Build
 > with the output elsewhere:
-> `npx electron-builder --win -c.directories.output=%LOCALAPPDATA%\archyne-release`
+> `npx electron-builder --win -c.directories.output=%LOCALAPPDATA%\mcp-canvas-release`
 
 ## Generate — edit a diagram by asking
 
 **More → Generate** turns a request in your own words ("add a retry after the
 payment fails") into an edit of the diagram on screen, one undoable step at a
-time. Archyne ships no model and runs no service: Generate uses one you
+time. Mermaid MCP Canvas ships no model and runs no service: Generate uses one you
 choose.
 
 - **A model on your own computer** — Ollama, LM Studio or any server that
@@ -280,10 +279,10 @@ choose.
 Setup, the CORS settings the web version needs, and where secrets go:
 [docs/generate.md](docs/generate.md).
 
-## Embedding Archyne in another app
+## Embedding Mermaid MCP Canvas in another app
 
 Load the app with `?embed=1` inside an iframe and talk to it over
-`postMessage`. In embed mode Archyne never touches localStorage — the host
+`postMessage`. In embed mode Mermaid MCP Canvas never touches localStorage — the host
 owns the data.
 
 The bridge is **default-deny**: you must name your origin with
@@ -292,9 +291,12 @@ origin on that list. Comma-separate several if you need to. `origin=*` accepts
 any parent frame and is for local development only.
 
 ```html
-<iframe id="mf" src="https://archyne.your.host/?embed=1&origin=https://your.app"></iframe>
+<iframe
+  id="mf"
+  src="https://mermaid-mcp-canvas.your.host/?embed=1&origin=https://your.app"
+></iframe>
 <script>
-  const MF = "https://archyne.your.host";
+  const MF = "https://mermaid-mcp-canvas.your.host";
   const mf = document.getElementById("mf").contentWindow;
   window.addEventListener("message", (e) => {
     if (e.origin !== MF) return; // verify the sender, too
@@ -311,7 +313,7 @@ any parent frame and is for local development only.
 ```
 
 Messages from the editor: `ready`, `loaded`, `change {code}`, `code {code}`,
-`exported {format, dataUrl}`, `error {message}`. Embedded, Archyne opens no
+`exported {format, dataUrl}`, `error {message}`. Embedded, Mermaid MCP Canvas opens no
 diagram of its own: the canvas waits for the host's first `load`. Until then
 `code` carries no `code`, and `change` is sent only for edits made after it.
 A working example ships at `/embed-demo.html`.
@@ -323,27 +325,57 @@ right button, with Space held or with the hand (H). Unlike the hand, which
 pans from anywhere and leaves boxes and lines where they are, `&pan=drag` pans
 only from the empty canvas: boxes and lines still move and select.
 
-Embedded, Archyne starts from the "system" theme unless the user saved
+Embedded, Mermaid MCP Canvas starts from the "system" theme unless the user saved
 another: inside an iframe that is the host page's `color-scheme`, so set
 `color-scheme: light` or `dark` on your page and the editor follows it, also
 when it changes.
 
 ## MCP server — let agents edit your diagrams
 
-`mcp/server.ts` exposes the diagrams as MCP tools, so Claude Code (or any MCP
-client) can work with them directly. The included `.mcp.json` registers it
-automatically when you open this project in Claude Code; elsewhere:
+Installing the VS Code extension is the whole setup: the extension serves an
+MCP endpoint on `127.0.0.1`, an agent connects with one line, and all eight
+tools — four file tools plus four that drive VS Code (open a canvas, edit
+through the event typing fires, read what the canvas actually holds) — live in
+the extension. No clone, no second package.
 
 ```sh
-claude mcp add archyne -- npx tsx mcp/server.ts
+# Claude Code
+claude mcp add --transport http mermaid-mcp-canvas http://127.0.0.1:47821/mcp
 ```
 
-| Tool               | What it does                                               |
-| ------------------ | ---------------------------------------------------------- |
-| `list_diagrams`    | Find all `.mmd` files under `GRAPH_DIR` (default: cwd)     |
-| `read_diagram`     | Raw mermaid source + parsed structure (nodes/edges/groups) |
-| `validate_mermaid` | Parse-check code without writing                           |
-| `write_diagram`    | Validated write; rejects broken mermaid outright           |
+```jsonc
+// A generic .mcp.json (CodeBuddy / Claude Code workspace; Claude Desktop and
+// Cursor take "url" or { "type": "http" } to the same address)
+{
+  "mcpServers": {
+    "mermaid-mcp-canvas": { "url": "http://127.0.0.1:47821/mcp" },
+  },
+}
+```
+
+The port comes from the `mermaid-mcp-canvas.bridgePort` setting (47821 by
+default, 0 switches it off). The bridge answers loopback sockets only and
+refuses any request carrying an `Origin` header, so a web page cannot drive it.
+
+| Tool                    | What it does                                                   |
+| ----------------------- | -------------------------------------------------------------- |
+| `list_diagrams`         | Find all `.mmd` / `.mermaid` files in the workspace            |
+| `read_diagram`          | Raw mermaid source + parsed structure (nodes/edges/groups)     |
+| `validate_mermaid`      | Parse-check code without writing                               |
+| `write_diagram`         | Validated write; rejects broken mermaid outright               |
+| `vscode_status`         | Whether the bridge answers, and which files have a canvas open |
+| `vscode_open_on_canvas` | Open a file on the canvas (beside the text if you like)        |
+| `vscode_edit`           | Edit the document in VS Code — the very event typing fires     |
+| `vscode_canvas_state`   | What the canvas holds, the nodes drawn, and an `inSync` check  |
+
+**No extension, file tools only?** `mcp/server.ts` is the same file tools as a
+stdio server, run from a checkout (`GRAPH_DIR` defaults to the cwd). The
+included `.mcp.json` registers it automatically when you open this project in
+Claude Code; elsewhere:
+
+```sh
+claude mcp add mermaid-mcp-canvas -- npx tsx mcp/server.ts
+```
 
 Writes are safe by construction: invalid code never touches disk, paths can't
 escape the root, and if an agent rewrites a diagram without the
@@ -467,7 +499,7 @@ remains the export for artwork that has to scale without limit.
 
 ## For reviewers and buyers
 
-Archyne is local-first by construction: no backend, no accounts, no
+Mermaid MCP Canvas is local-first by construction: no backend, no accounts, no
 telemetry, and nothing it needs to fetch — Mermaid's renderers and the icon
 collections all ship in the build. Your diagrams never leave the machine.
 
@@ -506,29 +538,29 @@ approves it, and the privacy policy.
 
 ## License
 
-[MIT](LICENSE) — for Archyne's own code. Third-party dependency licenses are
+[MIT](LICENSE) — for Mermaid MCP Canvas's own code. Third-party dependency licenses are
 listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md); all are compatible
 with MIT distribution (elkjs is EPL-2.0, consumed unmodified as a library;
 the Iconify collections are CC0/MIT/Apache-2.0, with depicted logos remaining
 their owners' trademarks). The full breakdown is also available in-app, under
-**About Archyne** in the ⋯ menu.
+**About Mermaid MCP Canvas** in the ⋯ menu.
 
 **One bundled thing is not MIT.** The 636 Azure architecture icons in
 `src/icons-azure.generated.json` are Microsoft's, shipped under
 [their terms](https://learn.microsoft.com/azure/architecture/icons/), which
 permit use in architectural diagrams, training materials and documentation.
-Archyne's MIT grant does not extend to them. [`NOTICE`](NOTICE) states the
+Mermaid MCP Canvas's MIT grant does not extend to them. [`NOTICE`](NOTICE) states the
 terms in full — read it before redistributing a build.
 
 ## Trademarks
 
-Archyne is an independent project. It is **not affiliated with, endorsed by,
+Mermaid MCP Canvas is an independent project. It is **not affiliated with, endorsed by,
 or sponsored by** Mermaid, Mermaid Chart, or Microsoft. Microsoft, Azure and
 the Azure icons are trademarks of the Microsoft group of companies, used here
 only to identify the icons they publish.
 
 "Mermaid" is a trademark of its respective owner. It appears here and in the
-interface only to describe the file format Archyne reads and writes — the
+interface only to describe the file format Mermaid MCP Canvas reads and writes — the
 kind of use that identifies compatibility, not origin. The Mermaid library
 itself is used under its [MIT licence](https://github.com/mermaid-js/mermaid),
 which grants rights over the code and none over the name.

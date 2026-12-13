@@ -25,7 +25,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  delete (globalThis as { archyne?: unknown }).archyne;
+  delete (globalThis as { mermaidMcpCanvas?: unknown }).mermaidMcpCanvas;
   vi.restoreAllMocks();
 });
 
@@ -39,7 +39,7 @@ describe("dirty tracking", () => {
 
   it("goes dirty after an edit and clean again after saving", async () => {
     const files: Record<string, string> = { arch: FLOWCHART };
-    (globalThis as { archyne?: unknown }).archyne = fakeDesktop(files);
+    (globalThis as { mermaidMcpCanvas?: unknown }).mermaidMcpCanvas = fakeDesktop(files);
 
     await useFileStore.getState().open();
     expect(useFileStore.getState().name).toBe("arch.mmd");
@@ -56,7 +56,7 @@ describe("dirty tracking", () => {
 describe("desktop bridge", () => {
   it("opens through the native dialog and keeps the real path", async () => {
     const files: Record<string, string> = { arch: FLOWCHART };
-    (globalThis as { archyne?: unknown }).archyne = fakeDesktop(files);
+    (globalThis as { mermaidMcpCanvas?: unknown }).mermaidMcpCanvas = fakeDesktop(files);
 
     await useFileStore.getState().open();
     const s = useFileStore.getState();
@@ -68,7 +68,7 @@ describe("desktop bridge", () => {
   it("saves back to the file that was opened, not a new copy", async () => {
     const files: Record<string, string> = { arch: FLOWCHART };
     const bridge = fakeDesktop(files);
-    (globalThis as { archyne?: unknown }).archyne = bridge;
+    (globalThis as { mermaidMcpCanvas?: unknown }).mermaidMcpCanvas = bridge;
 
     await useFileStore.getState().open();
     useGraphStore.getState().addNode({ type: "shape", shape: "square" }, { x: 0, y: 0 });
@@ -84,7 +84,7 @@ describe("desktop bridge", () => {
   it("falls back to Save As when nothing is open yet", async () => {
     const files: Record<string, string> = { arch: FLOWCHART };
     const bridge = fakeDesktop(files);
-    (globalThis as { archyne?: unknown }).archyne = bridge;
+    (globalThis as { mermaidMcpCanvas?: unknown }).mermaidMcpCanvas = bridge;
 
     await useGraphStore.getState().applyCode(FLOWCHART);
     await useFileStore.getState().save();
@@ -94,7 +94,7 @@ describe("desktop bridge", () => {
   });
 
   it("adopts a file the shell was launched with", async () => {
-    (globalThis as { archyne?: unknown }).archyne = fakeDesktop({});
+    (globalThis as { mermaidMcpCanvas?: unknown }).mermaidMcpCanvas = fakeDesktop({});
     await useFileStore.getState().adopt({ path: "/tmp/launch.mmd", content: FLOWCHART });
 
     expect(useFileStore.getState().name).toBe("launch.mmd");

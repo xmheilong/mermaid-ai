@@ -1,5 +1,5 @@
 /**
- * `archyne-render/mermaid` — the whole journey, text to picture.
+ * `mermaid-mcp-canvas-render/mermaid` — the whole journey, text to picture.
  *
  * Separate from the main entry because of what it brings with it: Mermaid,
  * which does the parsing and is a **peer dependency** (consumers of a Mermaid

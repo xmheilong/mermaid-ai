@@ -39,7 +39,7 @@ describe("MenuButton", () => {
   it("runs an item's handler before closing", async () => {
     // The regression this exists for: closing used to happen in a native
     // click listener racing the item's React handler, so selecting
-    // "About Archyne" or "Copy code" closed the panel and did nothing else —
+    // "About Mermaid MCP Canvas" or "Copy code" closed the panel and did nothing else —
     // silently, with no error anywhere.
     const onPick = vi.fn();
     render(<Fixture onPick={onPick} />);

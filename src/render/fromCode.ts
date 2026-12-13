@@ -58,7 +58,7 @@ function sizeOf(svg: string): { width: number; height: number } {
  * Draw a Mermaid document.
  *
  * Positions come from the layout comment when the document carries one — which
- * is how a diagram arranged in Archyne keeps its arrangement everywhere — and
+ * is how a diagram arranged in Mermaid MCP Canvas keeps its arrangement everywhere — and
  * from ELK when it does not.
  *
  * Throws `UnsupportedFamilyError` for a family with no drawing yet, and
@@ -83,7 +83,7 @@ export async function render(
     nodes = placeNodes(parsed.nodes, laid, parsed.kind);
   }
   // The document's own node looks, corners and connection styles: without
-  // them a drawing arranged in Archyne came out with its connections routed
+  // them a drawing arranged in Mermaid MCP Canvas came out with its connections routed
   // afresh, not as they were drawn.
   const looked = withStoredLooks(code, nodes, parsed.edges);
   nodes = looked.nodes;

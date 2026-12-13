@@ -6,7 +6,7 @@ import type { AiProvider, ChatMessage, GenerateOptions } from "./types";
 
 /**
  * The page's side of Generate's host engine: one interface over the two
- * pipes a host can offer — Electron's IPC (`window.archyne.ai`, desktop/
+ * pipes a host can offer — Electron's IPC (`window.mermaid-mcp-canvas.ai`, desktop/
  * preload.cjs) and a VS Code webview's `postMessage` (extensions/vscode/src/
  * ai.ts). The host keeps the secrets and makes the requests; this side only
  * describes connections and receives text (AUTH.local.md, "The one rule").
@@ -48,7 +48,7 @@ let webviewAi: HostAi | null = null;
 
 /** The host's Generate interface, or null in a plain browser tab. */
 export function hostAi(): HostAi | null {
-  const desktop = (globalThis as { archyne?: { ai?: HostAi } }).archyne?.ai;
+  const desktop = (globalThis as { mermaidMcpCanvas?: { ai?: HostAi } }).mermaidMcpCanvas?.ai;
   if (desktop) return desktop;
   const vscode = vscodeApi();
   if (!vscode) return null;

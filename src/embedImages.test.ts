@@ -11,12 +11,12 @@ function shell(refuse: string[] = []) {
     images: Object.fromEntries(urls.filter((u) => !refuse.includes(u)).map((u) => [u, PNG])),
     failed: urls.filter((u) => refuse.includes(u)),
   }));
-  (globalThis as { archyne?: unknown }).archyne = { fetchImages };
+  (globalThis as { mermaidMcpCanvas?: unknown }).mermaidMcpCanvas = { fetchImages };
   return fetchImages;
 }
 
 afterEach(() => {
-  delete (globalThis as { archyne?: unknown }).archyne;
+  delete (globalThis as { mermaidMcpCanvas?: unknown }).mermaidMcpCanvas;
   forgetFetchedImages();
 });
 
@@ -56,7 +56,7 @@ describe("bringing an imported drawing's pictures in as data", () => {
   });
 
   it("refuses anything the shell hands back that is not a picture", async () => {
-    (globalThis as { archyne?: unknown }).archyne = {
+    (globalThis as { mermaidMcpCanvas?: unknown }).mermaidMcpCanvas = {
       fetchImages: async () => ({
         images: { "https://example.com/a.png": "javascript:1" },
         failed: [],

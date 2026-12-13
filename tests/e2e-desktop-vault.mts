@@ -44,7 +44,7 @@ let accepted = FIRST;
 
 /* ---------- a fake az, first on the PATH ---------- */
 
-const bin = mkdtempSync(join(tmpdir(), "archyne-fake-az-"));
+const bin = mkdtempSync(join(tmpdir(), "mcp-canvas-fake-az-"));
 writeFileSync(join(bin, "secret.txt"), FIRST);
 writeFileSync(
   join(bin, "az.cjs"),
@@ -114,7 +114,7 @@ const base = `http://127.0.0.1:${(service.address() as AddressInfo).port}`;
 
 const pathKey = Object.keys(process.env).find((k) => k.toUpperCase() === "PATH") ?? "PATH";
 const env = { ...process.env, [pathKey]: `${bin}${delimiter}${process.env[pathKey] ?? ""}` };
-const userData = mkdtempSync(join(tmpdir(), "archyne-vault-"));
+const userData = mkdtempSync(join(tmpdir(), "mcp-canvas-vault-"));
 const app = await electron.launch({
   args: ["desktop/main.cjs", `--user-data-dir=${userData}`],
   env: env as Record<string, string>,

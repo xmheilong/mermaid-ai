@@ -20,18 +20,18 @@ g transform=translate(24,24)
   g transform=translate(0,0)
     rect class=sf x=1 y=1 width=158 height=52 rx=26
     text class=t text-anchor=middle
-      tspan x=80 y=31.5 font-size=12 "Start"
+      tspan x=80 y=32.25 font-size=14 "Start"
   g transform=translate(0,140)
     polygon class=sf points=75,1 149,43 75,85 1,43
     text class=t text-anchor=middle
-      tspan x=75 y=47.5 font-size=12 "Valid?"
+      tspan x=75 y=48.25 font-size=14 "Valid?"
   g transform=translate(0,300)
     rect class=sf x=1 y=1 width=158 height=52
     text class=t text-anchor=middle
-      tspan x=80 y=31.5 font-size=12 "Process the request"
-  g transform=translate(61.13,252.69)
-    rect class=el-bg x=0 y=0 width=27.74 height=20.63 rx=4
-    text class=el x=13.87 y=10.32 text-anchor=middle "yes""
+      tspan x=80 y=32.25 font-size=14 "Process the request"
+  g transform=translate(58.98,250.69)
+    rect class=el-bg x=0 y=0 width=32.04 height=24.62 rx=4
+    text class=el x=16.02 y=12.31 text-anchor=middle "yes""
 `;
 
 exports[`the geometry it emits > stacks a class's rows the same way every time 1`] = `

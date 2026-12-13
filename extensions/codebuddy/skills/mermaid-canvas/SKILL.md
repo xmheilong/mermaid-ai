@@ -3,9 +3,9 @@ name: mermaid-canvas
 description: Preview or edit a Mermaid diagram on a visual canvas with two-way sync to the source file. Use when the user wants to visualize, tweak, or review a .mmd/.mermaid file or a ```mermaid code block in Markdown — drawing, layout fixes, node styling, or checking how a diagram renders.
 ---
 
-# Archyne — visual Mermaid editing on a canvas
+# Mermaid MCP Canvas — visual Mermaid editing on a canvas
 
-Archyne serves a local, browser-based canvas editor for Mermaid diagrams.
+Mermaid MCP Canvas serves a local, browser-based canvas editor for Mermaid diagrams.
 The source of truth is always the file on disk: the canvas and the file
 stay in two-way sync, and the file remains an ordinary Mermaid file.
 
@@ -23,10 +23,11 @@ stay in two-way sync, and the file remains an ordinary Mermaid file.
 2. Start the editor in the background (never block the conversation):
 
    ```bash
-   npx -y archyne@latest <file> --no-open
+   npx -y mermaid-mcp-canvas@latest <file> --no-open
    ```
 
    Defaults to port 4173; pass `--port <n>` if that port is taken.
+
 3. Give the user the URL `http://127.0.0.1:4173` and tell them the
    canvas and the file are two-way synced: edits on the canvas write
    back to the file, and file changes refresh the canvas.

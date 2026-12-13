@@ -7,7 +7,7 @@
  * `t()`; keep them identical across locales.
  */
 export const en = {
-  "app.name": "Archyne",
+  "app.name": "Mermaid MCP Canvas",
   "app.tagline": "visual diagram editor",
   "app.loading": "loading diagram engine…",
 
@@ -20,7 +20,7 @@ export const en = {
   "kind.c4": "C4 model",
   "kind.requirement": "Requirement diagram (SysML)",
 
-  "toolbar.about": "About Archyne and licenses",
+  "toolbar.about": "About Mermaid MCP Canvas and licenses",
   "toolbar.aboutTitle": "About & licenses",
   "toolbar.shapesDrawer": "Shapes",
   "toolbar.codeDrawer": "Code",
@@ -227,9 +227,9 @@ export const en = {
   "export.cancel": "Cancel",
   "export.confirm": "Export {format}",
 
-  "about.title": "About Archyne",
+  "about.title": "About Mermaid MCP Canvas",
   "about.trademark":
-    "Archyne is an independent project. It is not affiliated with, endorsed by, or sponsored by Mermaid or Mermaid Chart. “Mermaid” is a trademark of its respective owner, used here only to describe the file format Archyne reads and writes.",
+    "Mermaid MCP Canvas is an independent project. It is not affiliated with, endorsed by, or sponsored by Mermaid or Mermaid Chart. “Mermaid” is a trademark of its respective owner, used here only to describe the file format Mermaid MCP Canvas reads and writes.",
   "about.close": "Close",
   "about.version": "version {version}",
 
@@ -402,7 +402,7 @@ export const en = {
 
   "unsupported.title": "Read-only: {type} diagrams",
   "unsupported.body":
-    "Archyne does not have a visual editor for this diagram family yet, so the canvas is read-only. The Mermaid code is fully editable, and saving leaves your file exactly as it is.",
+    "Mermaid MCP Canvas does not have a visual editor for this diagram family yet, so the canvas is read-only. The Mermaid code is fully editable, and saving leaves your file exactly as it is.",
 
   "unsupported.badge": "{type} (read-only)",
   "unsupported.paletteHint":
@@ -416,7 +416,7 @@ export const en = {
   "doc.menuLabel": "Diagram: {name} — switch or manage",
   "doc.openDocuments": "Open diagrams",
   "doc.closeNamed": "Close {name}",
-  "doc.tabsHint": "Diagrams open in Archyne",
+  "doc.tabsHint": "Diagrams open in Mermaid MCP Canvas",
   "doc.tabsPrev": "Show earlier diagrams",
   "doc.tabsNext": "Show later diagrams",
   "doc.list": "All diagrams",
@@ -439,10 +439,10 @@ export const en = {
   "doc.renameTitle": "Rename diagram",
   "doc.nameLabel": "Name",
   "doc.renameConfirm": "Rename",
-  "doc.renameHint": "This is a label in Archyne. The file on disk is not renamed.",
+  "doc.renameHint": "This is a label in Mermaid MCP Canvas. The file on disk is not renamed.",
   "doc.deleteTitle": "Delete “{name}”?",
   "doc.deleteBody":
-    "This removes the diagram from Archyne. Any file you saved it to is untouched.",
+    "This removes the diagram from Mermaid MCP Canvas. Any file you saved it to is untouched.",
   "doc.deleteUnsaved":
     "This diagram has changes that are not saved to a file. Deleting it loses them. Any file you saved it to earlier is untouched.",
   "doc.switchTo": "Switch to {name}",
@@ -585,7 +585,7 @@ export const en = {
     "Address: Singapore as given; Beijing is https://dashscope.aliyuncs.com/compatible-mode/v1, Hong Kong https://cn-hongkong.dashscope.aliyuncs.com/compatible-mode/v1, and any region (Virginia, Frankfurt, Tokyo…) can be reached at your workspace's own address, https://<workspace-id>.<region>.maas.aliyuncs.com/compatible-mode/v1. The API key must come from the same region, or the service answers 401. Models are named like qwen-plus.",
   "ai.vaults": "Vaults ({count})",
   "ai.vaultsHint":
-    "Keep a service's keys in your cloud's vault instead of on this computer. Archyne reads them with the vault's command-line tool, as you are signed in to it, keeps them in memory only, and asks you before it first sends one anywhere.",
+    "Keep a service's keys in your cloud's vault instead of on this computer. Mermaid MCP Canvas reads them with the vault's command-line tool, as you are signed in to it, keeps them in memory only, and asks you before it first sends one anywhere.",
   "ai.vaultPick": "Vault",
   "ai.vaultAdd": "Add vault",
   "ai.vaultRemove": "Remove vault",
@@ -624,8 +624,9 @@ export const en = {
   "ai.secretNoFile": "No file loaded yet",
   "ai.settingsDone": "Back to the conversation",
   "ai.vaultAuthorize": "Authorize…",
-  "ai.vaultAuthorizedYes": "Authorized: Archyne may send it to this service.",
-  "ai.vaultAuthorizedNo": "Not authorized yet: Archyne will not read it until you do.",
+  "ai.vaultAuthorizedYes": "Authorized: Mermaid MCP Canvas may send it to this service.",
+  "ai.vaultAuthorizedNo":
+    "Not authorized yet: Mermaid MCP Canvas will not read it until you do.",
   "ai.vaultNotAuthorized":
     "A secret from a vault is not authorized yet: authorize it in this service's settings.",
   "ai.vaultDenied": "Not authorized: nothing was read from the vault.",
@@ -698,7 +699,7 @@ export const en = {
   "ai.oauthIssuer": "Authorization server",
   "ai.oauthIssuerHint": "Leave empty to find it from the service",
   "ai.oauthClientId": "Client ID",
-  "ai.oauthRegister": "Register Archyne with the server when there is no client ID",
+  "ai.oauthRegister": "Register Mermaid MCP Canvas with the server when there is no client ID",
   "ai.oauthClientSecret": "Client secret (confidential clients only)",
   "ai.oauthScopes": "Scopes",
   "ai.oauthResource": "Resource",
@@ -714,7 +715,7 @@ export const en = {
   "ai.oauthFailed": "Sign-in failed: {error}",
   "ai.remoteProblemFlow": "Choose how to sign in.",
   "ai.remoteProblemIssuer": "The authorization server address must be https.",
-  "ai.remoteProblemClient": "Enter a client ID, or let Archyne register itself.",
+  "ai.remoteProblemClient": "Enter a client ID, or let Mermaid MCP Canvas register itself.",
   "ai.oauthFlowMachine": "As this app, with no person (client credentials)",
   "ai.oauthClientAuth": "Client authentication",
   "ai.oauthClientAuthAuto": "Automatic",
@@ -785,7 +786,7 @@ export const en = {
   "editor.fontSmaller": "Smaller text",
   "editor.fontLarger": "Larger text",
   "editor.fontReset": "Reset the text size",
-  "editor.metaFolded": "Layout data Archyne writes into the file. Click to open.",
+  "editor.metaFolded": "Layout data Mermaid MCP Canvas writes into the file. Click to open.",
   "shortcuts.editor": "Code editor",
 
   "error.title": "Something went wrong",

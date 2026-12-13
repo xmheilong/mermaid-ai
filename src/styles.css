@@ -144,14 +144,19 @@ body,
   min-width: 0;
 }
 
-/* Shown only at the narrow breakpoint, where the panels become drawers. The
-   backdrop is hidden here too: drawer state survives a resize, so otherwise a
-   drawer left open on a tablet drops a stray button into the row once the
-   window grows past the breakpoint. */
-.drawer-toggle,
+/* The backdrop and the × belong to the narrow breakpoint, where the panels
+   become drawers, and are hidden here too: drawer state survives a resize,
+   so otherwise a drawer left open on a tablet drops a stray button into the
+   row once the window grows past the breakpoint. */
 .drawer-backdrop,
 .drawer-close {
   display: none;
+}
+
+/* The toolbar's pair of panel toggles, at every width: they open the drawers
+   below the breakpoint and take the two columns away above it. */
+.drawer-toggle {
+  display: inline-flex;
 }
 
 .tb-compact {
@@ -855,8 +860,11 @@ body.resizing-side {
 .shape-label {
   position: relative;
   /* `LABEL_SIZE` in model/types.ts is this number; the inspector needs it to
-     know when a chosen type size has gone back to being no choice at all. */
-  font-size: 12px;
+     know when a chosen type size has gone back to being no choice at all.
+     14px is Mermaid's own node-label size, so a box sized around Mermaid's
+     label holds this one the same way — the canvas and the preview wrap the
+     same words onto the same lines. */
+  font-size: 14px;
   text-align: center;
   padding: 4px 14px;
   pointer-events: none;
@@ -2711,6 +2719,21 @@ body.resizing-side {
    380px side panel. Below roughly 1100px the canvas is squeezed to nothing,
    so the panels tighten first and then become overlay drawers. */
 
+/* Above the drawer breakpoint the two panels are columns of the layout, and
+   the toolbar's toggles decide whether they are there — `.palette-open` and
+   `.side-open` say shown. Below it they are overlays whose closed position
+   is `transform`, so `display` is left alone there: a drawer has to be able
+   to slide. */
+@media (min-width: 901px) {
+  .main:not(.palette-open) .palette {
+    display: none;
+  }
+  .main:not(.side-open) .side,
+  .main:not(.side-open) .side-resizer {
+    display: none;
+  }
+}
+
 @media (max-width: 1320px) {
   .brand-sub,
   .kind-badge {
@@ -2734,10 +2757,6 @@ body.resizing-side {
        give the page a horizontal scrollbar. The context menu is
        `position: fixed` and `.main` has no transform, so it still escapes. */
     overflow: hidden;
-  }
-
-  .drawer-toggle {
-    display: inline-flex;
   }
 
   .palette,
@@ -2880,7 +2899,7 @@ body.resizing-side {
   }
 }
 
-/* Archyne's own stylesheet has no animation, but React Flow animates
+/* Mermaid MCP Canvas's own stylesheet has no animation, but React Flow animates
    viewport moves, edge dashes and control transitions. Honour the OS setting
    across everything rather than chasing individual rules. */
 @media (prefers-reduced-motion: reduce) {
@@ -4543,7 +4562,7 @@ body.resizing-side {
    have to agree or a label is nudged clear of a box it then overlaps. */
 .edge-label {
   position: absolute;
-  font-size: 11px;
+  font-size: 14px;
   line-height: 1.35;
   padding: 3px 6px;
   border-radius: 4px;

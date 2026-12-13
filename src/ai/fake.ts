@@ -108,7 +108,7 @@ function labelOf(line: string): string {
   return (m?.[1] ?? "").trim();
 }
 
-/** A fresh node id not already taken, like Archyne's own `xN` picker. */
+/** A fresh node id not already taken, like Mermaid MCP Canvas's own `xN` picker. */
 function nextId(ids: Set<string>): string {
   let max = 0;
   for (const id of ids) {

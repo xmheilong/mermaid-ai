@@ -1,11 +1,11 @@
-# Contributing to Archyne
+# Contributing to Mermaid MCP Canvas
 
 Thanks for helping out. This document covers how to get set up, how the code
 is organised, and what a reviewable change looks like.
 
 ## Getting started
 
-Archyne needs Node 22.12 or newer (Mermaid 12 requires it).
+Mermaid MCP Canvas needs Node 22.12 or newer (Mermaid 12 requires it).
 
 ```sh
 npm install
@@ -76,7 +76,7 @@ Run one against a dev server (`npm run dev` in another terminal):
 
 Two environment variables (`tests/env.mts`) steer them:
 
-- `ARCHYNE_URL` — where the app is served; defaults to the dev server.
+- `MERMAID_MCP_CANVAS_URL` — where the app is served; defaults to the dev server.
 - `PLAYWRIGHT_CHANNEL` — set to `msedge` to drive an installed Edge instead of
   downloading Playwright's Chromium.
 
@@ -93,7 +93,7 @@ dev server's injected refresh preamble is not part of it.
 dependencies. The dev tree (Electron, Playwright, the toolchain) never reaches
 a user, and gating on it only teaches people to ignore the gate.
 
-An advisory that genuinely cannot be reached from Archyne's code can be
+An advisory that genuinely cannot be reached from Mermaid MCP Canvas's code can be
 accepted in `audit-allow.json`, but only with a reason and an expiry date —
 after that date the gate fails again, so the exception gets re-read instead of
 becoming permanent.
@@ -103,7 +103,7 @@ becoming permanent.
 The single most important idea: **the Mermaid text is the source of truth.**
 The canvas is a view over it. Every structural edit regenerates the text, and
 the text is re-parsed to rebuild the canvas. That is what makes undo a simple
-snapshot stack, and what lets an LLM edit a diagram without Archyne needing to
+snapshot stack, and what lets an LLM edit a diagram without Mermaid MCP Canvas needing to
 understand the edit.
 
 ```
@@ -272,12 +272,12 @@ backend, the operator owns the HTTP response headers. A reasonable baseline:
 
 - `Content-Security-Policy` — the app ships one as a `<meta>` tag; sending it
   as a header too is stronger, and is the only way to set `frame-ancestors`
-  (meta-tag CSP ignores it). Archyne supports being embedded, so choose that
+  (meta-tag CSP ignores it). Mermaid MCP Canvas supports being embedded, so choose that
   value deliberately rather than copying `'none'`.
 - `X-Content-Type-Options: nosniff`
 - `Referrer-Policy: no-referrer`
 
-If you embed Archyne in another app, always pin the origin —
+If you embed Mermaid MCP Canvas in another app, always pin the origin —
 `?embed=1&origin=https://your.app`. See [`SECURITY.md`](SECURITY.md).
 
 ## Licence

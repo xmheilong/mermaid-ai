@@ -1,10 +1,14 @@
 /**
- * MCP server exposing Archyne's mermaid diagrams to LLM agents.
+ * MCP server exposing Mermaid MCP Canvas's mermaid diagrams to LLM agents.
  *
  * Diagrams are plain .mmd files under GRAPH_DIR (default: cwd). Agents can
  * list, read, validate and write them; writes are parser-validated, and a
  * rewrite that drops the %% graph:positions line inherits the old manual
  * layout for nodes that still exist.
+ *
+ * The `vscode_*` tools reach a running VS Code through its local bridge
+ * (see extensions/vscode/src/bridge.ts): open a file on the canvas, edit the
+ * document the way typing does, and ask the canvas what it is holding.
  *
  * Run:  npx tsx mcp/server.ts
  */
@@ -27,9 +31,7 @@ const { StdioServerTransport } = await import("@modelcontextprotocol/sdk/server/
 const { z } = await import("zod");
 const path = await import("node:path");
 const fs = await import("node:fs/promises");
-const { parseDiagram } = await import("../src/model/diagram.ts");
-const { carryOverPositions, readPositions } = await import("../src/model/positions.ts");
-const { carryOverWaypoints, waypointKeys } = await import("../src/model/waypoints.ts");
+const { prepareDiagram } = await import("../src/model/validate.ts");
 
 const ROOT = path.resolve(process.env.GRAPH_DIR ?? process.cwd());
 const SKIP_DIRS = new Set(["node_modules", "dist", ".git"]);
@@ -55,24 +57,9 @@ async function listMmd(dir: string): Promise<string[]> {
 }
 
 async function structureOf(code: string) {
-  const parsed = await parseDiagram(code);
-  return {
-    kind: parsed.kind,
-    direction: parsed.direction,
-    nodes: parsed.nodes.map((n) => ({
-      id: n.id,
-      type: n.type,
-      parent: n.parentId,
-      ...n.data,
-      direction: undefined,
-    })),
-    edges: parsed.edges.map((e) => ({
-      source: e.source,
-      target: e.target,
-      ...e.data,
-    })),
-    hasManualLayout: readPositions(code) !== null,
-  };
+  const prepared = await prepareDiagram(code, null);
+  if (!prepared.ok) throw new Error(prepared.error);
+  return prepared.structure;
 }
 
 function text(data: unknown) {
@@ -105,7 +92,7 @@ const { version } = JSON.parse(
   await fs.readFile(new URL("../package.json", import.meta.url), "utf8"),
 ) as { version: string };
 
-const server = new McpServer({ name: "archyne", version });
+const server = new McpServer({ name: "mermaid-mcp-canvas", version });
 
 server.registerTool(
   "list_diagrams",
@@ -140,7 +127,7 @@ server.registerTool(
   {
     title: "Validate mermaid code",
     description:
-      "Validate mermaid diagram code without writing anything. Returns the parsed structure, or the parse error. Covers the seven families Archyne understands structurally: flowchart, stateDiagram-v2, erDiagram, classDiagram, sequenceDiagram, C4 and architecture-beta. Other types mermaid can render (gantt, pie, mindmap, timeline, …) are reported as an error here, because this tool answers with structure rather than with a yes.",
+      "Validate mermaid diagram code without writing anything. Returns the parsed structure, or the parse error. Covers the seven families Mermaid MCP Canvas understands structurally: flowchart, stateDiagram-v2, erDiagram, classDiagram, sequenceDiagram, C4 and architecture-beta. Other types mermaid can render (gantt, pie, mindmap, timeline, …) are reported as an error here, because this tool answers with structure rather than with a yes.",
     inputSchema: { code: z.string().describe("Mermaid diagram source") },
   },
   async ({ code }) => {
@@ -166,32 +153,175 @@ server.registerTool(
   async ({ path: rel, code }) => {
     try {
       const abs = resolveSafe(rel);
-      const parsed = await parseDiagram(code); // validate before touching disk
-      let finalCode = code;
+      let existing: string | null = null;
       try {
-        const existing = await fs.readFile(abs, "utf8");
-        finalCode = carryOverPositions(
-          existing,
-          code,
-          parsed.nodes.map((n) => n.id),
-        );
-        // The same bargain for hand-routed edges: an edit that does not
-        // mention the corners should not be read as removing them.
-        finalCode = carryOverWaypoints(
-          existing,
-          finalCode,
-          waypointKeys(parsed.edges).values(),
-        );
+        existing = await fs.readFile(abs, "utf8");
       } catch {
         // new file — nothing to carry over
       }
+      // Parse and carry the layout over before touching disk: invalid code
+      // never gets as far as a write.
+      const prepared = await prepareDiagram(code, existing);
+      if (!prepared.ok) throw new Error(prepared.error);
+      const finalCode = prepared.code;
       await fs.mkdir(path.dirname(abs), { recursive: true });
       await fs.writeFile(abs, finalCode, "utf8");
       return text({
         path: rel,
         written: true,
         layoutCarriedOver: finalCode !== code,
-        structure: await structureOf(finalCode),
+        structure: prepared.structure,
+      });
+    } catch (err) {
+      return errorText(err);
+    }
+  },
+);
+
+/* ---------- the running VS Code, through its bridge ---------- */
+
+const BRIDGE_PORT = Number(process.env.MERMAID_MCP_CANVAS_PORT ?? "47821") || 47821;
+const BRIDGE = `http://127.0.0.1:${BRIDGE_PORT}`;
+
+/** One call to the extension's bridge. A refused connection is the common
+ *  case — no VS Code asked for the bridge — and says how to switch it on. */
+async function bridgeCall(
+  pathname: string,
+  init?: RequestInit,
+): Promise<Record<string, unknown>> {
+  let res: Response;
+  try {
+    res = await fetch(`${BRIDGE}${pathname}`, init);
+  } catch {
+    throw new Error(
+      `VS Code bridge not reachable on ${BRIDGE}. Set "mermaid-mcp-canvas.bridgePort" to ` +
+        `${BRIDGE_PORT} in VS Code settings (or export MERMAID_MCP_CANVAS_PORT) and reload the window.`,
+    );
+  }
+  const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!res.ok) throw new Error(String(body.error ?? `the bridge returned HTTP ${res.status}`));
+  return body;
+}
+
+function bridgePost(pathname: string, body: unknown): Promise<Record<string, unknown>> {
+  return bridgeCall(pathname, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+const PATH_ARG = z
+  .string()
+  .describe("Diagram path — absolute, or relative to the workspace folder");
+
+server.registerTool(
+  "vscode_status",
+  {
+    title: "VS Code status",
+    description:
+      `Whether the bridge of a running VS Code answers on ${BRIDGE}, and which open files ` +
+      "currently have a canvas. Answers {reachable:false} — as data, not an error — when " +
+      "nothing is listening.",
+    inputSchema: {},
+  },
+  async () => {
+    try {
+      return text({ reachable: true, ...(await bridgeCall("/status")) });
+    } catch (err) {
+      return text({
+        reachable: false,
+        bridge: BRIDGE,
+        hint: err instanceof Error ? err.message : String(err),
+      });
+    }
+  },
+);
+
+server.registerTool(
+  "vscode_open_on_canvas",
+  {
+    title: "Open on the canvas",
+    description:
+      "Open a diagram file on the canvas in the running VS Code — the same gesture as the " +
+      'editor title\'s "Open on the canvas" button, without clicking it.',
+    inputSchema: {
+      path: PATH_ARG,
+      beside: z
+        .boolean()
+        .optional()
+        .describe("Open beside the current editor instead of in its place"),
+    },
+  },
+  async ({ path, beside }) => {
+    try {
+      await bridgePost("/open", { path, beside });
+      return text({ opened: path, beside: beside === true });
+    } catch (err) {
+      return errorText(err);
+    }
+  },
+);
+
+server.registerTool(
+  "vscode_edit",
+  {
+    title: "Edit in VS Code",
+    description:
+      "Replace the whole document in the running VS Code. This fires the very event a " +
+      "person's typing fires, so it exercises the real editor→canvas sync path — unlike " +
+      "write_diagram, which writes the file on disk and is parser-validated. This one is " +
+      "raw: half-typed code is allowed, because that is what typing produces.",
+    inputSchema: {
+      path: PATH_ARG,
+      code: z.string().describe("The complete new document text"),
+      save: z
+        .boolean()
+        .optional()
+        .describe(
+          "Save after the edit. Typing leaves the buffer dirty, and VS Code will not " +
+            "reload a dirty document when the file changes on disk — save first if a " +
+            "later step watches the file.",
+        ),
+    },
+  },
+  async ({ path, code, save }) => {
+    try {
+      await bridgePost("/edit", { path, code, save });
+      return text({ edited: path, length: code.length, saved: save === true });
+    } catch (err) {
+      return errorText(err);
+    }
+  },
+);
+
+server.registerTool(
+  "vscode_canvas_state",
+  {
+    title: "Canvas state",
+    description:
+      "What the open canvas for a file is holding: the document's text, the code the canvas " +
+      "has parsed, its kind, any parse error and the nodes it has drawn — plus `inSync`, " +
+      "whether the picture is showing the file. Errors when no canvas is open for that file " +
+      "(open one first with vscode_open_on_canvas).",
+    inputSchema: { path: PATH_ARG },
+  },
+  async ({ path }) => {
+    try {
+      const body = await bridgeCall(`/canvas?path=${encodeURIComponent(path)}`);
+      const documentText = String(body.documentText ?? "");
+      const canvas = (body.canvas ?? {}) as {
+        code?: string;
+        kind?: string;
+        parseError?: string | null;
+        nodes?: Array<{ id: string; label: string }>;
+      };
+      const asDocument = (s: string) => s.replace(/\n+$/, "");
+      return text({
+        path,
+        documentText,
+        canvas,
+        inSync: asDocument(documentText) === asDocument(String(canvas.code ?? "")),
       });
     } catch (err) {
       return errorText(err);
@@ -200,4 +330,4 @@ server.registerTool(
 );
 
 await server.connect(new StdioServerTransport());
-console.error(`archyne MCP server ready — diagram root: ${ROOT}`);
+console.error(`mermaid-mcp-canvas MCP server ready — diagram root: ${ROOT}`);

@@ -504,7 +504,7 @@ function nodeStyles(attrs: Attrs): string[] {
 /**
  * Node coordinates, when the file has them.
  *
- * Plain DOT carries no layout, and Archyne lays those out with ELK. But the
+ * Plain DOT carries no layout, and Mermaid MCP Canvas lays those out with ELK. But the
  * output of `dot -Tdot` — which is how a generated graph is often kept once
  * somebody has tidied it — has a `pos` on every node, in points, with the y
  * axis pointing up. Honouring it means a laid-out file opens laid out.

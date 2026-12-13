@@ -189,11 +189,11 @@ async function askInWindow(text) {
       if (!win.isDestroyed()) win.close();
     };
     // This window's own channels: no other renderer can answer for it.
-    win.webContents.ipc.handle("archyne:confirm-text", () => ({ ...text, theme }));
-    win.webContents.ipc.on("archyne:confirm-answer", (_event, allowed) =>
+    win.webContents.ipc.handle("mermaid-mcp-canvas:confirm-text", () => ({ ...text, theme }));
+    win.webContents.ipc.on("mermaid-mcp-canvas:confirm-answer", (_event, allowed) =>
       answer(allowed === true),
     );
-    win.webContents.ipc.on("archyne:confirm-fit", (_event, height) => {
+    win.webContents.ipc.on("mermaid-mcp-canvas:confirm-fit", (_event, height) => {
       if (win.isDestroyed()) return;
       win.setContentSize(460, Math.min(Math.max(Math.round(Number(height) || 0), 200), 640));
       if (!win.isVisible()) win.show();
@@ -273,64 +273,70 @@ function fromApp(event) {
 }
 
 function registerAiIpc() {
-  ipcMain.handle("archyne:ai-connections", async (event, list, locale) => {
+  ipcMain.handle("mermaid-mcp-canvas:ai-connections", async (event, list, locale) => {
     if (!fromApp(event)) return;
     await aiHost().setConnections(Array.isArray(list) ? list : [], locale);
   });
-  ipcMain.handle("archyne:ai-secret", async (event, { id, field, value }) => {
+  ipcMain.handle("mermaid-mcp-canvas:ai-secret", async (event, { id, field, value }) => {
     if (!fromApp(event)) return;
     await aiHost().setSecret(String(id), String(field), value === null ? null : String(value));
   });
-  ipcMain.handle("archyne:ai-secret-fields", async (event, { id }) => {
+  ipcMain.handle("mermaid-mcp-canvas:ai-secret-fields", async (event, { id }) => {
     if (!fromApp(event)) return [];
     return aiHost().secretFields(String(id));
   });
-  ipcMain.handle("archyne:ai-can-keep-secrets", (event) => fromApp(event) && canKeepSecrets());
-  ipcMain.handle("archyne:ai-probe", async (event, { id }) => {
+  ipcMain.handle(
+    "mermaid-mcp-canvas:ai-can-keep-secrets",
+    (event) => fromApp(event) && canKeepSecrets(),
+  );
+  ipcMain.handle("mermaid-mcp-canvas:ai-probe", async (event, { id }) => {
     if (!fromApp(event)) return { state: "invalid", problem: "unknown" };
     return aiHost().probe(String(id));
   });
-  ipcMain.handle("archyne:ai-chat", async (event, { requestId, id, model, messages }) => {
-    if (!fromApp(event)) return;
-    const sender = event.sender;
-    await aiHost().chat(String(requestId), String(id), String(model), messages, (e) => {
-      if (!sender.isDestroyed()) sender.send("archyne:ai-event", e);
-    });
-  });
-  ipcMain.on("archyne:ai-cancel", (event, { requestId }) => {
+  ipcMain.handle(
+    "mermaid-mcp-canvas:ai-chat",
+    async (event, { requestId, id, model, messages }) => {
+      if (!fromApp(event)) return;
+      const sender = event.sender;
+      await aiHost().chat(String(requestId), String(id), String(model), messages, (e) => {
+        if (!sender.isDestroyed()) sender.send("mermaid-mcp-canvas:ai-event", e);
+      });
+    },
+  );
+  ipcMain.on("mermaid-mcp-canvas:ai-cancel", (event, { requestId }) => {
     if (!fromApp(event)) return;
     aiHost().cancel(String(requestId));
   });
   // OAuth: progress (a device code, then signed in or not) streams as
-  // `archyne:ai-event` like a chat's text; the tokens stay in this process.
-  ipcMain.handle("archyne:ai-sign-in", async (event, { id }) => {
+  // `mermaid-mcp-canvas:ai-event` like a chat's text; the tokens stay in this process.
+  ipcMain.handle("mermaid-mcp-canvas:ai-sign-in", async (event, { id }) => {
     if (!fromApp(event)) return;
     const sender = event.sender;
     await aiHost().signIn(String(id), (e) => {
-      if (!sender.isDestroyed()) sender.send("archyne:ai-event", e);
+      if (!sender.isDestroyed()) sender.send("mermaid-mcp-canvas:ai-event", e);
     });
   });
-  ipcMain.on("archyne:ai-cancel-sign-in", (event, { id }) => {
+  ipcMain.on("mermaid-mcp-canvas:ai-cancel-sign-in", (event, { id }) => {
     if (!fromApp(event)) return;
     aiHost().cancelSignIn(String(id));
   });
-  ipcMain.handle("archyne:ai-sign-out", async (event, { id }) => {
+  ipcMain.handle("mermaid-mcp-canvas:ai-sign-out", async (event, { id }) => {
     if (!fromApp(event)) return;
     await aiHost().signOut(String(id));
   });
-  ipcMain.handle("archyne:ai-auth-status", async (event, { id }) => {
+  ipcMain.handle("mermaid-mcp-canvas:ai-auth-status", async (event, { id }) => {
     if (!fromApp(event)) return { signedIn: false };
     return aiHost().authStatus(String(id));
   });
-  ipcMain.handle("archyne:ai-import-secret", async (event, { id, field }) => {
+  ipcMain.handle("mermaid-mcp-canvas:ai-import-secret", async (event, { id, field }) => {
     if (!fromApp(event)) return { problem: "invalid" };
     return aiHost().importSecretFile(String(id), String(field));
   });
-  ipcMain.handle("archyne:ai-authorize-vault", async (event, { id, field }) => {
+  ipcMain.handle("mermaid-mcp-canvas:ai-authorize-vault", async (event, { id, field }) => {
     if (!fromApp(event)) return { problem: "invalid" };
     return aiHost().authorizeVaultSecret(String(id), String(field));
   });
-  ipcMain.handle("archyne:ai-vault-authorized", async (event, { id }) => {
+  ipcMain.handle("mermaid-mcp-canvas:ai-vault-authorized", async (event, { id }) => {
     if (!fromApp(event)) return [];
     return aiHost().vaultAuthorized(String(id));
   });

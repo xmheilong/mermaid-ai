@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <title>Archyne embed demo</title>
+    <title>Mermaid MCP Canvas embed demo</title>
     <style>
       body {
         font-family: system-ui, sans-serif;
@@ -73,7 +73,7 @@
 
       // The bridge is default-deny, so the host has to name itself. This demo
       // is served from the same origin as the editor; a real host would pass
-      // its own origin and point the iframe at wherever Archyne is deployed.
+      // its own origin and point the iframe at wherever Mermaid MCP Canvas is deployed.
       const EDITOR = location.origin;
       frame.src = "/?embed=1&origin=" + encodeURIComponent(location.origin);
 
@@ -101,7 +101,7 @@
         mf.postMessage(
           {
             type: "load",
-            code: "flowchart LR\n  host[Host app] --> mf[Archyne embed]\n  mf --> code[Mermaid out]\n",
+            code: "flowchart LR\n  host[Host app] --> mf[Mermaid MCP Canvas embed]\n  mf --> code[Mermaid out]\n",
           },
           EDITOR,
         );

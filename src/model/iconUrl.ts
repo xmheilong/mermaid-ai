@@ -1,7 +1,7 @@
 /**
  * A pasted link, turned into something the editor is willing to fetch.
  *
- * Archyne makes no network requests of its own — the CSP in `index.html` says
+ * Mermaid MCP Canvas makes no network requests of its own — the CSP in `index.html` says
  * so — and importing an icon from a link is the single exception. It is worth
  * being exact about how narrow that exception is, because a general "fetch
  * whatever the user typed" in a page that also holds their diagrams is a

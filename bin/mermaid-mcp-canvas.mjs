@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * `npx archyne` — serve the built editor from this package and open it.
+ * `npx mermaid-mcp-canvas` — serve the built editor from this package and open it.
  *
- * Archyne is static files, so "running" it is just serving a directory. This
+ * Mermaid MCP Canvas is static files, so "running" it is just serving a directory. This
  * exists so that trying it costs one command instead of a clone, an install
  * and a build; that difference is most of whether an evaluation happens.
  *
@@ -13,9 +13,9 @@
  * which is occasionally what you want for a tablet and never what you want by
  * accident — the editor has no authentication because it has no accounts.
  *
- *   npx archyne
- *   npx archyne diagram.mmd
- *   npx archyne --port 8080 --host --no-open
+ *   npx mermaid-mcp-canvas
+ *   npx mermaid-mcp-canvas diagram.mmd
+ *   npx mermaid-mcp-canvas --port 8080 --host --no-open
  */
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
@@ -61,9 +61,9 @@ function parseArgs(argv) {
 const opts = parseArgs(process.argv.slice(2));
 
 if (opts.help) {
-  console.log(`archyne — a visual editor for Mermaid diagrams
+  console.log(`mermaid-mcp-canvas — a visual editor for Mermaid diagrams
 
-  npx archyne [file.mmd] [options]
+  npx mermaid-mcp-canvas [file.mmd] [options]
 
   -p, --port <n>   port to listen on (default 4173)
       --host       also listen on the LAN, not just 127.0.0.1
@@ -160,7 +160,7 @@ server.on("error", (err) => {
 
 server.listen(opts.port, opts.host ? "0.0.0.0" : "127.0.0.1", () => {
   const url = `http://localhost:${opts.port}/${query}`;
-  console.log(`Archyne is running at http://localhost:${opts.port}/`);
+  console.log(`Mermaid MCP Canvas is running at http://localhost:${opts.port}/`);
   if (opts.host)
     console.log("Also reachable on your local network (--host). There is no login.");
   console.log("Press Ctrl+C to stop.");

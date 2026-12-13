@@ -26,7 +26,7 @@ afterEach(() => {
 });
 
 describe("embed bridge `change`", () => {
-  it("is not sent for Archyne's own starting diagram, nor for the loaded text", async () => {
+  it("is not sent for Mermaid MCP Canvas's own starting diagram, nor for the loaded text", async () => {
     const { initEmbedBridge } = await import("./embed");
     initEmbedBridge();
     expect(types()).toEqual(["ready"]);
@@ -47,6 +47,44 @@ describe("embed bridge `change`", () => {
     await useGraphStore.getState().applyCode(edited);
     await vi.advanceTimersByTimeAsync(500);
     expect(changes()).toEqual([edited]);
+  });
+});
+
+describe("embed bridge `queryState`", () => {
+  // Fresh modules and host per test, as above: an earlier bridge must not
+  // answer this one's questions.
+  let host: { postMessage: (msg: Record<string, unknown>) => void };
+  const send = (data: unknown) =>
+    window.dispatchEvent(
+      new MessageEvent("message", { data, origin: ORIGIN, source: host as unknown as Window }),
+    );
+
+  beforeEach(async () => {
+    vi.resetModules();
+    host = { postMessage: (msg) => sent.push(msg) };
+    Object.defineProperty(window, "parent", { value: host, configurable: true });
+    (await import("./embed")).initEmbedBridge();
+    sent.length = 0;
+  });
+
+  it("answers with the document as drawn — code, kind and the nodes on screen", async () => {
+    const doc = 'flowchart TD\n  h["Host"] --> d["Doc"]\n';
+    send({ type: "load", code: doc });
+    await vi.waitFor(() => expect(types()).toContain("loaded"));
+
+    send({ type: "queryState" });
+    await vi.waitFor(() => expect(types()).toContain("state"));
+    const state = sent.find((m) => m.type === "state");
+    expect(state).toMatchObject({
+      type: "state",
+      code: doc,
+      kind: "flowchart",
+      parseError: null,
+      nodes: [
+        { id: "h", label: "Host" },
+        { id: "d", label: "Doc" },
+      ],
+    });
   });
 });
 

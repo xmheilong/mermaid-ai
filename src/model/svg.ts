@@ -1,7 +1,7 @@
 /**
  * Making an SVG from outside safe to put on the page.
  *
- * Archyne renders an icon by writing its markup into the DOM, which is fine
+ * Mermaid MCP Canvas renders an icon by writing its markup into the DOM, which is fine
  * for the five it draws itself and for the bundled collections — they are
  * part of the build and cannot change under it. An icon a user imports is
  * different: it is a file from the internet, and the vendors' official packs

@@ -24,7 +24,7 @@ import { NoteNodeView } from "./NoteNode";
 import { RoutedEdge } from "./RoutedEdge";
 import { parseDiagram } from "../model/diagram";
 import { readPositions } from "../model/positions";
-import { autoLayout } from "../layout/autoLayout";
+import { derivePositions, withDerivedPoints, type DerivedPositions } from "../layout/derive";
 import { annotateParallel, placeNodes, withStoredLooks } from "../store";
 import { StaticGraphProvider } from "./GraphSource";
 import { useT } from "../i18n";
@@ -117,7 +117,7 @@ function Flow({ nodes, edges }: { nodes: AnyNode[]; edges: FlowEdge[] }) {
 }
 
 /**
- * A read-only Archyne canvas for a Mermaid document. *
+ * A read-only Mermaid MCP Canvas canvas for a Mermaid document. *
  * Shown beside Mermaid's own rendering because the two do not look alike, and
  * the one that matters when deciding whether to accept an import is the one
  * the diagram will actually be edited on. React Flow brings its own zoom and
@@ -159,15 +159,29 @@ export function CanvasPreview({ code }: { code: string }) {
         // diagram out as a column of boxes overlapping their own groups.
         const stored = readPositions(code);
         let nodes = placeNodes(parsed.nodes, stored ?? {}, parsed.kind);
+        let derived: DerivedPositions | undefined;
         if (!stored) {
-          const laid = (await autoLayout(nodes, parsed.edges, parsed.direction)).positions;
-          nodes = placeNodes(parsed.nodes, laid, parsed.kind);
+          // Same derivation as the editor's, so the preview in front of an
+          // import is the picture that will actually open — Mermaid's own
+          // geometry where it can be measured, corners for the lines and
+          // all.
+          derived = await derivePositions(
+            code,
+            nodes,
+            parsed.edges,
+            parsed.direction,
+            parsed.kind,
+          );
+          nodes = placeNodes(parsed.nodes, derived.positions, parsed.kind);
         }
         // Its node looks, corners and connection styles too, or an imported
         // drawing's connections are routed from scratch here and look
         // nothing like they will on the canvas.
         const looked = withStoredLooks(code, nodes, parsed.edges);
-        const edges = annotateParallel(parsed.kind, looked.edges);
+        const edges = annotateParallel(
+          parsed.kind,
+          withDerivedPoints(looked.edges, derived?.edgePoints),
+        );
         if (alive) setGraph({ code, kind: parsed.kind, nodes: looked.nodes, edges });
       } catch (err) {
         if (alive)

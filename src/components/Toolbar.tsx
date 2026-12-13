@@ -247,9 +247,10 @@ export function Toolbar() {
         </span>
       </div>
 
-      {/* Drawer toggles, deliberately not inside a `.tb-group`: the group
-          would keep its separator once its only children were hidden at wide
-          widths. CSS reveals these at the narrow breakpoint. */}
+      {/* Panel toggles — drawers at the narrow breakpoint, columns above it.
+          Deliberately not inside a `.tb-group`: the separators belong to the
+          groups that hold the editing and document controls, whatever these
+          two show or hide. */}
       <button
         type="button"
         className="drawer-toggle"

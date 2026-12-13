@@ -168,7 +168,7 @@ describe("colours", () => {
 
   it("gives a pale fill dark text, so the label survives the dark theme", () => {
     // draw.io's palettes are all pale because it draws labels black. Without
-    // this the words vanish into Archyne's light-on-dark node.
+    // this the words vanish into Mermaid MCP Canvas's light-on-dark node.
     const { code } = drawioToMermaid(file(box("2", "A", "fillColor=#d5e8d4;")));
     expect(code).toContain("style A fill:#d5e8d4,color:#111111");
   });

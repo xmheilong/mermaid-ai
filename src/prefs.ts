@@ -6,7 +6,7 @@ import { create } from "zustand";
  * The first exists for a specific reason. WCAG 2.1.4 says a shortcut bound to
  * a bare character key must be switchable off, remappable, or active only
  * while its target has focus — because speech-input users trigger those keys
- * by talking, and anyone with a tremor triggers them by accident. Archyne
+ * by talking, and anyone with a tremor triggers them by accident. Mermaid MCP Canvas
  * binds two: `C` to start a connection, and `?` to open the shortcut sheet.
  *
  * Turning them off is the mechanism offered. Remapping would mean a whole

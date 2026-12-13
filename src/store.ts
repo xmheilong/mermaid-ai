@@ -138,6 +138,7 @@ import {
   type Arrangement,
   type LayoutStyle,
 } from "./layout/autoLayout";
+import { derivePositions, withDerivedPoints, type DerivedPositions } from "./layout/derive";
 import { useIconPrefs } from "./iconPrefs";
 import { EMBEDDED, loadWorkspace, touchActive, useWorkspace, writeDocCode } from "./workspace";
 import { carryWaypoints, type Side } from "./orthogonal";
@@ -190,7 +191,7 @@ const onlyOneConnection = (source: string, target: string) =>
  * A connection from a node to itself, in the two families whose own mermaid
  * renderer makes a mess of one. Both accept it — it parses and it renders —
  * but what comes out is an arrowhead and a label at the corner of the box
- * rather than a loop. The file is right and Archyne draws the loop, so this
+ * rather than a loop. The file is right and Mermaid MCP Canvas draws the loop, so this
  * is not a refusal: refusing valid mermaid is not ours to do, and it is the
  * silent disagreement that is worth saying out loud.
  *
@@ -199,7 +200,7 @@ const onlyOneConnection = (source: string, target: string) =>
  */
 const loopWarning = (kind: DiagramKind, source: string, target: string): string | null =>
   source === target && (kind === "c4" || kind === "architecture")
-    ? `mermaid's ${kind === "c4" ? "C4" : "architecture"} renderer draws a connection from ${source} to itself as a stub at the corner of the node rather than as a loop — the file is valid, and Archyne draws the loop.`
+    ? `mermaid's ${kind === "c4" ? "C4" : "architecture"} renderer draws a connection from ${source} to itself as a stub at the corner of the node rather than as a loop — the file is valid, and Mermaid MCP Canvas draws the loop.`
     : null;
 
 /** A face, as the letter an architecture diagram writes it with. */
@@ -1142,9 +1143,22 @@ export const useGraphStore = create<GraphState>((set, get) => {
         if (overtaken()) return;
         let positions = opts?.forceLayout ? null : readPositions(code);
         let nodes = placeNodes(parsed.nodes, positions ?? {}, parsed.kind);
+        let derived: DerivedPositions | null = null;
         if (!positions && parsed.kind !== "sequence") {
-          positions = (await autoLayout(nodes, parsed.edges, parsed.direction)).positions;
+          // No positions in the document: nobody has arranged it, so the
+          // geometry is derived — Mermaid's own where the browser can measure
+          // it, ELK everywhere else. See `layout/derive.ts`. Its corners for
+          // the connections go on further down, once the stored looks are
+          // back, so a file that routes its own lines keeps them.
+          derived = await derivePositions(
+            code,
+            nodes,
+            parsed.edges,
+            parsed.direction,
+            parsed.kind,
+          );
           if (overtaken()) return;
+          positions = derived.positions;
           nodes = placeNodes(parsed.nodes, positions, parsed.kind);
         }
         // Carry the selection across the re-parse.
@@ -1189,7 +1203,7 @@ export const useGraphStore = create<GraphState>((set, get) => {
         // renderer do it.
         const looked = withStoredLooks(code, nodes, parsed.edges);
         nodes = looked.nodes;
-        const routed = looked.edges;
+        const routed = withDerivedPoints(looked.edges, derived?.edgePoints);
 
         set({
           iconLibrary: carried,

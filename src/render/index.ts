@@ -1,5 +1,5 @@
 /**
- * `archyne-render` — the public surface.
+ * `mermaid-mcp-canvas-render` — the public surface.
  *
  * Deliberately small, and deliberately *not* including `render(code)`. That one
  * needs Mermaid to parse and ELK to lay out; this entry needs neither, and
@@ -9,8 +9,8 @@
  *
  * Two entry points, then:
  *
- *   import { renderSvg } from "archyne-render";           // draw a graph
- *   import { render } from "archyne-render/mermaid";      // draw a document
+ *   import { renderSvg } from "mermaid-mcp-canvas-render";           // draw a graph
+ *   import { render } from "mermaid-mcp-canvas-render/mermaid";      // draw a document
  */
 export { renderSvg, canRender, UnsupportedFamilyError, type RenderOptions } from "./renderSvg";
 

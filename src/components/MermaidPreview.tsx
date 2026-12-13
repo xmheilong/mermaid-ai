@@ -20,7 +20,7 @@ let previews = 0;
  * Render Mermaid code with Mermaid's own renderer.
  *
  * Used by the Preview tab, and by the canvas when the diagram is of a family
- * Archyne cannot edit visually — Mermaid is already bundled, so those files
+ * Mermaid MCP Canvas cannot edit visually — Mermaid is already bundled, so those files
  * can still be viewed rather than rejected.
  */
 export function MermaidPreview({ code, className = "" }: { code: string; className?: string }) {

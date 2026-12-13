@@ -6,7 +6,7 @@ import { isEmbedded } from "./host";
  *
  * Before this there was one `graph:code` key in localStorage, so opening a
  * second diagram replaced the first and working on five meant five browser
- * tabs. That is the first thing anyone hits who uses Archyne for real work
+ * tabs. That is the first thing anyone hits who uses Mermaid MCP Canvas for real work
  * rather than for one drawing.
  *
  * Two deliberate choices in how this is stored:
@@ -35,7 +35,7 @@ const INDEX_VERSION = 1;
  *
  * This used to read `?embed=1` itself, which was the whole of embedding until
  * a VS Code webview became the second kind: there is no query string to put
- * the flag in there, so the check silently answered no and Archyne wrote the
+ * the flag in there, so the check silently answered no and Mermaid MCP Canvas wrote the
  * host's file into its own storage — the copy it would then show, briefly,
  * the next time it opened. One predicate now answers for both.
  */

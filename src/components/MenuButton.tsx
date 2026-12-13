@@ -21,7 +21,7 @@ const MenuCloseContext = createContext<(() => void) | null>(null);
  *
  * This exists because closing used to happen in a native `click` listener on
  * the panel while the item carried its own React `onClick`. Two handlers for
- * one gesture raced, and the item's handler lost: "About Archyne" and
+ * one gesture raced, and the item's handler lost: "About Mermaid MCP Canvas" and
  * "Copy code" closed the panel and did nothing else.
  */
 export function MenuItem({

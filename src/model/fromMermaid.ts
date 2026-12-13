@@ -26,7 +26,7 @@ let chain: Promise<unknown> = Promise.resolve();
  * carries and the names it can fall back on, and mermaid knew neither.
  *
  * Every route to mermaid's renderer goes through this — the preview tab, the
- * read-only view for families Archyne cannot edit, and export — so the two
+ * read-only view for families Mermaid MCP Canvas cannot edit, and export — so the two
  * views cannot drift apart again by somebody forgetting a step.
  */
 export function withMermaid<T>(fn: (m: Mermaid) => Promise<T>): Promise<T> {
@@ -54,11 +54,11 @@ export function getMermaid(): Promise<Mermaid> {
         // one-click script execution in the app's origin; under "strict" it
         // becomes about:blank. (The other difference, `click x call fn()`, is
         // inert here either way — binding it requires calling mermaid's
-        // `bindFunctions`, which Archyne never does.)
+        // `bindFunctions`, which Mermaid MCP Canvas never does.)
         //
         // The CSP in index.html blocks javascript: URLs too, but that is a
         // meta tag a self-hoster can drop or a proxy can rewrite; this is the
-        // layer that must hold on its own. Archyne uses no `click`
+        // layer that must hold on its own. Mermaid MCP Canvas uses no `click`
         // interactions, so strict costs nothing — tests/e2e-csp.mts pins both
         // halves of that claim.
         //

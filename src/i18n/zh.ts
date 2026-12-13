@@ -2,7 +2,7 @@ import type { Messages } from "./en";
 
 /** Simplified Chinese. */
 export const messages: Messages = {
-  "app.name": "Archyne",
+  "app.name": "Mermaid MCP Canvas",
   "app.tagline": "可视化图表编辑器",
   "app.loading": "正在加载图表引擎…",
 
@@ -15,7 +15,7 @@ export const messages: Messages = {
   "kind.c4": "C4 模型",
   "kind.requirement": "需求图 (SysML)",
 
-  "toolbar.about": "关于 Archyne 与许可证",
+  "toolbar.about": "关于 Mermaid MCP Canvas 与许可证",
   "toolbar.aboutTitle": "关于与许可证",
   "toolbar.shapesDrawer": "形状",
   "toolbar.codeDrawer": "代码",
@@ -218,9 +218,9 @@ export const messages: Messages = {
   "export.cancel": "取消",
   "export.confirm": "导出 {format}",
 
-  "about.title": "关于 Archyne",
+  "about.title": "关于 Mermaid MCP Canvas",
   "about.trademark":
-    "Archyne 是一个独立项目，与 Mermaid 或 Mermaid Chart 无隶属关系，也未获得其认可或赞助。“Mermaid”是其各自所有者的商标，此处仅用于描述 Archyne 读写的文件格式。",
+    "Mermaid MCP Canvas 是一个独立项目，与 Mermaid 或 Mermaid Chart 无隶属关系，也未获得其认可或赞助。“Mermaid”是其各自所有者的商标，此处仅用于描述 Mermaid MCP Canvas 读写的文件格式。",
   "about.close": "关闭",
   "about.version": "版本 {version}",
 
@@ -388,7 +388,7 @@ export const messages: Messages = {
 
   "unsupported.title": "只读：{type} 图表",
   "unsupported.body":
-    "Archyne 尚未为该类图表提供可视化编辑器，因此画布为只读。Mermaid 代码仍可完全编辑，保存时文件保持原样。",
+    "Mermaid MCP Canvas 尚未为该类图表提供可视化编辑器，因此画布为只读。Mermaid 代码仍可完全编辑，保存时文件保持原样。",
   "unsupported.badge": "{type}（只读）",
   "unsupported.paletteHint": "该类图表为只读。请在右侧面板中以 Mermaid 代码方式编辑。",
 
@@ -399,7 +399,7 @@ export const messages: Messages = {
   "doc.menuLabel": "图表：{name} — 切换或管理",
   "doc.openDocuments": "已打开的图表",
   "doc.closeNamed": "关闭 {name}",
-  "doc.tabsHint": "在 Archyne 中打开的图表",
+  "doc.tabsHint": "在 Mermaid MCP Canvas 中打开的图表",
   "doc.tabsPrev": "显示前面的图表",
   "doc.tabsNext": "显示后面的图表",
   "doc.list": "全部图表",
@@ -422,9 +422,9 @@ export const messages: Messages = {
   "doc.renameTitle": "重命名图表",
   "doc.nameLabel": "名称",
   "doc.renameConfirm": "重命名",
-  "doc.renameHint": "这是 Archyne 内的标签，磁盘上的文件不会被重命名。",
+  "doc.renameHint": "这是 Mermaid MCP Canvas 内的标签，磁盘上的文件不会被重命名。",
   "doc.deleteTitle": "删除“{name}”？",
-  "doc.deleteBody": "这会从 Archyne 中移除该图表。你保存到的文件不受影响。",
+  "doc.deleteBody": "这会从 Mermaid MCP Canvas 中移除该图表。你保存到的文件不受影响。",
   "doc.deleteUnsaved": "此图表有未保存到文件的更改，删除后将丢失。此前保存的文件不受影响。",
   "doc.switchTo": "切换到 {name}",
   "common.cancel": "取消",
@@ -564,7 +564,7 @@ export const messages: Messages = {
     "地址：默认为新加坡；北京为 https://dashscope.aliyuncs.com/compatible-mode/v1，香港为 https://cn-hongkong.dashscope.aliyuncs.com/compatible-mode/v1，其他地域（弗吉尼亚、法兰克福、东京等）可使用你的业务空间专属地址 https://<workspace-id>.<region>.maas.aliyuncs.com/compatible-mode/v1。API Key 必须来自同一地域，否则服务返回 401。模型名称形如 qwen-plus。",
   "ai.vaults": "保管库（{count}）",
   "ai.vaultsHint":
-    "可将服务的密钥存放在云保管库中，而不是这台电脑上。Archyne 使用你已登录的保管库命令行工具读取密钥，只保存在内存中，并在首次发送到任何地方之前征求你的同意。",
+    "可将服务的密钥存放在云保管库中，而不是这台电脑上。Mermaid MCP Canvas 使用你已登录的保管库命令行工具读取密钥，只保存在内存中，并在首次发送到任何地方之前征求你的同意。",
   "ai.vaultPick": "保管库",
   "ai.vaultAdd": "添加保管库",
   "ai.vaultRemove": "移除保管库",
@@ -600,8 +600,8 @@ export const messages: Messages = {
   "ai.secretNoFile": "尚未加载文件",
   "ai.settingsDone": "返回对话",
   "ai.vaultAuthorize": "授权…",
-  "ai.vaultAuthorizedYes": "已授权：Archyne 可以将其发送到此服务。",
-  "ai.vaultAuthorizedNo": "尚未授权：在你授权之前，Archyne 不会读取它。",
+  "ai.vaultAuthorizedYes": "已授权：Mermaid MCP Canvas 可以将其发送到此服务。",
+  "ai.vaultAuthorizedNo": "尚未授权：在你授权之前，Mermaid MCP Canvas 不会读取它。",
   "ai.vaultNotAuthorized": "保管库中的机密尚未授权：请在此服务的设置中授权。",
   "ai.vaultDenied": "未授权：没有从保管库读取任何内容。",
   "ai.vaultIncompleteRef": "请先选择保管库并填写机密名称。",
@@ -668,7 +668,7 @@ export const messages: Messages = {
   "ai.oauthIssuer": "授权服务器",
   "ai.oauthIssuerHint": "留空则从服务自动查找",
   "ai.oauthClientId": "客户端 ID",
-  "ai.oauthRegister": "没有客户端 ID 时，向服务器注册 Archyne",
+  "ai.oauthRegister": "没有客户端 ID 时，向服务器注册 Mermaid MCP Canvas",
   "ai.oauthClientSecret": "客户端密钥（仅限机密客户端）",
   "ai.oauthScopes": "范围",
   "ai.oauthResource": "Resource",
@@ -684,7 +684,7 @@ export const messages: Messages = {
   "ai.oauthFailed": "登录失败：{error}",
   "ai.remoteProblemFlow": "请选择登录方式。",
   "ai.remoteProblemIssuer": "授权服务器地址必须是 https。",
-  "ai.remoteProblemClient": "请输入客户端 ID，或让 Archyne 自行注册。",
+  "ai.remoteProblemClient": "请输入客户端 ID，或让 Mermaid MCP Canvas 自行注册。",
   "ai.oauthFlowMachine": "以此应用身份，无需人员（client credentials）",
   "ai.oauthClientAuth": "客户端身份验证",
   "ai.oauthClientAuthAuto": "自动",
@@ -750,7 +750,7 @@ export const messages: Messages = {
   "editor.fontSmaller": "缩小文字",
   "editor.fontLarger": "放大文字",
   "editor.fontReset": "恢复默认文字大小",
-  "editor.metaFolded": "Archyne 写入文件的布局数据。点击展开。",
+  "editor.metaFolded": "Mermaid MCP Canvas 写入文件的布局数据。点击展开。",
   "shortcuts.editor": "代码编辑器",
 
   "error.title": "出了点问题",

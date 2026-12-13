@@ -14,7 +14,7 @@ import { mkdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const BASE = process.env.ARCHYNE_URL ?? "http://localhost:4399";
+const BASE = process.env.MERMAID_MCP_CANVAS_URL ?? "http://localhost:4399";
 const CHANNEL = process.env.PLAYWRIGHT_CHANNEL ?? undefined;
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(root, "docs", "images");
@@ -73,7 +73,7 @@ const SHOTS = [
     code: `sequenceDiagram
   autonumber
   actor User
-  participant Editor as Archyne
+  participant Editor as Mermaid MCP Canvas
   participant FS as Your filesystem
   participant Agent as LLM agent
 

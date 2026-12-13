@@ -1,6 +1,7 @@
 # Sources and build inputs: the package ships `out/` and `media/app/`.
 src/**
 scripts/**
+validatorEntry.ts
 tsconfig.json
 .gitignore
 **/*.map

@@ -1,15 +1,19 @@
 import * as vscode from "vscode";
 import { setAiContext } from "./ai";
 import { associated, patternsFor } from "./association";
-import { ArchyneEditorProvider } from "./editor";
+import { startBridge } from "./bridge";
+import { MermaidCanvasEditorProvider } from "./editor";
 import { FencePanels } from "./fenceEditor";
 import { FenceLensProvider, OPEN_FENCE } from "./lens";
+import { handleMcp } from "./mcpHttp";
+import { Validator } from "./validator";
 
 /**
  * The extension is a shell around the editor that already exists: it hands a
  * VS Code `TextDocument` to the same bundle the web app and the desktop app
- * run, and hands the edits back. What it adds is where it runs — beside the
- * file, in the tool the diagram is already committed from.
+ * run, and hands the edits back. What it adds is where it runs — in the
+ * editor group the file is already open in, in the tool the diagram is
+ * already committed from.
  *
  * Two ways in, because Mermaid lives in two places. A `.mmd` file gets the
  * custom editor, which owns the whole document. A fenced block in Markdown
@@ -22,7 +26,7 @@ const STARTUP_MS = 10_000;
 /**
  * VS Code 1.143 sometimes opens a file named on its command line — which is
  * what a double click in the file manager does — as text, before it applies
- * the person's `workbench.editorAssociations`, even when that says Archyne;
+ * the person's `workbench.editorAssociations`, even when that says Mermaid MCP Canvas;
  * intermittently, so a race on its side — and then without asking for this
  * editor, so nothing would start the extension but the `mermaid` language it
  * contributes for those files (`onLanguage:mermaid`). For the first seconds
@@ -35,7 +39,7 @@ function reopenAssociated(context: vscode.ExtensionContext): void {
   const fix = () => {
     const patterns = patternsFor(
       vscode.workspace.getConfiguration("workbench").get("editorAssociations"),
-      ArchyneEditorProvider.viewType,
+      MermaidCanvasEditorProvider.viewType,
     );
     if (patterns.length === 0) return;
     for (const group of vscode.window.tabGroups.all) {
@@ -46,7 +50,7 @@ function reopenAssociated(context: vscode.ExtensionContext): void {
         if (!associated(uri.path, patterns)) continue;
         done.add(uri.toString());
         void vscode.commands
-          .executeCommand("vscode.openWith", uri, ArchyneEditorProvider.viewType, {
+          .executeCommand("vscode.openWith", uri, MermaidCanvasEditorProvider.viewType, {
             viewColumn: group.viewColumn,
             preview: tab.isPreview,
             preserveFocus: !tab.isActive,
@@ -65,11 +69,22 @@ export function activate(context: vscode.ExtensionContext): void {
   // Generate's host side keeps its secrets in this context's SecretStorage.
   setAiContext(context);
   const appRoot = vscode.Uri.joinPath(context.extensionUri, "media", "app");
+  // The MCP tools' way into this window: the bridge, and at /mcp the MCP
+  // protocol itself — so an agent that installs this extension needs one
+  // URL and no second package. Validation runs in a child process over the
+  // bundled parser, never on screen.
+  const validator = new Validator(context.extensionUri);
+  startBridge(context, (req, res) =>
+    handleMcp(req, res, {
+      validator,
+      version: String(context.extension.packageJSON.version ?? ""),
+    }),
+  );
 
   context.subscriptions.push(
     vscode.window.registerCustomEditorProvider(
-      ArchyneEditorProvider.viewType,
-      new ArchyneEditorProvider(appRoot),
+      MermaidCanvasEditorProvider.viewType,
+      new MermaidCanvasEditorProvider(appRoot),
       {
         // The canvas holds a parsed graph, a layout and an undo stack, none of
         // which survive the panel being torn down — and switching tabs is not
@@ -82,7 +97,7 @@ export function activate(context: vscode.ExtensionContext): void {
   reopenAssociated(context);
 
   context.subscriptions.push(
-    vscode.commands.registerCommand("archyne.open", async (uri?: vscode.Uri) => {
+    vscode.commands.registerCommand("mermaid-mcp-canvas.open", async (uri?: vscode.Uri) => {
       const target = uri ?? vscode.window.activeTextEditor?.document.uri;
       if (!target) {
         void vscode.window.showInformationMessage("Open a .mmd file first.");
@@ -91,7 +106,7 @@ export function activate(context: vscode.ExtensionContext): void {
       await vscode.commands.executeCommand(
         "vscode.openWith",
         target,
-        ArchyneEditorProvider.viewType,
+        MermaidCanvasEditorProvider.viewType,
       );
     }),
   );

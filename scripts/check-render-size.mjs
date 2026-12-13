@@ -1,7 +1,7 @@
 /**
  * How heavy is the renderer, on its own?
  *
- * The pitch for `archyne-render` is "easy to import", and weight is most of
+ * The pitch for `mermaid-mcp-canvas-render` is "easy to import", and weight is most of
  * what that means in practice — a consumer choosing between Mermaid's renderer
  * and this one is choosing what to put in their bundle. Until there is a
  * number, every packaging decision is a guess.

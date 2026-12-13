@@ -1,17 +1,17 @@
-# archyne-render
+# mermaid-mcp-canvas-render
 
 Draw a Mermaid diagram as a self-contained SVG string — real geometry, real
 text, and its own colours inlined, so the picture survives the page that made
 it.
 
-This is [Archyne](https://github.com/archyne/archyne)'s renderer, extracted. It
+This is [Mermaid MCP Canvas](https://github.com/xmheilong/mermaid-mcp-canvas)'s renderer, extracted. It
 is **not an alternative to Mermaid**: Mermaid does the parsing, and this draws
 what it parsed. If you already have Mermaid, you already have half of it.
 
 ## Install
 
 ```sh
-npm install archyne-render
+npm install mermaid-mcp-canvas-render
 ```
 
 `mermaid` is an optional peer dependency, needed only for the `/mermaid` entry
@@ -23,14 +23,14 @@ own layout never touches it.
 They differ in what they cost, which is why they are separate.
 
 ```js
-import { renderSvg } from "archyne-render";
+import { renderSvg } from "mermaid-mcp-canvas-render";
 ```
 
 Draws a graph you have already parsed and laid out. Runs anywhere JavaScript
 does — **no DOM, no Mermaid, no dependencies at all**.
 
 ```js
-import { render } from "archyne-render/mermaid";
+import { render } from "mermaid-mcp-canvas-render/mermaid";
 
 const { svg, width, height } = await render(`
 flowchart TD
@@ -47,7 +47,7 @@ import { JSDOM } from "jsdom";
 const dom = new JSDOM("<!doctype html><html><body></body></html>");
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
-const { render } = await import("archyne-render/mermaid");
+const { render } = await import("mermaid-mcp-canvas-render/mermaid");
 ```
 
 Text is measured a little differently in the two places, and it is worth knowing
@@ -66,7 +66,7 @@ Enhanced, a static site generator, a build script — it is one of three shapes.
 The difference between them is not the tool: it is **where the code runs**, and
 therefore whether there is a DOM.
 
-The code below is not an illustration. `tests/e2e-recipes.mts` in the Archyne
+The code below is not an illustration. `tests/e2e-recipes.mts` in the Mermaid MCP Canvas
 repository extracts these blocks from this file and runs them, so a recipe that
 stopped working fails a build rather than wasting your afternoon.
 
@@ -79,7 +79,7 @@ text measurement is exact.
 <!-- recipe:webview -->
 
 ```js
-import { render } from "archyne-render/mermaid";
+import { render } from "mermaid-mcp-canvas-render/mermaid";
 
 // Inside a function, not at the top level. A preview script is injected as a
 // classic `<script>`, which cannot have top-level `await` — and bundling one to
@@ -127,7 +127,7 @@ const dom = new JSDOM("<!doctype html><html><body></body></html>");
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 
-const { render } = await import("archyne-render/mermaid");
+const { render } = await import("mermaid-mcp-canvas-render/mermaid");
 
 /** Replace every mermaid fence in a Markdown document with its picture. */
 export async function drawFences(markdown) {
@@ -145,7 +145,7 @@ export async function drawFences(markdown) {
 
 A build step or a file watcher that turns each fence into a `.svg` beside the
 document and rewrites the fence to an image. Ugly, and it works **everywhere** —
-GitHub, a wiki, a PDF pipeline, a preview that has never heard of Archyne. It
+GitHub, a wiki, a PDF pipeline, a preview that has never heard of Mermaid MCP Canvas. It
 asks nobody's permission.
 
 <!-- recipe:files -->
@@ -158,7 +158,7 @@ const dom = new JSDOM("<!doctype html><html><body></body></html>");
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 
-const { render } = await import("archyne-render/mermaid");
+const { render } = await import("mermaid-mcp-canvas-render/mermaid");
 
 /** Write each fence to `<name>-<n>.svg` and point the document at it. */
 export async function extractFences(markdown, name, dir) {
@@ -216,7 +216,7 @@ look different.
 
 ## Families
 
-All seven that Archyne edits: flowchart, state, ER, class, C4, architecture and
+All seven that Mermaid MCP Canvas edits: flowchart, state, ER, class, C4, architecture and
 sequence. `canRender(kind)` says so, and `renderSvg` throws
 `UnsupportedFamilyError` for a kind it does not know rather than returning half
 a picture.
@@ -232,7 +232,7 @@ you do not. They are injected rather than bundled — five Iconify collections i
 1.8 MB, and a flowchart should not pay for them:
 
 ```js
-import { iconNames } from "archyne-render/mermaid";
+import { iconNames } from "mermaid-mcp-canvas-render/mermaid";
 
 const icons = Object.fromEntries(
   await Promise.all(iconNames(nodes).map(async (n) => [n, await yourLoader(n)])),
@@ -254,4 +254,4 @@ author.
 
 ## Licence
 
-MIT, the same as Archyne.
+MIT, the same as Mermaid MCP Canvas.

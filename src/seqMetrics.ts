@@ -3,7 +3,7 @@
  *
  * These sat in `seqLayout.ts`, which also holds the Zustand store that carries
  * a drag in flight — so importing three numbers pulled Zustand, and React
- * behind it, into `archyne-render`. The package's build guard caught it, which
+ * behind it, into `mermaid-mcp-canvas-render`. The package's build guard caught it, which
  * is the third time that check has paid for itself.
  *
  * They are constants about geometry. Nothing about them needs a store, and the

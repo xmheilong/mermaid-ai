@@ -92,7 +92,7 @@ describe("the document it produces", () => {
   });
 
   it("refuses a family it cannot draw, rather than drawing half of one", () => {
-    // Every family Archyne edits is drawn now, so this needs a name that is
+    // Every family Mermaid MCP Canvas edits is drawn now, so this needs a name that is
     // not one of them. The guard stays: it is what a diagram kind added
     // upstream, and parsed before anybody draws it, would meet.
     expect(() => renderSvg([], [], "gantt" as never)).toThrow(UnsupportedFamilyError);

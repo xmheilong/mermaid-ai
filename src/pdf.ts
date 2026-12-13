@@ -1,7 +1,7 @@
 /**
  * A single-page PDF around one raster image.
  *
- * Written by hand rather than pulled from a library: the only thing Archyne
+ * Written by hand rather than pulled from a library: the only thing Mermaid MCP Canvas
  * needs to emit is one image on one page, and the two candidates (jsPDF, or
  * jsPDF plus svg2pdf for vector output) are together larger than the entire
  * initial bundle budget. The compression PDF wants — FlateDecode is a zlib
@@ -174,7 +174,7 @@ export function buildPdf(image: PdfImage, opts: PdfOptions): Uint8Array {
 
   bodies.push([
     ascii(
-      `<< /Producer ${pdfString("Archyne")} /Creator ${pdfString("Archyne")}` +
+      `<< /Producer ${pdfString("Mermaid MCP Canvas")} /Creator ${pdfString("Mermaid MCP Canvas")}` +
         ` /CreationDate ${pdfString(pdfDate(new Date()))} >>`,
     ),
   ]);

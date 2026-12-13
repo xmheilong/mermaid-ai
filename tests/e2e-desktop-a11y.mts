@@ -70,7 +70,7 @@ function report(tag: string, violations: Violation[]): void {
   }
 }
 
-const userData = mkdtempSync(join(tmpdir(), "archyne-a11y-"));
+const userData = mkdtempSync(join(tmpdir(), "mcp-canvas-a11y-"));
 const app = await electron.launch({
   args: ["desktop/main.cjs", `--user-data-dir=${userData}`],
 });

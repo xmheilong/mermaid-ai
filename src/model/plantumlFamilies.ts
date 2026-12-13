@@ -1,5 +1,5 @@
 /**
- * The other two PlantUML families Archyne can read: class and state.
+ * The other two PlantUML families Mermaid MCP Canvas can read: class and state.
  *
  * These live apart from the sequence reader because they share nothing with
  * it but the `@start`/`@end` markers — different statements, different target

@@ -1,5 +1,5 @@
-appId: dev.archyne.app
-productName: Archyne
+appId: dev.mermaid-mcp-canvas.app
+productName: Mermaid MCP Canvas
 directories:
   output: release
 files:
@@ -23,7 +23,7 @@ afterPack: scripts/mac-adhoc-sign.mjs
 # `main` there would be read by npm as well as by Electron, and npm always
 # ships the file it names — even when `files` does not list it, as ours does
 # not. The published tarball was carrying a copy of the Electron main process
-# for `npx archyne` to never load, and a broken copy at that: its
+# for `npx mermaid-mcp-canvas` to never load, and a broken copy at that: its
 # `require("./preload.cjs")` was not coming with it.
 extraMetadata:
   main: desktop/main.cjs
@@ -36,14 +36,16 @@ extraMetadata:
 # refuses outright — which .github/release-preamble.md states on the release
 # page rather than leaving people to discover it.
 
-# Predictable, URL-friendly asset names. The default NSIS name is
-# "Archyne Setup 0.1.0.exe", and spaces in a download link are a nuisance for
-# everyone downstream — the release page, curl, and the globs in
+# Predictable, URL-friendly asset names. `productName` is the display name
+# ("Mermaid MCP Canvas"), and the default NSIS name derived from it would be
+# "Mermaid MCP Canvas Setup 0.1.0.exe" — spaces in a download link are a
+# nuisance for everyone downstream, so these use `${name}` (the package name)
+# instead: the release page, curl, and the globs in
 # .github/workflows/release.yml that attach these files.
 win:
   target:
     - nsis
-  artifactName: ${productName}-Setup-${version}.${ext}
+  artifactName: ${name}-Setup-${version}.${ext}
   icon: build/icon.png
   fileAssociations:
     - ext: mmd
@@ -64,7 +66,7 @@ mac:
   target:
     - target: dmg
       arch: [x64, arm64]
-  artifactName: ${productName}-${version}-${arch}.${ext}
+  artifactName: ${name}-${version}-${arch}.${ext}
   icon: build/icon.png
   category: public.app-category.developer-tools
   # The renderer is a local static build with no native modules; hardened
@@ -84,7 +86,7 @@ linux:
   target:
     - AppImage
     - deb
-  artifactName: ${productName}-${version}-${arch}.${ext}
+  artifactName: ${name}-${version}-${arch}.${ext}
   icon: build/icon.png
   # Debian packaging requires a maintainer with an address, and refuses to
   # build without one — which is why `author` in package.json is an object

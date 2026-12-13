@@ -9,7 +9,7 @@
  *
  * ## Why it is not simply copied
  *
- * Archyne releases on a prerelease line — `0.3.0-alpha.1` — and the VS
+ * Mermaid MCP Canvas releases on a prerelease line — `0.3.0-alpha.1` — and the VS
  * Marketplace does not take those: `vsce publish` refuses any version with a
  * prerelease component outright (`@vscode/vsce`, `out/publish.js`), while
  * `vsce package` is happy to build one, so the rejection only arrives at the
@@ -22,7 +22,7 @@
  * Dropping the suffix maps every alpha of a version onto the same number, so
  * a second one — `0.3.0-alpha.2` after `0.3.0-alpha.1` — would want to publish
  * `0.3.0` twice, and the Marketplace refuses a version it already has. Every
- * Archyne release so far has been `alpha.1`, so this has never come up; if it
+ * Mermaid MCP Canvas release so far has been `alpha.1`, so this has never come up; if it
  * does, this says so plainly here rather than letting it surface as a rejected
  * publish at the end of a release.
  */

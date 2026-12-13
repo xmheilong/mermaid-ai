@@ -5,7 +5,7 @@
 **Please do not open a public issue for security problems.**
 
 Report privately through GitHub's **Report a vulnerability** button, under this
-repository's [_Security_ tab](https://github.com/archyne/archyne/security/advisories/new).
+repository's [_Security_ tab](https://github.com/xmheilong/mermaid-mcp-canvas/security/advisories/new).
 That opens a private advisory visible only to you and the maintainers: it is
 the only channel we ask you to use, so that a report never sits in a public
 issue while a fix is being written.
@@ -28,7 +28,7 @@ the changelog unless they prefer otherwise.
 
 ## Supported versions
 
-Archyne is pre-1.0. Only the latest release receives security fixes.
+Mermaid MCP Canvas is pre-1.0. Only the latest release receives security fixes.
 
 | Version | Supported |
 | ------- | --------- |
@@ -37,11 +37,11 @@ Archyne is pre-1.0. Only the latest release receives security fixes.
 
 ## Threat model
 
-Archyne has **no backend**. The web build is static files, the desktop app is
+Mermaid MCP Canvas has **no backend**. The web build is static files, the desktop app is
 that same build in an Electron window, and diagrams live in the user's own
 files or `localStorage`. There is no account system, no telemetry, and no
-network call to an Archyne-operated service. That removes most of the usual
-web-application attack surface, and it means a compromise of an Archyne
+network call to an Mermaid MCP Canvas-operated service. That removes most of the usual
+web-application attack surface, and it means a compromise of an Mermaid MCP Canvas
 deployment cannot expose other users' diagrams — there is no shared store.
 
 What remains in scope:
@@ -62,7 +62,7 @@ be bypassed, or where an unauthorised origin can read diagram content.
 Embedders should always pin the origin:
 
 ```
-https://archyne.example/?embed=1&origin=https://your.app
+https://mermaid-mcp-canvas.example/?embed=1&origin=https://your.app
 ```
 
 `origin=*` disables the check and is intended for local development only.
@@ -101,7 +101,7 @@ or where an edit is applied to a document other than the one being viewed.
 
 Generate sends the diagram and the user's request to a model the user
 configures ([docs/generate.md](docs/generate.md)) — never to a service of
-Archyne's. Two boundaries carry the weight:
+Mermaid MCP Canvas's. Two boundaries carry the weight:
 
 - **The web build reaches loopback only.** Its `connect-src` names
   `http://localhost:*` and `http://127.0.0.1:*` for this and nothing else, so
@@ -141,7 +141,7 @@ state, a substituted code or another issuer's response.
 
 ## Out of scope
 
-- Vulnerabilities in dependencies with no exploitable path in Archyne (report
+- Vulnerabilities in dependencies with no exploitable path in Mermaid MCP Canvas (report
   those upstream; we track them via Dependabot)
 - Findings that require the user to paste attacker-supplied code into a
   browser console

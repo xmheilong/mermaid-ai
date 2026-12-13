@@ -13,7 +13,7 @@
  */
 
 /** Where the app is served. CI sets this to the `vite preview` port. */
-export const BASE = process.env.ARCHYNE_URL ?? "http://localhost:5173";
+export const BASE = process.env.MERMAID_MCP_CANVAS_URL ?? "http://localhost:5173";
 
 /**
  * Playwright browser channel. Undefined means the bundled Chromium, which is

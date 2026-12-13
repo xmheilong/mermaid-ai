@@ -1,0 +1,9 @@
+{
+  "config.title": "Mermaid MCP Canvas",
+  "config.codeLens.description": "Show an \"Open on canvas\" action above Mermaid code blocks in Markdown files.",
+  "config.bridgePort.description": "Local HTTP port for the agent bridge on 127.0.0.1 — REST routes plus the MCP endpoint at /mcp. Only loopback sockets are answered and requests carrying an Origin header are refused, so a web page cannot drive it. Set 0 to switch it off; MERMAID_MCP_CANVAS_PORT overrides the port.",
+  "customEditor.displayName": "Mermaid MCP Canvas",
+  "command.category": "Mermaid MCP Canvas",
+  "command.open.title": "Open on the canvas",
+  "command.openFence.title": "Open the Mermaid block at the cursor on the canvas"
+}

@@ -148,6 +148,21 @@ export default function App() {
           predicted: measureNode(n),
           actual: { width: n.measured?.width ?? 0, height: n.measured?.height ?? 0 },
         })),
+      /**
+       * Geometry taken from Mermaid's own render, for the parity check against
+       * the preview. Imported here rather than at the top of the file so the
+       * mermaid renderer stays out of the main chunk — it is the same split the
+       * preview tab relies on.
+       */
+      mermaidLayout: async () => {
+        const { mermaidLayout } = await import("./model/mermaidLayout");
+        const s = useGraphStore.getState();
+        return mermaidLayout(
+          s.code,
+          s.nodes.map((n) => ({ id: n.id, parentId: n.parentId })),
+          s.edges.map((e) => ({ id: e.id, source: e.source, target: e.target })),
+        );
+      },
     };
   }, []);
 
@@ -244,7 +259,7 @@ export default function App() {
       {!booted && (
         <div className="splash">
           <img src="./logo.svg" alt="" className="splash-mark" />
-          <div className="splash-name">Archyne</div>
+          <div className="splash-name">Mermaid MCP Canvas</div>
           <div className="splash-sub">{t("app.loading")}</div>
         </div>
       )}
@@ -274,8 +289,9 @@ export default function App() {
             <CodePanel />
             <Inspector />
           </aside>
-          {/* Only rendered while a drawer is open, and only reachable at the
-              narrow breakpoint where drawers exist. */}
+          {/* Rendered while a panel is open, and only reachable at the
+              narrow breakpoint: above it these two are `display: none`,
+              where the panels are columns rather than drawers. */}
           {(paletteOpen || sideOpen) && (
             <>
               <button

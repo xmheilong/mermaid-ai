@@ -16,7 +16,7 @@ import { entriesOf } from "./shared";
  * SysML requirement diagrams, as mermaid's `requirementDiagram` writes them.
  *
  * The one part of SysML mermaid draws natively. Its other diagrams map onto
- * families Archyne already edits — a block definition diagram is a class
+ * families Mermaid MCP Canvas already edits — a block definition diagram is a class
  * diagram of «block»s, a state machine is a state diagram — so they arrive
  * as templates rather than as families of their own.
  */

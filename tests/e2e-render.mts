@@ -6,7 +6,7 @@
  * file, and asks a browser to open that file cold. No dev server, no React, no
  * stylesheet, no `?code=` — nothing but the string.
  *
- * That is the entire claim behind `RENDERER.local.md`. Archyne can already be
+ * That is the entire claim behind `RENDERER.local.md`. Mermaid MCP Canvas can already be
  * *embedded*; what it could not do until now is hand somebody a picture that
  * survives the page that made it. If this passes, it can.
  *
@@ -57,7 +57,7 @@ function check(label: string, ok: boolean, detail: string): void {
 // Built here, in Node. If this line needed a browser the exercise would be
 // pointless, so note what it does not do: no jsdom, no globals installed.
 const svg = renderSvg(NODES, EDGES, "flowchart");
-const file = join(tmpdir(), `archyne-render-${process.pid}.svg`);
+const file = join(tmpdir(), `mermaid-mcp-canvas-render-${process.pid}.svg`);
 await writeFile(file, svg, "utf8");
 console.log(`  wrote ${Math.round(svg.length / 1024)} KB to ${file}`);
 
@@ -296,7 +296,7 @@ for (const family of FAMILIES) {
   const markup = renderSvg(family.nodes, family.edges ?? [], family.kind, {
     seqItems: family.items as never,
   });
-  const path = join(tmpdir(), `archyne-render-${family.kind}-${process.pid}.svg`);
+  const path = join(tmpdir(), `mermaid-mcp-canvas-render-${family.kind}-${process.pid}.svg`);
   await writeFile(path, markup, "utf8");
   await page.goto(pathToFileURL(path).href);
   const seen = await page.evaluate(() => {

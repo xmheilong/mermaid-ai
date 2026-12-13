@@ -47,6 +47,14 @@ interface Measured {
 }
 
 const CORPUS: Record<string, string> = {
+  // This line carries positions of its own, and deliberately no sizes. A
+  // document that has been arranged by hand is the one path where a flowchart
+  // is still lettered by this app: the default path hands the boxes to
+  // Mermaid (`src/layout/derive.ts`), whose padding `measureNode` has no say
+  // over, so every node there comes out "sized" and there would be nothing
+  // left to compare. With stored x/y and no w/h the nodes fall back to the
+  // stylesheet, which is the claim this test exists to guard — and the same
+  // path a legacy document or a failed Mermaid render takes.
   flowchart: `flowchart TD
   a["Start"]
   b["A rather longer label, to make the box grow"]
@@ -54,6 +62,8 @@ const CORPUS: Record<string, string> = {
   d[("Database")]
   e(("Done"))
   a --> b --> c --> d --> e
+
+%% graph:positions {"a":{"x":0,"y":0},"b":{"x":0,"y":140},"c":{"x":0,"y":280},"d":{"x":0,"y":420},"e":{"x":0,"y":560}}
 `,
   state: `stateDiagram-v2
   [*] --> Idle

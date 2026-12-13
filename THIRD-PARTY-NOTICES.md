@@ -1,12 +1,12 @@
 # Third-party notices
 
-> **Trademarks.** Archyne is an independent project, not affiliated with,
+> **Trademarks.** Mermaid MCP Canvas is an independent project, not affiliated with,
 > endorsed by, or sponsored by any project listed here. Product and library
 > names — including "Mermaid" — are trademarks of their respective owners and
 > are used only to identify the software concerned. The licences below grant
 > rights over code, not over names.
 
-Archyne is MIT-licensed. It bundles or depends on the following packages
+Mermaid MCP Canvas is MIT-licensed. It bundles or depends on the following packages
 (production dependency tree, generated with license-checker):
 
 <!-- notices:table:start -->
@@ -365,16 +365,16 @@ Archyne is MIT-licensed. It bundles or depends on the following packages
 - **elkjs** is declared as `EPL-2.0 OR GPL-3.0-or-later`. That is the Eclipse
   Public License 2.0 together with its standard Exhibit A notice, which makes
   GPL-3.0-or-later _additionally_ available to a recipient who wants it — a
-  choice offered, not an obligation imposed. **Archyne relies on the EPL-2.0
+  choice offered, not an obligation imposed. **Mermaid MCP Canvas relies on the EPL-2.0
   arm**, unchanged from earlier versions: elkjs is used unmodified, as a
-  library, with no elkjs code copied into Archyne's own sources. The EPL's
-  copyleft reaches modifications to the library itself, which Archyne makes
-  none of, so this places no condition on Archyne's MIT distribution. Source
+  library, with no elkjs code copied into Mermaid MCP Canvas's own sources. The EPL's
+  copyleft reaches modifications to the library itself, which Mermaid MCP Canvas makes
+  none of, so this places no condition on Mermaid MCP Canvas's MIT distribution. Source
   is available at <https://github.com/kieler/elkjs>.
 - **sharp** and its libvips binaries (`@img/sharp-*`, `LGPL-3.0-or-later`,
   listed above as `Apache-2.0 AND LGPL-3.0-or-later`) exist in the tree only
   as Node-side dependencies of `@huggingface/transformers` for image
-  pre-processing. Archyne ships and runs the browser WASM build of
+  pre-processing. Mermaid MCP Canvas ships and runs the browser WASM build of
   Transformers.js, which never loads them, so their licences never reach the
   delivered application.
 - Icon collections (**logos**, **simple-icons**: CC0-1.0; **devicon**,
@@ -382,7 +382,7 @@ Archyne is MIT-licensed. It bundles or depends on the following packages
   logos they depict remain trademarks of their respective owners and are
   shown nominatively.
 - **Azure architecture icons** are bundled (`src/icons-azure.generated.json`)
-  and are **not** covered by Archyne's MIT licence. They are Microsoft's, used
+  and are **not** covered by Mermaid MCP Canvas's MIT licence. They are Microsoft's, used
   under the terms published with them, which permit use in architectural
   diagrams, training materials and documentation. They are not a package
   dependency, so the generated table above does not list them —

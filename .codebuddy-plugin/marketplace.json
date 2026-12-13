@@ -1,9 +1,9 @@
 {
-  "name": "archyne",
+  "name": "mermaid-mcp-canvas",
   "owner": { "name": "xmheilong" },
   "plugins": [
     {
-      "name": "archyne",
+      "name": "mermaid-mcp-canvas",
       "source": "./extensions/codebuddy",
       "description": "Preview and edit Mermaid diagrams on a local canvas — two-way sync with the .mmd/.mermaid file or Markdown mermaid blocks."
     }

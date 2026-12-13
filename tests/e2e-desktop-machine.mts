@@ -40,7 +40,7 @@ const as = authorizationServer({
 });
 await as.start();
 
-const userData = mkdtempSync(join(tmpdir(), "archyne-machine-"));
+const userData = mkdtempSync(join(tmpdir(), "mcp-canvas-machine-"));
 const app = await electron.launch({
   args: ["desktop/main.cjs", `--user-data-dir=${userData}`],
 });
@@ -121,9 +121,9 @@ check(
   "each file chosen in the shell's dialog; the certificate's also filled its key",
   JSON.stringify(titles) ===
     JSON.stringify([
-      "Archyne — private key",
-      "Archyne — client certificate",
-      "Archyne — trusted CA",
+      "Mermaid MCP Canvas — private key",
+      "Mermaid MCP Canvas — client certificate",
+      "Mermaid MCP Canvas — trusted CA",
     ]),
   JSON.stringify(titles),
 );

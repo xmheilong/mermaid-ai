@@ -28,7 +28,7 @@ interface ThemeState {
 }
 
 /**
- * The theme to start from. A saved choice wins. Without one Archyne starts
+ * The theme to start from. A saved choice wins. Without one Mermaid MCP Canvas starts
  * dark, except when a page embeds it in an iframe (`?embed=1`): there it starts
  * from "system", because inside an iframe `prefers-color-scheme` answers with
  * the framing page's `color-scheme`, not the OS's. "System" then follows the
@@ -76,6 +76,6 @@ useThemeStore.subscribe((s) => {
 });
 
 // `edgeColors` moved to `./edgeTheme`, which holds no store. It was reached by
-// `parseDiagram`, and a store in the parse path is Zustand in `archyne-render`.
+// `parseDiagram`, and a store in the parse path is Zustand in `mermaid-mcp-canvas-render`.
 // The store still decides the answer — it pushes it now instead of being asked.
 export { edgeColors } from "./edgeTheme";

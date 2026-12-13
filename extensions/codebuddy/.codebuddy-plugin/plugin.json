@@ -1,5 +1,5 @@
 {
-  "name": "archyne",
+  "name": "mermaid-mcp-canvas",
   "version": "1.8.0",
   "description": "Preview and edit Mermaid diagrams on a local canvas — two-way sync between the diagram and the .mmd/.mermaid file, or a ```mermaid block inside Markdown. The file stays ordinary and stays yours.",
   "author": {

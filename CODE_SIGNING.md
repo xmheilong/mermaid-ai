@@ -3,7 +3,8 @@
 Free code signing provided by [SignPath.io](https://about.signpath.io),
 certificate by [SignPath Foundation](https://signpath.org).
 
-**Status.** Archyne applied to the SignPath Foundation programme on
+**Status.** [Archyne](https://github.com/archyne/archyne), the project this
+repository is a fork of, applied to the SignPath Foundation programme on
 2026-10-26. Until the application is accepted and the release workflow
 submits its builds for signing, the Windows installer is unsigned, and each
 release page says so. The macOS builds are signed separately, with an Apple
@@ -14,7 +15,7 @@ Developer ID, which does not exist yet either. Linux packages are not signed.
 Only what the release workflow,
 [`.github/workflows/release.yml`](.github/workflows/release.yml), builds on
 GitHub Actions from a `v*` tag of this repository: the Windows installer
-`Archyne-Setup-<version>.exe` and the program files inside it. Nothing built
+`mermaid-mcp-canvas-Setup-<version>.exe` and the program files inside it. Nothing built
 on a personal machine is signed, and nothing built by another project:
 third-party libraries travel inside the installer as their authors published
 them.
@@ -22,6 +23,8 @@ them.
 Every signing request is approved by hand, release by release.
 
 ## Team roles
+
+In the upstream project:
 
 - **Committers and reviewers:** [Dario](https://github.com/dariodd), the
   project's maintainer. A pull request from anyone else is reviewed by him
@@ -47,11 +50,11 @@ There are two such requests, both made by name:
   privacy policy then applies to what it receives; see
   [docs/generate.md](docs/generate.md).
 
-Archyne has no server of its own, no accounts and no telemetry.
+Mermaid MCP Canvas has no server of its own, no accounts and no telemetry.
 
 ## Reporting
 
-A security problem in Archyne: see the [security policy](SECURITY.md). A
+A security problem in Mermaid MCP Canvas: see the [security policy](SECURITY.md). A
 file signed with a SignPath Foundation certificate that breaks
 [their conditions](https://signpath.org/terms): report it to
 support@signpath.io.

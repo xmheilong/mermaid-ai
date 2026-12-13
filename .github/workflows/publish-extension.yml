@@ -87,8 +87,8 @@ jobs:
       # The Marketplace has no way to express a prerelease in a version string
       # — it refuses one carrying a suffix — so `--pre-release` says it
       # instead. Derived from the app's version rather than written here, so
-      # the first stable Archyne does not go out still marked alpha, and every
-      # release before it does. `naxeris.archyne 0.3.0`, published by hand,
+      # the first stable Mermaid MCP Canvas does not go out still marked alpha, and every
+      # release before it does. `xmheilong.mermaid-mcp-canvas 0.3.0`, published by hand,
       # went out this way, and this keeps the workflow on the same channel
       # rather than quietly opening a second one beside it.
       #
@@ -110,7 +110,7 @@ jobs:
           fi
 
       - name: Package
-        run: npx vsce package ${{ steps.channel.outputs.flag }} --out archyne.vsix
+        run: npx vsce package ${{ steps.channel.outputs.flag }} --out mermaid-mcp-canvas.vsix
         working-directory: extensions/vscode
 
       # `--skip-duplicate` on both, so re-running this is safe. A publish that
@@ -129,10 +129,10 @@ jobs:
           # this workflow file, or the token exchange fails closed.
           if [[ -n "$VSCE_PAT" ]]; then
             npx vsce publish ${{ steps.channel.outputs.flag }} \
-              --packagePath archyne.vsix --skip-duplicate
+              --packagePath mermaid-mcp-canvas.vsix --skip-duplicate
           else
             npx @vscode/vsce@latest publish ${{ steps.channel.outputs.flag }} \
-              --oidc --packagePath archyne.vsix --skip-duplicate
+              --oidc --packagePath mermaid-mcp-canvas.vsix --skip-duplicate
           fi
 
       # The same bytes, to the registry VSCodium, Cursor, Windsurf, Gitpod and
@@ -153,12 +153,12 @@ jobs:
           # No `-p`: ovsx reads OVSX_PAT from the environment, and a token in
           # argv is a token in the process list. Same reason vsce gets its
           # VSCE_PAT that way above.
-          npx ovsx publish archyne.vsix $CHANNEL --skip-duplicate
+          npx ovsx publish mermaid-mcp-canvas.vsix $CHANNEL --skip-duplicate
 
       # Kept whether or not the publish ran, so a dry run leaves something to
       # install by hand and a real one leaves the exact bytes that shipped.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: archyne-vsix
-          path: extensions/vscode/archyne.vsix
+          name: mermaid-mcp-canvas-vsix
+          path: extensions/vscode/mermaid-mcp-canvas.vsix
           if-no-files-found: error

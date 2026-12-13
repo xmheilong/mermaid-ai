@@ -15,7 +15,7 @@
  *
  *   npm run build   (with VITE_AI_MODE=local set)
  *   npm run preview -- --port 4174 --strictPort
- *   ARCHYNE_URL=http://localhost:4174 SMOKE_PROFILE=./.smoke-profile npx tsx tests/smoke-ai-local.mts
+ *   MERMAID_MCP_CANVAS_URL=http://localhost:4174 SMOKE_PROFILE=./.smoke-profile npx tsx tests/smoke-ai-local.mts
  *
  * `SMOKE_PROFILE` points at a directory for the browser profile: the model
  * weights cache there, so a rerun after a code fix skips the download.

@@ -1,9 +1,10 @@
 import * as vscode from "vscode";
 import { attachAi } from "./ai";
+import { deliverCanvasState, registerCanvasView, VIEW_TYPE } from "./bridge";
 import { webviewHtml } from "./webview";
 
 /**
- * Archyne as an editor for `.mmd` files.
+ * Mermaid MCP Canvas as an editor for `.mmd` files.
  *
  * A `CustomTextEditorProvider` rather than a `CustomEditorProvider`, because
  * a Mermaid file *is* text and VS Code should keep owning it: the dirty dot,
@@ -15,8 +16,8 @@ import { webviewHtml } from "./webview";
  * text editor — the canvas is a way to look at the file, not a replacement
  * for reading it.
  */
-export class ArchyneEditorProvider implements vscode.CustomTextEditorProvider {
-  static readonly viewType = "archyne.editor";
+export class MermaidCanvasEditorProvider implements vscode.CustomTextEditorProvider {
+  static readonly viewType = VIEW_TYPE;
 
   constructor(private readonly appRoot: vscode.Uri) {}
 
@@ -34,6 +35,9 @@ export class ArchyneEditorProvider implements vscode.CustomTextEditorProvider {
     panel.webview.html = await webviewHtml(panel.webview, this.appRoot);
     // Generate's calls, answered here so no secret ever enters the webview.
     const ai = attachAi(panel.webview);
+    // The bridge's handle on this canvas, so an outside question
+    // (`queryState`) has somewhere to arrive from and answer to.
+    const view = registerCanvasView(document.uri, (msg) => void panel.webview.postMessage(msg));
 
     /**
      * The text this side last wrote into the document.
@@ -68,7 +72,7 @@ export class ArchyneEditorProvider implements vscode.CustomTextEditorProvider {
     };
 
     const received = panel.webview.onDidReceiveMessage(
-      (msg: { type?: string; code?: string }) => {
+      (msg: { type?: string; code?: string; nodes?: unknown; kind?: string }) => {
         switch (msg?.type) {
           case "ready":
             // The canvas asks first: it loads its own last document from
@@ -78,6 +82,10 @@ export class ArchyneEditorProvider implements vscode.CustomTextEditorProvider {
             break;
           case "change":
             void applyFromCanvas(String(msg.code ?? ""));
+            break;
+          case "state":
+            // The answer to the bridge's `queryState`: what the canvas holds.
+            deliverCanvasState(document.uri, msg as unknown as Record<string, unknown>);
             break;
         }
       },
@@ -95,6 +103,7 @@ export class ArchyneEditorProvider implements vscode.CustomTextEditorProvider {
       received.dispose();
       ai.dispose();
       changed.dispose();
+      view.dispose();
     });
   }
 }

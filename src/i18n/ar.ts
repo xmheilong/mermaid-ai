@@ -5,7 +5,7 @@ import type { Messages } from "./en";
  * `LOCALES.ar.dir` in `../index.ts`, which sets `<html dir="rtl">`.
  */
 export const messages: Messages = {
-  "app.name": "Archyne",
+  "app.name": "Mermaid MCP Canvas",
   "app.tagline": "محرر الرسوم البيانية المرئي",
   "app.loading": "جارٍ تحميل محرك الرسوم…",
 
@@ -18,7 +18,7 @@ export const messages: Messages = {
   "kind.c4": "نموذج C4",
   "kind.requirement": "مخطط المتطلبات (SysML)",
 
-  "toolbar.about": "حول Archyne والتراخيص",
+  "toolbar.about": "حول Mermaid MCP Canvas والتراخيص",
   "toolbar.aboutTitle": "حول والتراخيص",
   "toolbar.shapesDrawer": "الأشكال",
   "toolbar.codeDrawer": "الشيفرة",
@@ -224,9 +224,9 @@ export const messages: Messages = {
   "export.cancel": "إلغاء",
   "export.confirm": "تصدير {format}",
 
-  "about.title": "حول Archyne",
+  "about.title": "حول Mermaid MCP Canvas",
   "about.trademark":
-    "‏Archyne مشروع مستقل. وهو غير تابع لـ Mermaid أو Mermaid Chart ولا معتمد أو مموّل منهما. «Mermaid» علامة تجارية لمالكها، وتُستخدم هنا فقط لوصف صيغة الملفات التي يقرؤها Archyne ويكتبها.",
+    "‏Mermaid MCP Canvas مشروع مستقل. وهو غير تابع لـ Mermaid أو Mermaid Chart ولا معتمد أو مموّل منهما. «Mermaid» علامة تجارية لمالكها، وتُستخدم هنا فقط لوصف صيغة الملفات التي يقرؤها Mermaid MCP Canvas ويكتبها.",
   "about.close": "إغلاق",
   "about.version": "الإصدار {version}",
 
@@ -395,7 +395,7 @@ export const messages: Messages = {
 
   "unsupported.title": "للقراءة فقط: مخططات {type}",
   "unsupported.body":
-    "لا يملك Archyne بعد محررًا مرئيًا لهذه العائلة من المخططات، لذا فاللوحة للقراءة فقط. شيفرة mermaid قابلة للتحرير بالكامل، والحفظ يُبقي ملفك كما هو تمامًا.",
+    "لا يملك Mermaid MCP Canvas بعد محررًا مرئيًا لهذه العائلة من المخططات، لذا فاللوحة للقراءة فقط. شيفرة mermaid قابلة للتحرير بالكامل، والحفظ يُبقي ملفك كما هو تمامًا.",
 
   "unsupported.badge": "{type} (للقراءة فقط)",
   "unsupported.paletteHint":
@@ -409,7 +409,7 @@ export const messages: Messages = {
   "doc.menuLabel": "الرسم: {name} — التبديل أو الإدارة",
   "doc.openDocuments": "الرسوم المفتوحة",
   "doc.closeNamed": "إغلاق {name}",
-  "doc.tabsHint": "الرسوم المفتوحة في Archyne",
+  "doc.tabsHint": "الرسوم المفتوحة في Mermaid MCP Canvas",
   "doc.tabsPrev": "إظهار الرسوم السابقة",
   "doc.tabsNext": "إظهار الرسوم التالية",
   "doc.list": "كل الرسوم",
@@ -432,9 +432,9 @@ export const messages: Messages = {
   "doc.renameTitle": "إعادة تسمية الرسم",
   "doc.nameLabel": "الاسم",
   "doc.renameConfirm": "إعادة تسمية",
-  "doc.renameHint": "هذه تسمية داخل Archyne. لا تتم إعادة تسمية الملف على القرص.",
+  "doc.renameHint": "هذه تسمية داخل Mermaid MCP Canvas. لا تتم إعادة تسمية الملف على القرص.",
   "doc.deleteTitle": "حذف “{name}”؟",
-  "doc.deleteBody": "يزيل هذا الرسم من Archyne. أي ملف حفظته فيه يبقى دون تغيير.",
+  "doc.deleteBody": "يزيل هذا الرسم من Mermaid MCP Canvas. أي ملف حفظته فيه يبقى دون تغيير.",
   "doc.deleteUnsaved":
     "يحتوي هذا الرسم على تغييرات غير محفوظة في ملف. حذفه يفقدها. أي ملف حفظته سابقًا يبقى دون تغيير.",
   "doc.switchTo": "التبديل إلى {name}",
@@ -576,7 +576,7 @@ export const messages: Messages = {
     "العنوان: سنغافورة كما هو مُعطى؛ بكين هي https://dashscope.aliyuncs.com/compatible-mode/v1، وهونغ كونغ https://cn-hongkong.dashscope.aliyuncs.com/compatible-mode/v1، ويمكن الوصول إلى أي منطقة (فرجينيا، فرانكفورت، طوكيو…) عبر عنوان مساحة العمل الخاصة بك، https://<workspace-id>.<region>.maas.aliyuncs.com/compatible-mode/v1. يجب أن يكون مفتاح API من المنطقة نفسها، وإلا تردّ الخدمة بالرمز 401. أسماء النماذج مثل qwen-plus.",
   "ai.vaults": "الخزائن ({count})",
   "ai.vaultsHint":
-    "احتفظ بمفاتيح الخدمة في خزنة السحابة بدلًا من هذا الحاسوب. يقرأها Archyne بأداة سطر الأوامر الخاصة بالخزنة بالحساب الذي سجّلت الدخول به، ويُبقيها في الذاكرة فقط، ويسألك قبل إرسال أيٍّ منها إلى أي مكان لأول مرة.",
+    "احتفظ بمفاتيح الخدمة في خزنة السحابة بدلًا من هذا الحاسوب. يقرأها Mermaid MCP Canvas بأداة سطر الأوامر الخاصة بالخزنة بالحساب الذي سجّلت الدخول به، ويُبقيها في الذاكرة فقط، ويسألك قبل إرسال أيٍّ منها إلى أي مكان لأول مرة.",
   "ai.vaultPick": "الخزنة",
   "ai.vaultAdd": "إضافة خزنة",
   "ai.vaultRemove": "إزالة الخزنة",
@@ -613,8 +613,8 @@ export const messages: Messages = {
   "ai.secretNoFile": "لم يُحمَّل أي ملف بعد",
   "ai.settingsDone": "العودة إلى المحادثة",
   "ai.vaultAuthorize": "تفويض…",
-  "ai.vaultAuthorizedYes": "مفوَّض: يمكن لـ Archyne إرساله إلى هذه الخدمة.",
-  "ai.vaultAuthorizedNo": "لم يُفوَّض بعد: لن يقرأه Archyne حتى تفوّضه.",
+  "ai.vaultAuthorizedYes": "مفوَّض: يمكن لـ Mermaid MCP Canvas إرساله إلى هذه الخدمة.",
+  "ai.vaultAuthorizedNo": "لم يُفوَّض بعد: لن يقرأه Mermaid MCP Canvas حتى تفوّضه.",
   "ai.vaultNotAuthorized": "لم يُفوَّض سرّ من الخزنة بعد: فوّضه في إعدادات هذه الخدمة.",
   "ai.vaultDenied": "غير مفوَّض: لم يُقرأ شيء من الخزنة.",
   "ai.vaultIncompleteRef": "اختر خزنة أولًا وأدخل اسم السرّ.",
@@ -685,7 +685,7 @@ export const messages: Messages = {
   "ai.oauthIssuer": "خادم التفويض",
   "ai.oauthIssuerHint": "اتركه فارغاً للعثور عليه من الخدمة",
   "ai.oauthClientId": "معرّف العميل",
-  "ai.oauthRegister": "سجّل Archyne لدى الخادم عند عدم وجود معرّف عميل",
+  "ai.oauthRegister": "سجّل Mermaid MCP Canvas لدى الخادم عند عدم وجود معرّف عميل",
   "ai.oauthClientSecret": "سرّ العميل (للعملاء السريين فقط)",
   "ai.oauthScopes": "النطاقات",
   "ai.oauthResource": "Resource",
@@ -701,7 +701,7 @@ export const messages: Messages = {
   "ai.oauthFailed": "تعذّر تسجيل الدخول: {error}",
   "ai.remoteProblemFlow": "اختر طريقة تسجيل الدخول.",
   "ai.remoteProblemIssuer": "يجب أن يكون عنوان خادم التفويض https.",
-  "ai.remoteProblemClient": "أدخل معرّف عميل، أو دع Archyne يسجّل نفسه.",
+  "ai.remoteProblemClient": "أدخل معرّف عميل، أو دع Mermaid MCP Canvas يسجّل نفسه.",
   "ai.oauthFlowMachine": "بهوية هذا التطبيق، دون شخص (client credentials)",
   "ai.oauthClientAuth": "مصادقة العميل",
   "ai.oauthClientAuthAuto": "تلقائي",
@@ -767,7 +767,7 @@ export const messages: Messages = {
   "editor.fontSmaller": "نص أصغر",
   "editor.fontLarger": "نص أكبر",
   "editor.fontReset": "إعادة ضبط حجم النص",
-  "editor.metaFolded": "بيانات التخطيط التي يكتبها Archyne في الملف. انقر للفتح.",
+  "editor.metaFolded": "بيانات التخطيط التي يكتبها Mermaid MCP Canvas في الملف. انقر للفتح.",
   "shortcuts.editor": "محرر الكود",
 
   "error.title": "حدث خطأ ما",

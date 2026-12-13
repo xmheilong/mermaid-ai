@@ -27,7 +27,7 @@ const text = (s: string) => new TextEncoder().encode(s);
 
 /** The test client's certificate and key as a .pfx, or null where there is no openssl. */
 function pfx(password: string): Uint8Array | null {
-  const dir = mkdtempSync(join(tmpdir(), "archyne-pfx-"));
+  const dir = mkdtempSync(join(tmpdir(), "mcp-canvas-pfx-"));
   try {
     writeFileSync(join(dir, "cert.pem"), pki.client.cert);
     writeFileSync(join(dir, "key.pem"), pki.client.key);
@@ -208,7 +208,7 @@ describe("loading one through the host", () => {
       file("client.pem", text(`${pki.client.cert}\n${pki.client.key}`)),
     ]);
     expect(await h.importSecretFile("m", "tlsCert")).toEqual({ saved: ["tlsCert", "tlsKey"] });
-    expect(titles).toEqual(["Archyne — certificato client"]);
+    expect(titles).toEqual(["Mermaid MCP Canvas — certificato client"]);
     expect(secrets.data.get(secretKey("m", "tlsKey"))).toContain("PRIVATE KEY");
     expect(await h.probe("m")).toMatchObject({ state: "ok", models: ["secured-model"] });
   });

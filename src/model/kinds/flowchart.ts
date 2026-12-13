@@ -26,7 +26,7 @@ function normalizeShape(type: unknown): Shape {
  * node that has one has no `type` at all — which is why an image node used
  * to come back as a plain rectangle with its picture quietly dropped on the
  * next save. `icon` is read for the same reason and only to hand it back
- * unchanged; Archyne never writes one.
+ * unchanged; Mermaid MCP Canvas never writes one.
  */
 function imageOf(v: Record<string, unknown>): Partial<ShapeNode["data"]> {
   const img = typeof v.img === "string" && v.img ? v.img : undefined;
@@ -166,7 +166,7 @@ function pictureDecl(data: ShapeNode["data"]): string | null {
 
   if (data.img) {
     // The size is written even when nobody chose one, because mermaid's
-    // default is not Archyne's and the difference is not subtle. Mermaid
+    // default is not Mermaid MCP Canvas's and the difference is not subtle. Mermaid
     // draws the picture at its *intrinsic* size — for an icon set that is
     // the `width: 1.25em` in the SVG, so about 20×16 — then, whenever the
     // node has a label, widens it to the flowchart wrapping width (200px)

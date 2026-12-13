@@ -5,7 +5,7 @@
  * the bundled vendor icon collections, the Azure pack alone being 1.5 MB. A
  * bundler emits a dynamic import as a chunk whenever the *module* is reachable,
  * whether or not anything calls it — so leaving these loaders beside the parser
- * put the whole icon library into `archyne-render`, a package that uses Mermaid
+ * put the whole icon library into `mermaid-mcp-canvas-render`, a package that uses Mermaid
  * as a parser and draws with its own emitter.
  *
  * The editor still needs this: the preview tab, the read-only view for families
@@ -21,7 +21,7 @@ import { withMermaid } from "./fromMermaid";
  *
  * They used to be registered in `getMermaid()`, which every parse goes through
  * — and the Azure pack alone is 1.5 MB. In the application that is a lazy chunk
- * nobody notices; in `archyne-render` it was the whole tarball, for a renderer
+ * nobody notices; in `mermaid-mcp-canvas-render` it was the whole tarball, for a renderer
  * that only ever uses Mermaid as a *parser* and draws with its own emitter.
  *
  * So they are registered here, on the path that needs them: Mermaid's own

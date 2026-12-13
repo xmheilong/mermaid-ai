@@ -42,8 +42,12 @@ import { allRoutes } from "./routes";
 import { drawnPoints, type Point } from "./routing";
 import { NODE_FONT, textMetrics } from "./textMetrics";
 
-/** The type size a label is drawn at, in both the canvas and the emitter. */
-export const LABEL_FONT = { family: NODE_FONT.family, size: 11 };
+/**
+ * The type size a connection's words are drawn at, in both the canvas and
+ * the emitter — which is the size Mermaid letters them at beside this, so the
+ * two pictures agree on how big a label is, not only on where it goes.
+ */
+export const LABEL_FONT = { family: NODE_FONT.family, size: 14 };
 
 /** How far the plate stands off the text, per side. */
 export const LABEL_PAD = { x: 6, y: 3 };

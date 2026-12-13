@@ -6,7 +6,7 @@
  * Iconify has 231 collections and not one of them is Azure's; the icons for a
  * VNet, a Key Vault or Cosmos DB exist only in Microsoft's own download. Every
  * tool that draws Azure architecture — draw.io, Mermaid Chart — ships that
- * download, and this is Archyne doing the same.
+ * download, and this is Mermaid MCP Canvas doing the same.
  *
  * ## The terms, which are not MIT
  *
@@ -17,7 +17,7 @@
  *    display the icons only for the permitted use unless granted explicit
  *    permission by Microsoft. Microsoft reserves all other rights."
  *
- * The icons are Microsoft's, they are **not** covered by Archyne's MIT licence,
+ * The icons are Microsoft's, they are **not** covered by Mermaid MCP Canvas's MIT licence,
  * and NOTICE records that. Shipping them inside an editor is a wider reading of
  * "the permitted use" than the sentence plainly supports; it was a considered
  * decision by the project owner, not an oversight. If Microsoft objects, the

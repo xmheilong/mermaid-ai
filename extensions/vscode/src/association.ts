@@ -1,5 +1,5 @@
 /**
- * Whether a file is one the person told VS Code to open on Archyne's canvas
+ * Whether a file is one the person told VS Code to open on Mermaid MCP Canvas's canvas
  * (`workbench.editorAssociations`), read the way VS Code reads that setting:
  * a pattern with no slash is matched against the file's name, one with a
  * slash against its whole path; `*`, `**`, `?` and `{a,b}` as in a glob.

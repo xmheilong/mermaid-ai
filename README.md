@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="public/logo.svg" alt="Archyne" width="120">
+  <img src="public/logo.svg" alt="Mermaid MCP Canvas" width="120">
 </p>
 
-# Archyne — Mermaid 图表的可视化编辑器
+# Mermaid MCP Canvas — Mermaid 图表的可视化编辑器
 
 [English](README.en.md) | 简体中文
 
@@ -19,44 +19,43 @@
 > 的修改版（fork），由 xmheilong 维护；原始版权声明见 [LICENSE](LICENSE)。
 
 <p align="center">
-  <a href="https://github.com/archyne/archyne/actions/workflows/ci.yml"><img src="https://github.com/archyne/archyne/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://www.npmjs.com/package/archyne"><img src="https://img.shields.io/npm/v/archyne.svg" alt="npm"></a>
+  <a href="https://github.com/xmheilong/mermaid-mcp-canvas/actions/workflows/ci.yml"><img src="https://github.com/xmheilong/mermaid-mcp-canvas/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT"></a>
 </p>
 
 ## 立即体验
 
-**[打开在线演示 →](https://archyne.github.io/archyne/)** —— 就是同一个静态构建，直接在
+**[打开在线演示 →](https://xmheilong.github.io/mermaid-mcp-canvas/)** —— 就是同一个静态构建，直接在
 浏览器里跑。不上传任何东西。
 
 或者本地运行，无需克隆、无需构建：
 
 ```sh
-npx archyne                 # 打开 http://localhost:4173
-npx archyne diagram.mmd     # …并载入一张已有的图
+npx mermaid-mcp-canvas                 # 打开 http://localhost:4173
+npx mermaid-mcp-canvas diagram.mmd     # …并载入一张已有的图
 ```
 
 或者装进你正在用的编辑器里：
 
 ```sh
-code --install-extension naxeris.archyne
+code --install-extension xmheilong.mermaid-mcp-canvas
 ```
 
-Archyne 注册为 `.mmd` 的可选编辑器，文件仍归 VS Code 管——它的脏点、撤销、保存、
+Mermaid MCP Canvas 注册为 `.mmd` 的可选编辑器，文件仍归 VS Code 管——它的脏点、撤销、保存、
 与 `HEAD` 的 diff 都不变。Markdown 里的 ` ```mermaid ` 代码块上方会出现
 **Open on canvas** 按钮——Mermaid 图大多住在 Markdown 里：图就地在画布上编辑，
 文档其余部分原样不动。扩展已上架
-[Marketplace](https://marketplace.visualstudio.com/items?itemName=naxeris.archyne)
-和 [Open VSX](https://open-vsx.org/extension/naxeris/archyne)（适用于 VSCodium、
+[Marketplace](https://marketplace.visualstudio.com/items?itemName=xmheilong.mermaid-mcp-canvas)
+和 [Open VSX](https://open-vsx.org/extension/xmheilong/mermaid-mcp-canvas)（适用于 VSCodium、
 Cursor、Windsurf、Gitpod 和 Theia）。
 
 Windows、macOS 和 Linux 的桌面构建附在每个
-[release](https://github.com/archyne/archyne/releases/latest) 页面。它们**尚未做代码
+[release](https://github.com/xmheilong/mermaid-mcp-canvas/releases/latest) 页面。它们**尚未做代码
 签名**——Windows 会警告，macOS 需要一条 `xattr` 命令——每个 release 页面都有说明；
-网页版和 `npx archyne` 则完全没这个问题。
+网页版和 `npx mermaid-mcp-canvas` 则完全没这个问题。
 
 <p align="center">
-  <img src="docs/images/editor-flowchart-light.png" alt="Archyne 正在编辑一张流程图：左侧形状面板，中间画布，右侧 Mermaid 源码" width="100%">
+  <img src="docs/images/editor-flowchart-light.png" alt="Mermaid MCP Canvas 正在编辑一张流程图：左侧形状面板，中间画布，右侧 Mermaid 源码" width="100%">
 </p>
 
 <table>
@@ -80,7 +79,7 @@ Windows、macOS 和 Linux 的桌面构建附在每个
 npm install
 npm run dev            # 开发模式，http://localhost:5173
 npm run build          # 生产构建到 dist/（纯静态，任意 web 服务器可托管）
-npm start              # 本地起服务托管构建产物（同 npx archyne）
+npm start              # 本地起服务托管构建产物（同 npx mermaid-mcp-canvas）
 npm test               # 解析器/序列化器往返测试
 npm run mcp            # MCP 服务器（stdio），供 LLM agent 使用
 npm run mcp:smoke      # MCP 服务器端到端测试
@@ -93,7 +92,7 @@ npm run desktop:build  # Windows 安装包（NSIS）输出到 release/
 写回同一个文件**——浏览器里也一样，在支持 File System Access API 的引擎上；其他
 引擎上保存退化为下载。
 
-Archyne 没有可视化编辑器的图族——`gantt`、`pie`、`mindmap` 等——也能打开，以只读
+Mermaid MCP Canvas 没有可视化编辑器的图族——`gantt`、`pie`、`mindmap` 等——也能打开，以只读
 方式渲染，Mermaid 代码完全可编辑，保存时文件原样保留。
 
 ## 导入非 Mermaid 文件
@@ -103,7 +102,7 @@ Archyne 没有可视化编辑器的图族——`gantt`、`pie`、`mindmap` 等�
 
 **每次转换都会先给你看。** 导入器跑完后，结果进入预览——用 Mermaid 自己的渲染器画出
 的图、转换成了什么类型、带过来多少元素和连线、以及每一条注意事项：跳过的页、没有
-对应物的元素、看起来像另一种图的画。预览打开在只读的 Archyne 画布上——和编辑器用的
+对应物的元素、看起来像另一种图的画。预览打开在只读的 Mermaid MCP Canvas 画布上——和编辑器用的
 是同一批组件，所以所见即所得，支持缩放和平移——两个按钮可切换到 Mermaid 原生渲染和
 生成的源码。当一种来源可以被读成不止一种图——PlantUML 可以是三种，draw.io 可以是
 两种——**Read as** 允许你推翻自动识别，先看看另一种读法再决定。取消不付任何代价，
@@ -207,12 +206,12 @@ Lucid 的**组**是选择分组——让成员一起移动和缩放，而不是 
 
 > Windows 注意：如果 `desktop:build` 报 `EPERM … rename win-unpacked`，说明项目在
 > Defender 保护的文件夹里（比如「文档」）。把输出指到别处构建：
-> `npx electron-builder --win -c.directories.output=%LOCALAPPDATA%\archyne-release`
+> `npx electron-builder --win -c.directories.output=%LOCALAPPDATA%\mcp-canvas-release`
 
 ## Generate —— 说句话就能改图
 
 **More → Generate** 把一句你自己的话（"支付失败后加一次重试"）变成对屏幕上那张图的
-一次编辑，每一步都可撤销。Archyne 不自带模型也不运营服务：Generate 用你自己选的。
+一次编辑，每一步都可撤销。Mermaid MCP Canvas 不自带模型也不运营服务：Generate 用你自己选的。
 
 - **你自己电脑上的模型** —— Ollama、LM Studio 或任何说 OpenAI API 的服务器，所有
   构建都有。网页版只能访问 `localhost`，所以图不会离开你的机器。
@@ -225,7 +224,7 @@ Lucid 的**组**是选择分组——让成员一起移动和缩放，而不是 
 
 ## 嵌入到别的应用
 
-在 iframe 里用 `?embed=1` 加载应用，通过 `postMessage` 与它对话。嵌入模式下 Archyne
+在 iframe 里用 `?embed=1` 加载应用，通过 `postMessage` 与它对话。嵌入模式下 Mermaid MCP Canvas
 从不碰 localStorage——数据归宿主。
 
 桥接是**默认拒绝**的：必须用 `&origin=https://your.app` 声明你的 origin，图表内容
@@ -233,9 +232,12 @@ Lucid 的**组**是选择分组——让成员一起移动和缩放，而不是 
 开发。
 
 ```html
-<iframe id="mf" src="https://archyne.your.host/?embed=1&origin=https://your.app"></iframe>
+<iframe
+  id="mf"
+  src="https://mermaid-mcp-canvas.your.host/?embed=1&origin=https://your.app"
+></iframe>
 <script>
-  const MF = "https://archyne.your.host";
+  const MF = "https://mermaid-mcp-canvas.your.host";
   const mf = document.getElementById("mf").contentWindow;
   window.addEventListener("message", (e) => {
     if (e.origin !== MF) return; // 发送方也要校验
@@ -252,7 +254,7 @@ Lucid 的**组**是选择分组——让成员一起移动和缩放，而不是 
 ```
 
 编辑器发出的消息：`ready`、`loaded`、`change {code}`、`code {code}`、
-`exported {format, dataUrl}`、`error {message}`。嵌入时 Archyne 不打开自己的图：画布
+`exported {format, dataUrl}`、`error {message}`。嵌入时 Mermaid MCP Canvas 不打开自己的图：画布
 等待宿主的第一个 `load`。在那之前 `code` 不携带 `code`，`change` 只在其后的编辑才发。
 `/embed-demo.html` 附带一个可运行的示例。
 
@@ -261,25 +263,52 @@ Lucid 的**组**是选择分组——让成员一起移动和缩放，而不是 
 与手型不同——手型从任何地方都能平移且框线不动——`&pan=drag` 只从空白画布平移：框
 和线照常移动与选择。
 
-嵌入时 Archyne 从 "system" 主题起步，除非用户保存过别的：iframe 里这就是宿主页面的
+嵌入时 Mermaid MCP Canvas 从 "system" 主题起步，除非用户保存过别的：iframe 里这就是宿主页面的
 `color-scheme`，所以在你的页面上设 `color-scheme: light` 或 `dark`，编辑器就会跟随，
 包括它变化的时候。
 
 ## MCP 服务器 —— 让 agent 编辑你的图
 
-`mcp/server.ts` 把图暴露为 MCP 工具，Claude Code（或任何 MCP 客户端）可以直接操作。
-仓库自带的 `.mcp.json` 会在你用 Claude Code 打开本项目时自动注册；其他地方：
+装好 VS Code 扩展就齐了：扩展在 `127.0.0.1` 上自带 MCP 端点，agent 一行接入，
+八个工具——四个文件工具，加四个 VS Code 桥工具（打开画布、按打字的路径改文档、
+读画布实际状态对账）——全在扩展里，不用 clone、不用第二个包。
 
 ```sh
-claude mcp add archyne -- npx tsx mcp/server.ts
+# Claude Code
+claude mcp add --transport http mermaid-mcp-canvas http://127.0.0.1:47821/mcp
 ```
 
-| 工具               | 作用                                                 |
-| ------------------ | ---------------------------------------------------- |
-| `list_diagrams`    | 找出 `GRAPH_DIR`（默认：当前目录）下所有 `.mmd` 文件 |
-| `read_diagram`     | 原始 Mermaid 源码 + 解析后的结构（节点/边/分组）     |
-| `validate_mermaid` | 只解析校验，不写盘                                   |
-| `write_diagram`    | 校验后写入；坏掉的 Mermaid 直接拒绝                  |
+```jsonc
+// 通用 .mcp.json（CodeBuddy / Claude Code 工作区；Claude Desktop、Cursor
+// 用 "url" 或 { "type": "http" } 指向同一地址）
+{
+  "mcpServers": {
+    "mermaid-mcp-canvas": { "url": "http://127.0.0.1:47821/mcp" },
+  },
+}
+```
+
+端口由设置 `mermaid-mcp-canvas.bridgePort` 决定（默认 47821，设 0 关闭）。
+桥只应答 loopback 请求，带 `Origin` 头的一律拒绝——浏览中的网页驱动不了它。
+
+| 工具                    | 作用                                              |
+| ----------------------- | ------------------------------------------------- |
+| `list_diagrams`         | 找出工作区下所有 `.mmd` / `.mermaid` 文件         |
+| `read_diagram`          | 原始 Mermaid 源码 + 解析后的结构（节点/边/分组）  |
+| `validate_mermaid`      | 只解析校验，不写盘                                |
+| `write_diagram`         | 校验后写入；坏掉的 Mermaid 直接拒绝               |
+| `vscode_status`         | 桥是否可达、哪些文件开着画布                      |
+| `vscode_open_on_canvas` | 把文件在画布上打开（可分屏在文本旁）              |
+| `vscode_edit`           | 在 VS Code 里改文档——与打字触发同一事件           |
+| `vscode_canvas_state`   | 画布实际持有的 code、已绘节点，以及 `inSync` 对账 |
+
+**不装扩展、只要文件工具？** `mcp/server.ts` 是同一套文件工具的 stdio 版，从仓库直接跑
+（`GRAPH_DIR` 默认当前目录）。仓库自带的 `.mcp.json` 会在你用 Claude Code 打开本项目时
+自动注册；其他地方：
+
+```sh
+claude mcp add mermaid-mcp-canvas -- npx tsx mcp/server.ts
+```
 
 写入按构造就是安全的：无效代码永远不落盘、路径逃不出根目录，而如果 agent 重写图时
 丢掉了 `%% graph:positions` 和 `%% graph:waypoints` 行，原有的手工布局会为仍然存在
@@ -364,7 +393,7 @@ SVG 导出。
 
 ## 面向审阅者与采购方
 
-Archyne 按构造就是本地优先：没有后端、没有账号、没有遥测，也没有必须联网取的东西
+Mermaid MCP Canvas 按构造就是本地优先：没有后端、没有账号、没有遥测，也没有必须联网取的东西
 ——Mermaid 的渲染器和图标集全部随构建携带。你的图表永远不会离开这台机器。
 
 只有一种请求会出网，而且只有你点名要求时：从你粘贴的链接导入图标。内容安全策略里
@@ -395,24 +424,24 @@ Archyne 按构造就是本地优先：没有后端、没有账号、没有遥测
 
 ## 许可证
 
-[MIT](LICENSE) —— 适用于 Archyne 自己的代码。第三方依赖许可见
+[MIT](LICENSE) —— 适用于 Mermaid MCP Canvas 自己的代码。第三方依赖许可见
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)；均与 MIT 分发兼容（elkjs 是
 EPL-2.0，原样作为库使用；Iconify 集合是 CC0/MIT/Apache-2.0，图中的 logo 仍归其所有
-者商标）。完整明细也在应用内：⋯ 菜单的 **About Archyne**。
+者商标）。完整明细也在应用内：⋯ 菜单的 **About Mermaid MCP Canvas**。
 
 **有一件内置的东西不是 MIT。** `src/icons-azure.generated.json` 里的 636 个 Azure
 架构图标是微软的，按
 [其条款](https://learn.microsoft.com/azure/architecture/icons/) 随附，允许用于架构
-图、培训材料和文档。Archyne 的 MIT 授权不及于它们。[`NOTICE`](NOTICE) 完整陈述了
+图、培训材料和文档。Mermaid MCP Canvas 的 MIT 授权不及于它们。[`NOTICE`](NOTICE) 完整陈述了
 条款——重新分发构建之前先读它。
 
 ## 商标
 
-Archyne 是独立项目，**与** Mermaid、Mermaid Chart 或 Microsoft **无隶属、背书或赞
+Mermaid MCP Canvas 是独立项目，**与** Mermaid、Mermaid Chart 或 Microsoft **无隶属、背书或赞
 助关系**。Microsoft、Azure 和 Azure 图标是 Microsoft 集团公司的商标，此处仅用于标
 识其发布的图标。
 
-"Mermaid" 是其所有者的商标。它出现在这里和界面里，只是为了描述 Archyne 读写文件的
+"Mermaid" 是其所有者的商标。它出现在这里和界面里，只是为了描述 Mermaid MCP Canvas 读写文件的
 格式——这种用法表明的是兼容性而非出处。Mermaid 库本身按其
 [MIT 许可](https://github.com/mermaid-js/mermaid) 使用，该许可授予的是代码的权利而
 非名称的权利。

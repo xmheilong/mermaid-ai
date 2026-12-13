@@ -206,6 +206,26 @@ export function fenceReplacement(code: string, indent: string): string {
     .join("\n")}\n`;
 }
 
+/**
+ * Whether two spellings of a block are the same diagram.
+ *
+ * A blank line the canvas holds spaces on comes back from the file bare, since
+ * `fenceReplacement` leaves blank lines unindented — indenting them would
+ * write trailing whitespace every Markdown formatter strips back out. Treating
+ * the two as different made each of those keystrokes look like an edit from
+ * outside: the panel pushed the file's text back into the canvas, which
+ * re-parsed it and put the caret at the top of the document, then posted the
+ * keystroke again — a loop, once per pause in typing.
+ */
+export function sameDiagram(a: string, b: string): boolean {
+  return withoutTrailingSpace(a) === withoutTrailingSpace(b);
+}
+
+/** Trailing whitespace on a line is not part of a diagram. */
+function withoutTrailingSpace(text: string): string {
+  return text.replace(/[ \t]+$/gm, "");
+}
+
 /** Where a block's content ends up after `code` is written into it. */
 export function fenceAfterWrite(fence: Fence, code: string): Fence {
   const body = code.replace(/\n+$/, "");

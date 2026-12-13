@@ -3,19 +3,23 @@ import { buildExport, DEFAULT_EXPORT_OPTIONS, type ExportOptions } from "./expor
 import { vscodeApi } from "./host";
 
 /**
- * Embed mode: when loaded as `/?embed=1` inside an iframe, Archyne speaks a
+ * Embed mode: when loaded as `/?embed=1` inside an iframe, Mermaid MCP Canvas speaks a
  * small postMessage protocol with the host page (draw.io style):
  *
- *   host → archyne : { type: "load",   code }        load a mermaid diagram
+ *   host → mermaid-mcp-canvas : { type: "load",   code }        load a mermaid diagram
  *                    { type: "getCode" }             ask for the current code
+ *                    { type: "queryState" }          ask what the canvas holds
  *                    { type: "export", options? }    render an export
- *   archyne → host : { type: "ready" }               bridge is listening
+ *   mermaid-mcp-canvas → host : { type: "ready" }               bridge is listening
  *                    { type: "loaded" }              load completed
  *                    { type: "change", code }        user edited (debounced);
  *                                                    only after the first load,
  *                                                    never the loaded text itself
  *                    { type: "code",   code }        reply to getCode; no
  *                                                    `code` before the first load
+ *                    { type: "state", code, nodes }  reply to queryState: the
+ *                                                    document as drawn, with
+ *                                                    the nodes on the canvas
  *                    { type: "exported", format, dataUrl }
  *                    { type: "error",  message }
  *
@@ -110,8 +114,8 @@ function transport(): Transport | null {
   const allowed = parseAllowedOrigins(location.search);
   if (allowed === null) {
     console.error(
-      "[archyne] Embed bridge disabled: no valid `origin` parameter. " +
-        "Load Archyne as `?embed=1&origin=https://your.app` so it knows which " +
+      "[mermaid-mcp-canvas] Embed bridge disabled: no valid `origin` parameter. " +
+        "Load Mermaid MCP Canvas as `?embed=1&origin=https://your.app` so it knows which " +
         "origin may read and write the diagram. Use `origin=*` for local " +
         "development only.",
     );
@@ -120,8 +124,8 @@ function transport(): Transport | null {
   const anyOrigin = allowed === ANY_ORIGIN;
   if (anyOrigin) {
     console.warn(
-      "[archyne] Embed bridge running with `origin=*`: any page framing " +
-        "Archyne can read and modify the diagram. Do not use this in production.",
+      "[mermaid-mcp-canvas] Embed bridge running with `origin=*`: any page framing " +
+        "Mermaid MCP Canvas can read and modify the diagram. Do not use this in production.",
     );
   }
 
@@ -148,7 +152,7 @@ export function initEmbedBridge(): void {
   const post = host.post;
 
   // `change` means the user edited the host's document. Before the first
-  // `load` the canvas holds Archyne's own starting diagram, and while a load
+  // `load` the canvas holds Mermaid MCP Canvas's own starting diagram, and while a load
   // is applying the new code is the host's own text: neither is an edit, and
   // a host that saves every `change` would write them into its file.
   let hostLoaded = false;
@@ -193,6 +197,24 @@ export function initEmbedBridge(): void {
             // would write an empty diagram over its file.
             post(hostLoaded ? { type: "code", code: s.code } : { type: "code" });
             break;
+          case "queryState": {
+            // What the extension's bridge asks an open canvas: the document
+            // as it is drawn here — code, kind, parse trouble and the nodes
+            // on screen — so an outside observer can answer "is the picture
+            // showing my file?" without driving the UI.
+            const state = useGraphStore.getState();
+            post({
+              type: "state",
+              code: state.code,
+              kind: state.kind,
+              parseError: state.parseError,
+              nodes: state.nodes.map((n) => ({
+                id: n.id,
+                label: (n.data as { label?: string }).label ?? "",
+              })),
+            });
+            break;
+          }
           case "export": {
             const opts = {
               ...DEFAULT_EXPORT_OPTIONS,

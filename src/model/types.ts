@@ -99,12 +99,17 @@ export const IMG_SIZE = 60;
  * The type size a node label is drawn at when nobody has chosen one, in
  * pixels.
  *
+ * 14 is Mermaid's own node-label size, which is what the preview draws and
+ * what the geometry read back from it was measured against: a box sized for
+ * Mermaid's 14px label then holds ours the same way, instead of wrapping into
+ * one more line than the space allows.
+ *
  * Kept in step with `.shape-label` in the stylesheet by hand, there being no
  * import between the two. The inspector needs the number to know when a size
  * has stopped being a choice: back at the default, the `font-size`
  * declaration comes out of the file rather than being written down.
  */
-export const LABEL_SIZE = 12;
+export const LABEL_SIZE = 14;
 
 export interface ShapeNodeData extends Record<string, unknown> {
   label: string;
@@ -119,7 +124,7 @@ export interface ShapeNodeData extends Record<string, unknown> {
    *
    *   A@{ img: "https://…/aws.svg", label: "AWS", pos: "t", w: 60, h: 60 }
    *
-   * The one form of icon that survives leaving Archyne. Every other kind is
+   * The one form of icon that survives leaving Mermaid MCP Canvas. Every other kind is
    * a *name* that the tool doing the drawing must already have a pack for,
    * and the official Mermaid Live Editor registers none — so `logos:aws`
    * renders there as a "?" box while this renders as the logo.
@@ -142,7 +147,7 @@ export interface ShapeNodeData extends Record<string, unknown> {
   imgConstrained?: boolean;
   /**
    * Mermaid's `icon:` form, kept only so that re-serialising a file written
-   * elsewhere does not throw it away. Archyne does not offer it: it names an
+   * elsewhere does not throw it away. Mermaid MCP Canvas does not offer it: it names an
    * icon pack the reader may not have, which is the problem `img` solves.
    */
   icon?: string;

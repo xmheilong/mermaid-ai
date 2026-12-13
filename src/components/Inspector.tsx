@@ -771,7 +771,7 @@ function withoutFrame(styles: string[] | undefined): string[] {
 /**
  * A picture on a flowchart node, as a URL.
  *
- * This is the one icon form that survives leaving Archyne: every other kind
+ * This is the one icon form that survives leaving Mermaid MCP Canvas: every other kind
  * names a pack the reader must already have, and the official Mermaid Live
  * Editor registers none — so `logos:aws` draws a "?" there while this draws
  * the logo. Hence the picker writes a URL here rather than a name, and the
