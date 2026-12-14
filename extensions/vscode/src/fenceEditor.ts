@@ -88,7 +88,7 @@ export class FencePanels {
     const binding = new FenceBinding(panel, document, fence);
     this.bindings.add(binding);
     // Generate's calls, answered here so no secret ever enters the webview.
-    const ai = attachAi(panel.webview);
+    const ai = attachAi(panel.webview, document.uri);
     panel.onDidDispose(() => {
       ai.dispose();
       binding.dispose();

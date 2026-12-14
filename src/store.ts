@@ -29,6 +29,7 @@ import type {
   StateNode,
 } from "./model/types";
 import { DEFAULT_AI_MODEL, type AiModel, type AiTurn } from "./ai/types";
+import { asksAboutDiagram } from "./ai/intent";
 import type { LocalStatus } from "./ai/transformers";
 
 /**
@@ -43,13 +44,15 @@ function loadAi() {
     import("./ai/generate"),
     import("./ai/style"),
     import("./ai/changes"),
-  ]).then(([provider, server, generate, style, changes]) => ({
+    import("./ai/explain"),
+  ]).then(([provider, server, generate, style, changes, explain]) => ({
     getProvider: provider.getProvider,
     ServerError: server.ServerError,
     DiagramGenerationError: generate.DiagramGenerationError,
     generateDiagram: generate.generateDiagram,
     applyHouseStyle: style.applyHouseStyle,
     diagramChanges: changes.diagramChanges,
+    explainDiagram: explain.explainDiagram,
   }));
 }
 import { IMG_SIZE, isFrameless, isGroup } from "./model/types";
@@ -100,12 +103,7 @@ import {
   serializeDiagram,
   UnsupportedDiagramError,
 } from "./model/diagram";
-import {
-  patchPositions,
-  readPositions,
-  stripPositions,
-  type PositionMap,
-} from "./model/positions";
+import { patchArranged, patchPositions, stripPositions, type PositionMap } from "./model/positions";
 import {
   patchWaypoints,
   waypointKeys,
@@ -175,9 +173,21 @@ export { absoluteBoxes } from "./boxes";
 // `absoluteBoxes` did: they are pure functions of a parse, and a renderer has
 // to reach them without importing a module that touches `window` on its way
 // past the workspace. Re-exported so the callers here keep working.
-export { annotateParallel, placeNodes, withStoredLooks } from "./graph";
+export {
+  annotateParallel,
+  placeNodes,
+  storedLayout,
+  withDerivedSizes,
+  withStoredLooks,
+} from "./graph";
 import { absoluteBoxes, boxOf, type Box } from "./boxes";
-import { annotateParallel, placeNodes, withStoredLooks } from "./graph";
+import {
+  annotateParallel,
+  placeNodes,
+  storedLayout,
+  withDerivedSizes,
+  withStoredLooks,
+} from "./graph";
 import { cornersAfterMove } from "./reconnect";
 
 /**
@@ -409,6 +419,13 @@ export interface GraphState {
    * and a boolean would collapse them into one and fit only once.
    */
   fitSeq: number;
+  /**
+   * What a code-driven selection wants the canvas to show — the ids of the
+   * boxes behind it, a connection counted by its two ends — and how many
+   * times that has been asked for. A counter for the reason `fitSeq` is one:
+   * two requests in a row are two fits, not one.
+   */
+  reveal: { nodes: string[]; seq: number };
   /**
    * Which arrangement the canvas last rearranged with, when a real one was
    * asked for. `auto` hides the winner, so the run records it here — the
@@ -685,6 +702,16 @@ export interface GraphState {
    * Edges are left as they were, as a Ctrl-click on the canvas leaves them.
    */
   selectNodes: (ids: string[]) => void;
+  /**
+   * Select exactly what a line of source writes — the code-to-canvas half of
+   * the highlight.
+   *
+   * Called on every caret move, so a request that changes nothing returns
+   * without touching state; when the selection does change, the boxes that
+   * frame it are recorded too (a connection is framed by its two ends), and
+   * the canvas brings them into view only if they were off screen.
+   */
+  selectFromCode: (nodeIds: string[], edgeIds: string[]) => void;
   selectAll: () => void;
   /** Move every selected node by a pixel delta (keyboard nudging). */
   nudgeSelection: (dx: number, dy: number) => void;
@@ -740,6 +767,24 @@ function persist(code: string, doc: string | null = loadedDoc) {
 
 /** Each `applyCode` in turn, so one that a later one overtook can stand down. */
 let applySeq = 0;
+
+/**
+ * Whether the arrangement on screen is one the file may remember.
+ *
+ * The canvas derives a layout from the code whenever the document carries
+ * none, and that arrangement is not the user's: Mermaid's dagre may place the
+ * same file differently from one release to the next, and the preview — which
+ * never reads the comment — always places it anew. Writing those derived
+ * corners back would turn a guess into a decision, and from then on the canvas
+ * would be pinned to yesterday's picture while the preview kept moving; worse,
+ * corners written without sizes leave every label to a default 160×54 box.
+ *
+ * So only an arrangement the user actually made is written: a drag, a resize,
+ * an alignment, an Auto-layout. A parse decides the flag, and every one of
+ * those actions sets it. Style edits do not — recolouring a node is not a
+ * reason to pin where it stands.
+ */
+let layoutAuthored = false;
 
 export function loadInitialCode(): string {
   let fromUrl: string | null = null;
@@ -861,7 +906,8 @@ export const useGraphStore = create<GraphState>((set, get) => {
         // other node keeps whatever its content asks for unless it has been
         // resized on purpose — writing the measured size of every node would
         // bloat the comment and freeze labels at the width they happened to
-        // render at.
+        // render at. The sizes the code asks for are put back on at open
+        // (`withDerivedSizes`), so a corner is all the comment needs.
         ...(isGroup(n)
           ? {
               w: Number(n.style?.width ?? n.measured?.width ?? 320),
@@ -964,6 +1010,10 @@ export const useGraphStore = create<GraphState>((set, get) => {
   /** The Mermaid for these nodes and edges, layout comments and all. */
   const codeFor = (nodes: AnyNode[], edges: FlowEdge[]): string => {
     const { kind, direction, classDefs, c4Flavor, title, accTitle, accDescr, seqItems } = get();
+    // A structural edit is not an arrangement: a diagram nobody has placed
+    // keeps carrying no comment, so the next open still asks the code where
+    // the boxes go. Once arranged, both comments are part of the document and
+    // travel with it.
     const serialized = serializeDiagram({
       kind,
       direction,
@@ -975,12 +1025,15 @@ export const useGraphStore = create<GraphState>((set, get) => {
       accTitle,
       accDescr,
       items: seqItems,
-      positions: collectPositions(nodes),
+      positions: layoutAuthored ? collectPositions(nodes) : {},
     });
     return patchIconLibrary(
       patchNodeStyles(
         patchEdgeStyles(
-          patchWaypoints(serialized, collectWaypoints(edges)),
+          patchWaypoints(
+            layoutAuthored ? patchArranged(serialized, true) : serialized,
+            layoutAuthored ? collectWaypoints(edges) : {},
+          ),
           collectEdgeStyles(edges),
         ),
         collectNodeStyles(nodes),
@@ -990,19 +1043,27 @@ export const useGraphStore = create<GraphState>((set, get) => {
   };
 
   /**
-   * Only the layout changed (a drag, a resize, a waypoint) — leave the
-   * user's text alone and rewrite the two trailing comments.
+   * Rewrite the trailing comments after an edit.
+   *
+   * `layout` says whether this edit is an arrangement. A drag, a resize, an
+   * alignment, a moved corner: yes, and the file now says where the boxes are
+   * — with their sizes — and the canvas stops asking Mermaid. A colour, an
+   * icon, a line style: no, and the positions and corners are left exactly as
+   * the file had them, because moving a box is not what happened.
    */
-  const repatchPositions = () => {
+  const repatchPositions = (opts?: { layout?: boolean }) => {
+    const layout = opts?.layout ?? true;
     record(get().code);
+    let next = get().code;
+    if (layout) {
+      layoutAuthored = true;
+      next = patchArranged(
+        patchWaypoints(patchPositions(next, collectPositions()), collectWaypoints()),
+        true,
+      );
+    }
     const code = patchIconLibrary(
-      patchNodeStyles(
-        patchEdgeStyles(
-          patchWaypoints(patchPositions(get().code, collectPositions()), collectWaypoints()),
-          collectEdgeStyles(),
-        ),
-        collectNodeStyles(),
-      ),
+      patchNodeStyles(patchEdgeStyles(next, collectEdgeStyles()), collectNodeStyles()),
       collectIcons(),
     );
     set({ code });
@@ -1076,6 +1137,7 @@ export const useGraphStore = create<GraphState>((set, get) => {
     arranging: false,
     reconnecting: false,
     fitSeq: 0,
+    reveal: { nodes: [], seq: 0 },
     lastArranged: null,
     c4Flavor: "C4Context",
     title: "",
@@ -1141,15 +1203,22 @@ export const useGraphStore = create<GraphState>((set, get) => {
       try {
         const parsed = await parseDiagram(code);
         if (overtaken()) return;
-        let positions = opts?.forceLayout ? null : readPositions(code);
+        const layout: { positions: PositionMap | null; stale: boolean } = opts?.forceLayout
+          ? { positions: null, stale: false }
+          : storedLayout(code, parsed.kind);
+        let positions = layout.positions;
+        // A comment nobody arranged is not an arrangement — see
+        // `storedLayout`. The file keeps it; this parse ignores it and asks
+        // Mermaid, exactly as it would for a document with no comment at all.
+        layoutAuthored = positions !== null;
         let nodes = placeNodes(parsed.nodes, positions ?? {}, parsed.kind);
         let derived: DerivedPositions | null = null;
-        if (!positions && parsed.kind !== "sequence") {
-          // No positions in the document: nobody has arranged it, so the
-          // geometry is derived — Mermaid's own where the browser can measure
-          // it, ELK everywhere else. See `layout/derive.ts`. Its corners for
-          // the connections go on further down, once the stored looks are
-          // back, so a file that routes its own lines keeps them.
+        if (parsed.kind !== "sequence") {
+          // The code still says how big each box is, whether or not it also
+          // says where it goes: a stored corner is a place, and the label's
+          // own height is not in the file. Ask the render whenever Mermaid can
+          // be measured — for the arrangement when there is none to honour,
+          // and for the sizes when there is.
           derived = await derivePositions(
             code,
             nodes,
@@ -1158,8 +1227,16 @@ export const useGraphStore = create<GraphState>((set, get) => {
             parsed.kind,
           );
           if (overtaken()) return;
-          positions = derived.positions;
-          nodes = placeNodes(parsed.nodes, positions, parsed.kind);
+          if (positions) {
+            const sized = withDerivedSizes(positions, derived.positions);
+            if (sized !== positions) {
+              positions = sized;
+              nodes = placeNodes(parsed.nodes, positions, parsed.kind);
+            }
+          } else {
+            positions = derived.positions;
+            nodes = placeNodes(parsed.nodes, positions, parsed.kind);
+          }
         }
         // Carry the selection across the re-parse.
         //
@@ -1201,9 +1278,15 @@ export const useGraphStore = create<GraphState>((set, get) => {
         // Node looks, corners and connection styles live in comments, matched
         // back onto the fresh parse — the same way the preview and the
         // renderer do it.
-        const looked = withStoredLooks(code, nodes, parsed.edges);
+        const looked = withStoredLooks(code, nodes, parsed.edges, {
+          waypoints: !layout.stale,
+        });
         nodes = looked.nodes;
-        const routed = withDerivedPoints(looked.edges, derived?.edgePoints);
+        // Mermaid's corners belong to Mermaid's places: an arrangement that
+        // came from the file keeps its own routes (or none), and lending it
+        // corners drawn for a layout it does not have would send every line
+        // off to where the preview put the boxes.
+        const routed = withDerivedPoints(looked.edges, layoutAuthored ? undefined : derived?.edgePoints);
 
         set({
           iconLibrary: carried,
@@ -1606,7 +1689,10 @@ export const useGraphStore = create<GraphState>((set, get) => {
             : n,
         ) as AnyNode[],
       });
-      repatchPositions();
+      // A colour is not a place: nothing about where the boxes stand changed,
+      // so the layout comments are left as the file had them — absent, if
+      // nobody has arranged this diagram yet.
+      repatchPositions({ layout: false });
     },
 
     setEdgeStyle: (edgeId, patch, commit = true) => {
@@ -1623,7 +1709,7 @@ export const useGraphStore = create<GraphState>((set, get) => {
             : e,
         ),
       });
-      if (commit) repatchPositions();
+      if (commit) repatchPositions({ layout: false });
     },
 
     commitWaypoints: () => repatchPositions(),
@@ -2017,6 +2103,7 @@ export const useGraphStore = create<GraphState>((set, get) => {
         generateDiagram,
         applyHouseStyle,
         diagramChanges,
+        explainDiagram,
       } = await loadAi();
       // The local engine loads its model on first use, so "available" is not
       // the gate here: only the mode mattering is "no provider at all" —
@@ -2027,29 +2114,44 @@ export const useGraphStore = create<GraphState>((set, get) => {
         return;
       }
       try {
-        const result = await generateDiagram(
-          {
-            kind: get().kind,
-            // Without the positions comment: it is a line of JSON coordinates
-            // the model has no use for (the answer is laid out afresh), and a
-            // small model shown one tends to recite it back — measured on the
-            // 1.5B, a two-second answer became a thousand tokens of loop.
-            code: stripPositions(get().code),
-            request: request.trim(),
-            model: get().aiModel,
-          },
-          provider,
-          {
+        const ask = {
+          kind: get().kind,
+          // Without the positions comment: it is a line of JSON coordinates
+          // the model has no use for (the answer is laid out afresh), and a
+          // small model shown one tends to recite it back — measured on the
+          // 1.5B, a two-second answer became a thousand tokens of loop.
+          code: stripPositions(get().code),
+          request: request.trim(),
+          model: get().aiModel,
+        };
+        // A question is answered where it was asked, and the drawing stays
+        // as it is. It takes this turn before any retry or parse exists, so
+        // "读图" cannot be turned into an edit of the user's diagram.
+        if (asksAboutDiagram(request)) {
+          const answer = await explainDiagram(ask, provider, {
             signal: ctrl.signal,
-            // Paint the running text, so "Draw" shows work rather than a
-            // busy cursor with nothing happening.
-            onToken: (text) => set({ aiTurns: patchTurn(get().aiTurns, id, { code: text }) }),
-            // A retry starts a fresh draw: the half-written first answer is
-            // gone and a new one takes its place.
-            onAttempt: (attempt) =>
-              set({ aiTurns: patchTurn(get().aiTurns, id, { attempts: attempt, code: "" }) }),
-          },
-        );
+            onToken: (text) => set({ aiTurns: patchTurn(get().aiTurns, id, { answer: text }) }),
+          });
+          set({
+            aiTurns: patchTurn(get().aiTurns, id, {
+              state: "done",
+              answer,
+              // Nothing landed on the canvas, so there is nothing to undo.
+              codeBefore: null,
+            }),
+          });
+          return;
+        }
+        const result = await generateDiagram(ask, provider, {
+          signal: ctrl.signal,
+          // Paint the running text, so "Draw" shows work rather than a
+          // busy cursor with nothing happening.
+          onToken: (text) => set({ aiTurns: patchTurn(get().aiTurns, id, { code: text }) }),
+          // A retry starts a fresh draw: the half-written first answer is
+          // gone and a new one takes its place.
+          onAttempt: (attempt) =>
+            set({ aiTurns: patchTurn(get().aiTurns, id, { attempts: attempt, code: "" }) }),
+        });
         // The house style is applied here rather than asked of the model —
         // see `src/ai/style.ts` for why. A pass that produced something
         // mermaid cannot read is thrown away: the model's own answer parsed,
@@ -2393,6 +2495,50 @@ export const useGraphStore = create<GraphState>((set, get) => {
         nodes: get().nodes.map((n) =>
           !!n.selected === chosen.has(n.id) ? n : { ...n, selected: chosen.has(n.id) },
         ),
+      });
+    },
+
+    selectFromCode: (nodeIds, edgeIds) => {
+      const wantedNodes = new Set(nodeIds);
+      const wantedEdges = new Set(edgeIds);
+      const nodes = get().nodes;
+      const edges = get().edges;
+      const sameNodes =
+        nodes.filter((n) => n.selected).length === wantedNodes.size &&
+        nodes.every((n) => !!n.selected === wantedNodes.has(n.id));
+      const sameEdges =
+        edges.filter((e) => e.selected).length === wantedEdges.size &&
+        edges.every((e) => !!e.selected === wantedEdges.has(e.id));
+      // The caret moves through the same statement line by line, and asking
+      // the canvas to re-select what is already selected would rebuild every
+      // node on each arrow key.
+      if (sameNodes && sameEdges) return;
+      set({
+        nodes: sameNodes
+          ? nodes
+          : nodes.map((n) =>
+              !!n.selected === wantedNodes.has(n.id)
+                ? n
+                : { ...n, selected: wantedNodes.has(n.id) },
+            ),
+        edges: sameEdges
+          ? edges
+          : edges.map((e) =>
+              !!e.selected === wantedEdges.has(e.id)
+                ? e
+                : { ...e, selected: wantedEdges.has(e.id) },
+            ),
+        reveal: {
+          nodes: [
+            ...new Set([
+              ...nodes.filter((n) => wantedNodes.has(n.id)).map((n) => n.id),
+              ...edges
+                .filter((e) => wantedEdges.has(e.id))
+                .flatMap((e) => [e.source, e.target]),
+            ]),
+          ],
+          seq: get().reveal.seq + 1,
+        },
       });
     },
 

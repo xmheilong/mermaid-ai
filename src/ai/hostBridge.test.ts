@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hostProvider, type HostAi } from "./hostBridge";
+import { acpProvider, hostProvider, type HostAi } from "./hostBridge";
 import type { HostEvent } from "./host/core";
 
 /**
@@ -12,10 +12,12 @@ function scriptedHost(script: (requestId: string, emit: (e: HostEvent) => void) 
   ai: HostAi;
   cancelled: string[];
   chats: Array<{ id: string; model: string }>;
+  modes: Array<"edit" | "read">;
 } {
   const listeners = new Set<(e: HostEvent) => void>();
   const cancelled: string[] = [];
   const chats: Array<{ id: string; model: string }> = [];
+  const modes: Array<"edit" | "read"> = [];
   const emit = (e: HostEvent) => listeners.forEach((l) => l(e));
   const ai: HostAi = {
     setConnections: async () => {},
@@ -38,12 +40,20 @@ function scriptedHost(script: (requestId: string, emit: (e: HostEvent) => void) 
       cancelled.push(requestId);
       emit({ type: "ai:error", requestId, reason: "aborted", detail: "" });
     },
+    acpChat: async (requestId, _messages, mode) => {
+      modes.push(mode);
+      script(requestId, emit);
+    },
+    acpCancel: (requestId) => {
+      cancelled.push(requestId);
+      emit({ type: "ai:error", requestId, reason: "aborted", detail: "" });
+    },
     onEvent: (cb) => {
       listeners.add(cb);
       return () => listeners.delete(cb);
     },
   };
-  return { ai, cancelled, chats };
+  return { ai, cancelled, chats, modes };
 }
 
 const MSG = [{ role: "user" as const, content: "draw" }];
@@ -111,5 +121,46 @@ describe("hostProvider", () => {
       reason: "no-model",
     });
     expect(chats).toHaveLength(0);
+  });
+});
+
+describe("acpProvider", () => {
+  it("streams the IDE's answer into the same panel", async () => {
+    const { ai, modes } = scriptedHost((requestId, emit) => {
+      emit({ type: "ai:chunk", requestId, text: "flow" });
+      emit({ type: "ai:chunk", requestId, text: "flowchart TD" });
+      emit({ type: "ai:done", requestId, text: "flowchart TD" });
+    });
+    const seen: string[] = [];
+    expect(await acpProvider(ai).generate(MSG, { onToken: (t) => seen.push(t) })).toBe(
+      "flowchart TD",
+    );
+    expect(seen).toEqual(["flow", "flowchart TD"]);
+    expect(modes).toEqual(["edit"]);
+  });
+
+  it("carries a reading turn's mode to the host", async () => {
+    const { ai, modes } = scriptedHost((requestId, emit) => {
+      emit({ type: "ai:done", requestId, text: "two nodes" });
+    });
+    await acpProvider(ai).generate(MSG, { mode: "read" });
+    expect(modes).toEqual(["read"]);
+  });
+
+  it("stops the IDE's turn through acpCancel", async () => {
+    const { ai, cancelled } = scriptedHost(() => {});
+    const ctrl = new AbortController();
+    const run = acpProvider(ai).generate(MSG, { signal: ctrl.signal });
+    await Promise.resolve();
+    await Promise.resolve();
+    ctrl.abort();
+    await expect(run).rejects.toMatchObject({ name: "AbortError" });
+    expect(cancelled).toHaveLength(1);
+  });
+
+  it("is not offered where the host has no ACP pipe", () => {
+    const { ai } = scriptedHost(() => {});
+    const bare: HostAi = { ...ai, acpChat: undefined };
+    expect(acpProvider(bare).available()).toBe(false);
   });
 });

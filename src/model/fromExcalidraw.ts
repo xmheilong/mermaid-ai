@@ -22,7 +22,7 @@ import type {
   ShapeNode,
 } from "./types";
 import { serializeFlowchart } from "./kinds/flowchart";
-import { positionsLine, type PositionMap } from "./positions";
+import { ARRANGED_LINE, positionsLine, type PositionMap } from "./positions";
 import { idFactory, readableOn } from "./importShared";
 
 export interface ExcalidrawImport {
@@ -241,6 +241,8 @@ export function excalidrawToMermaid(json: string): ExcalidrawImport {
   }
 
   const body = serializeFlowchart("TB", nodes, edges);
-  const trailer = Object.keys(positions).length ? `${positionsLine(positions)}\n` : "";
+  const trailer = Object.keys(positions).length
+    ? `${positionsLine(positions)}\n${ARRANGED_LINE}\n`
+    : "";
   return { code: `${body}${trailer}`, nodes: nodes.length, edges: edges.length, dropped };
 }

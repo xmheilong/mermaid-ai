@@ -23,9 +23,14 @@ import { C4NodeView, JunctionNodeView, ServiceNodeView } from "./ArchView";
 import { NoteNodeView } from "./NoteNode";
 import { RoutedEdge } from "./RoutedEdge";
 import { parseDiagram } from "../model/diagram";
-import { readPositions } from "../model/positions";
-import { derivePositions, withDerivedPoints, type DerivedPositions } from "../layout/derive";
-import { annotateParallel, placeNodes, withStoredLooks } from "../store";
+import { derivePositions, withDerivedPoints } from "../layout/derive";
+import {
+  annotateParallel,
+  placeNodes,
+  storedLayout,
+  withDerivedSizes,
+  withStoredLooks,
+} from "../store";
 import { StaticGraphProvider } from "./GraphSource";
 import { useT } from "../i18n";
 import type { AnyNode, DiagramKind, FlowEdge } from "../model/types";
@@ -157,30 +162,35 @@ export function CanvasPreview({ code }: { code: string }) {
         // to lay one out, and `placeNodes` is what gives it one. Handing it
         // the bare nodes — as this first did — laid every architecture
         // diagram out as a column of boxes overlapping their own groups.
-        const stored = readPositions(code);
+        const layout = storedLayout(code, parsed.kind);
+        const stored = layout.positions;
         let nodes = placeNodes(parsed.nodes, stored ?? {}, parsed.kind);
-        let derived: DerivedPositions | undefined;
-        if (!stored) {
-          // Same derivation as the editor's, so the preview in front of an
-          // import is the picture that will actually open — Mermaid's own
-          // geometry where it can be measured, corners for the lines and
-          // all.
-          derived = await derivePositions(
-            code,
-            nodes,
-            parsed.edges,
-            parsed.direction,
-            parsed.kind,
-          );
-          nodes = placeNodes(parsed.nodes, derived.positions, parsed.kind);
-        }
+        // Same derivation as the editor's, so the preview in front of an
+        // import is the picture that will actually open — Mermaid's own
+        // geometry where it can be measured, corners for the lines and all.
+        // An arrangement that came from the file keeps its places and takes
+        // only the sizes the code asks for.
+        const derived = await derivePositions(
+          code,
+          nodes,
+          parsed.edges,
+          parsed.direction,
+          parsed.kind,
+        );
+        nodes = placeNodes(
+          parsed.nodes,
+          stored ? withDerivedSizes(stored, derived.positions) : derived.positions,
+          parsed.kind,
+        );
         // Its node looks, corners and connection styles too, or an imported
         // drawing's connections are routed from scratch here and look
         // nothing like they will on the canvas.
-        const looked = withStoredLooks(code, nodes, parsed.edges);
+        const looked = withStoredLooks(code, nodes, parsed.edges, {
+          waypoints: !layout.stale,
+        });
         const edges = annotateParallel(
           parsed.kind,
-          withDerivedPoints(looked.edges, derived?.edgePoints),
+          withDerivedPoints(looked.edges, stored ? undefined : derived?.edgePoints),
         );
         if (alive) setGraph({ code, kind: parsed.kind, nodes: looked.nodes, edges });
       } catch (err) {

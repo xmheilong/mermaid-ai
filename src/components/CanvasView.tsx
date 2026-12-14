@@ -124,6 +124,7 @@ export function CanvasView() {
   const selectOnly = useGraphStore((s) => s.selectOnly);
   const { screenToFlowPosition, fitView } = useReactFlow();
   const fitSeq = useGraphStore((s) => s.fitSeq);
+  const reveal = useGraphStore((s) => s.reveal);
   const [menu, setMenu] = useState<MenuState | null>(null);
   /** The node whose picture is being cropped, if any. */
   const [cropping, setCropping] = useState<string | null>(null);
@@ -144,6 +145,52 @@ export function CanvasView() {
     const id = requestAnimationFrame(() => void fitView({ duration: 200 }));
     return () => cancelAnimationFrame(id);
   }, [fitSeq, fitView]);
+
+  /**
+   * Bring what the code editor selected into view, when it is not there.
+   *
+   * Clicking a node scrolls the code to its statement; a caret arriving on a
+   * statement answers the same way, but only if the box is off screen — a
+   * caret moving through a diagram already in view must not pan the picture
+   * under the reader.
+   */
+  useEffect(() => {
+    if (reveal.seq === 0 || reveal.nodes.length === 0) return;
+    const pane = document.querySelector(".canvas-wrap")?.getBoundingClientRect();
+    if (!pane) return;
+    // Asked of the DOM rather than of the viewport arithmetic: an element's
+    // own rectangle is already in the coordinates the pane is measured in.
+    const drawn = new Map(
+      [...document.querySelectorAll<HTMLElement>(".react-flow__node")].map((el) => [
+        el.dataset.id ?? "",
+        el,
+      ]),
+    );
+    const boxes = reveal.nodes.map((id) => drawn.get(id));
+    // Nothing drawn under that id — a preview, or a node measuring has not
+    // reached: fitting would guess at a size we do not have.
+    if (boxes.some((box) => !box)) return;
+    const visible = boxes.every((box) => {
+      const rect = box!.getBoundingClientRect();
+      return (
+        rect.bottom > pane.top &&
+        rect.top < pane.bottom &&
+        rect.right > pane.left &&
+        rect.left < pane.right
+      );
+    });
+    if (visible) return;
+    const frame = requestAnimationFrame(
+      () =>
+        void fitView({
+          nodes: reveal.nodes.map((id) => ({ id })),
+          duration: 300,
+          padding: 0.4,
+          maxZoom: 1.1,
+        }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [reveal, fitView]);
 
   /**
    * Paste onto the canvas: a picture from anywhere becomes an image node in

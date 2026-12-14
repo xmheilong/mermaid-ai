@@ -35,7 +35,7 @@ import { buildArchitecture } from "./drawioArchitecture";
 import { shapePicture, stencilPicture, tilePicture, type Outline } from "./drawioPictures";
 import { stencilNames, type StencilLookup } from "./drawioStencils";
 import type { StencilPaint } from "./stencilSvg";
-import { positionsLine, type PositionMap } from "./positions";
+import { ARRANGED_LINE, positionsLine, type PositionMap } from "./positions";
 import { waypointKey, waypointsLine, type WaypointMap } from "./waypoints";
 import { edgeStylesLine, type EdgeStyleMap, type RouteStyle } from "./edgeStyle";
 
@@ -2202,7 +2202,7 @@ export function drawioToMermaid(
   }
 
   const body = serializeFlowchart("TB", nodes, edges);
-  const trailer = [positionsLine(positions)];
+  const trailer = [positionsLine(positions), ARRANGED_LINE];
   if (Object.keys(waypoints).length) trailer.push(waypointsLine(waypoints));
   if (Object.keys(routes).length) trailer.push(edgeStylesLine(routes));
 

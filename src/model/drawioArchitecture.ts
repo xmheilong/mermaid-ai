@@ -16,7 +16,7 @@
 import type { AnyNode, ArchDir, FlowEdge, GroupNode, ServiceNode } from "./types";
 import { measureNode } from "../measureNode";
 import { serializeArchitecture } from "./kinds/architecture";
-import { positionsLine, type PositionMap } from "./positions";
+import { ARRANGED_LINE, positionsLine, type PositionMap } from "./positions";
 import { idFactory } from "./importShared";
 
 /**
@@ -318,6 +318,7 @@ export function buildArchitecture(
   const body = serializeArchitecture(nodes, edges);
   const layout = Object.keys(positions).length
     ? `${positionsLine(positions)}
+${ARRANGED_LINE}
 `
     : "";
   return {

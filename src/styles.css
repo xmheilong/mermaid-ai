@@ -1615,6 +1615,14 @@ body.resizing-side {
   color: var(--text-dim);
 }
 
+/* A read-only answer: prose about the diagram, with the line breaks the model
+   wrote. The bubble is already the width of the row. */
+.ai-answer {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* Requests to start from, while nothing has been asked yet. */
 .ai-suggestions {
   display: flex;

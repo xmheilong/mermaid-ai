@@ -5,5 +5,6 @@
   "customEditor.displayName": "Mermaid MCP Canvas",
   "command.category": "Mermaid MCP Canvas",
   "command.open.title": "在画布上打开",
-  "command.openFence.title": "在画布上打开光标处的 Mermaid 代码块"
+  "command.openFence.title": "在画布上打开光标处的 Mermaid 代码块",
+  "config.codebuddyCommand.description": "用 ACP 回答 Generate 的 CodeBuddy CLI（buddycn、codebuddy 或完整路径）。留空则自动查找。"
 }

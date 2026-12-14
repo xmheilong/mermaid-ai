@@ -26,7 +26,7 @@
 import { unzipSync } from "fflate";
 import type { ArrowType, AnyNode, EdgeStroke, FlowEdge, Shape, ShapeNode } from "./types";
 import { serializeFlowchart } from "./kinds/flowchart";
-import { positionsLine, type PositionMap } from "./positions";
+import { ARRANGED_LINE, positionsLine, type PositionMap } from "./positions";
 import { waypointKey, waypointsLine, type WaypointMap } from "./waypoints";
 import { idFactory, readableOn } from "./importShared";
 
@@ -393,7 +393,7 @@ function lucidDocumentToMermaid(doc: LucidDocument, pageIndex = 0): LucidImport 
   }
 
   const body = serializeFlowchart("TB", nodes, edges);
-  const trailer = [positionsLine(positions)];
+  const trailer = [positionsLine(positions), ARRANGED_LINE];
   if (Object.keys(waypoints).length) trailer.push(waypointsLine(waypoints));
   return {
     code: `${body}${trailer.join("\n")}\n`,

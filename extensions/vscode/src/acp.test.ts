@@ -1,0 +1,271 @@
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import * as path from "node:path";
+import { afterAll, describe, expect, it } from "vitest";
+import {
+  acpAvailability,
+  acpGenerate,
+  attachArgs,
+  idleSession,
+  promptOf,
+  type AcpTurn,
+} from "./acp";
+
+/**
+ * The ACP client against a CLI that speaks the protocol, so what is asserted
+ * is the conversation CodeBuddy would see: which conversation is opened, what
+ * the prompt says, and that a permission card is declined rather than left
+ * waiting. The fake is a real process — the transport, framing and shutdown
+ * are part of what is being tested.
+ */
+
+const FAKE = String.raw`
+import { appendFileSync } from "node:fs";
+import { createInterface } from "node:readline";
+
+const log = (line) => {
+  if (process.env.FAKE_LOG) appendFileSync(process.env.FAKE_LOG, line + "\n");
+};
+const send = (message) => process.stdout.write(JSON.stringify(message) + "\n");
+const sessions = JSON.parse(process.env.FAKE_SESSIONS || "[]");
+const answer = process.env.FAKE_ANSWER || "";
+let current = null;
+let promptId = null;
+
+function finish() {
+  if (!current) return;
+  const cut = Math.min(4, answer.length);
+  for (const piece of [answer.slice(0, cut), answer.slice(cut)]) {
+    if (!piece) continue;
+    send({
+      jsonrpc: "2.0",
+      method: "session/update",
+      params: {
+        sessionId: current,
+        update: {
+          sessionUpdate: "agent_message_chunk",
+          content: { type: "text", text: piece },
+        },
+      },
+    });
+  }
+  send({ jsonrpc: "2.0", id: promptId, result: { stopReason: "end_turn" } });
+  promptId = null;
+}
+
+createInterface({ input: process.stdin }).on("line", (line) => {
+  let msg;
+  try {
+    msg = JSON.parse(line);
+  } catch {
+    return;
+  }
+  if (msg.method === "initialize") {
+    send({ jsonrpc: "2.0", id: msg.id, result: { protocolVersion: 1 } });
+    return;
+  }
+  if (msg.method === "session/list") {
+    send({ jsonrpc: "2.0", id: msg.id, result: { sessions } });
+    return;
+  }
+  if (msg.method === "session/load") {
+    log("load " + msg.params.sessionId);
+    send({ jsonrpc: "2.0", id: msg.id, result: { sessionId: msg.params.sessionId } });
+    return;
+  }
+  if (msg.method === "session/new") {
+    log("new");
+    send({ jsonrpc: "2.0", id: msg.id, result: { sessionId: "fresh" } });
+    return;
+  }
+  if (msg.method === "session/prompt") {
+    current = msg.params.sessionId;
+    promptId = msg.id;
+    log("prompt " + current);
+    if (process.env.FAKE_PERMISSION === "1") {
+      send({
+        jsonrpc: "2.0",
+        id: 900,
+        method: "session/request_permission",
+        params: {
+          sessionId: current,
+          toolCall: { toolCallId: "t1", title: "Edit the file" },
+          options: [
+            { optionId: "allow", name: "Allow", kind: "allow_once" },
+            { optionId: "deny", name: "Deny", kind: "reject_once" },
+          ],
+        },
+      });
+      return;
+    }
+    finish();
+    return;
+  }
+  if (msg.id === 900) {
+    log("permission " + JSON.stringify(msg.result || msg.error));
+    finish();
+  }
+});
+`;
+
+const directory = mkdtempSync(path.join(tmpdir(), "acp-test-"));
+const fake = path.join(directory, "fake-cli.mjs");
+writeFileSync(fake, FAKE);
+
+let seq = 0;
+
+afterAll(() => {
+  rmSync(directory, { recursive: true, force: true });
+});
+
+async function turn(env: Record<string, string>, extra: Partial<AcpTurn> = {}) {
+  const log = path.join(directory, `log-${++seq}.txt`);
+  const chunks: string[] = [];
+  const text = await acpGenerate({
+    command: process.execPath,
+    args: [fake],
+    folder: directory,
+    prompt: "add a retry after payment fails",
+    env: { ...env, FAKE_LOG: log },
+    onText: (running) => chunks.push(running),
+    ...extra,
+  });
+  return { text, chunks, log: readFileSync(log, "utf8") };
+}
+
+describe("acpGenerate", () => {
+  it("opens the newest idle conversation and streams the answer", async () => {
+    const answer = "flowchart TD\n  a --> b";
+    const { text, chunks, log } = await turn({
+      FAKE_ANSWER: answer,
+      FAKE_SESSIONS: JSON.stringify([
+        { sessionId: "busy", running: true, updatedAt: "2026-01-03T00:00:00.000Z" },
+        { sessionId: "old", updatedAt: "2026-01-01T00:00:00.000Z" },
+        { sessionId: "new", updatedAt: "2026-01-02T00:00:00.000Z" },
+      ]),
+    });
+    expect(text).toBe(answer);
+    expect(chunks[chunks.length - 1]).toBe(answer);
+    expect(chunks.length).toBeGreaterThan(1);
+    expect(log.split("\n")[0]).toBe("load new");
+    expect(log).toContain("prompt new");
+  });
+
+  it("starts a conversation when every one of them is running", async () => {
+    const { log } = await turn({
+      FAKE_ANSWER: "flowchart TD\n  x --> y",
+      FAKE_SESSIONS: JSON.stringify([
+        { sessionId: "busy", running: true, updatedAt: "2026-01-03T00:00:00.000Z" },
+      ]),
+    });
+    expect(log).toContain("new");
+    expect(log).toContain("prompt fresh");
+  });
+
+  it("declines a permission card instead of hanging on it", async () => {
+    const { text, log } = await turn({
+      FAKE_ANSWER: "flowchart LR\n  a --> b",
+      FAKE_PERMISSION: "1",
+      FAKE_SESSIONS: "[]",
+    });
+    expect(text).toBe("flowchart LR\n  a --> b");
+    expect(log).toContain('permission {"outcome":{"outcome":"cancelled"}}');
+  });
+});
+
+describe("idleSession", () => {
+  it("prefers the newest one that is not in the middle of a turn", () => {
+    expect(
+      idleSession([
+        { sessionId: "a", updatedAt: "2026-01-01T00:00:00.000Z" },
+        { sessionId: "b", updatedAt: "2026-01-02T00:00:00.000Z", running: true },
+        { sessionId: "c", updatedAt: "not a date" },
+      ])?.sessionId,
+    ).toBe("a");
+  });
+
+  it("has nothing to attach to when all are running", () => {
+    expect(idleSession([{ sessionId: "a", running: true }])).toBeNull();
+  });
+});
+
+describe("promptOf", () => {
+  it("asks for prose, not a document, on a reading turn", () => {
+    const text = promptOf(
+      [
+        { role: "system", content: "You read Mermaid diagrams." },
+        { role: "user", content: "why does this loop?" },
+      ],
+      "read",
+    );
+    expect(text.startsWith("Answer in prose")).toBe(true);
+    expect(text).not.toContain("Mermaid code only");
+    expect(text).toContain("why does this loop?");
+  });
+
+  it("lays the roles out in the open, and asks for code without tools", () => {
+    const text = promptOf([
+      { role: "system", content: "You draft Mermaid diagrams." },
+      { role: "user", content: "the open document is a flowchart" },
+      { role: "assistant", content: "flowchart TD\n  a --> b" },
+      { role: "user", content: "add a retry" },
+    ]);
+    expect(text).toMatch(/^Answer with Mermaid code only/);
+    expect(text).toContain("You draft Mermaid diagrams.");
+    expect(text).toContain("Example answer:\nflowchart TD");
+    expect(text).toContain("Request:\nadd a retry");
+    expect(text.indexOf("You draft")).toBeLessThan(text.indexOf("Example answer"));
+  });
+});
+
+describe("which CodeBuddy window answers", () => {
+  // `~/.codebuddy` is read through the user's home, so the test moves HOME to
+  // a folder of its own rather than depending on what is installed.
+  const home = mkdtempSync(path.join(tmpdir(), "acp-home-"));
+  const endpoints = path.join(home, ".codebuddy", "ide-acp");
+  mkdirSync(endpoints, { recursive: true });
+  const saved = process.env.HOME;
+  process.env.HOME = home;
+
+  const publish = (name: string, cwd: string, updatedAt: number) =>
+    writeFileSync(
+      path.join(endpoints, `${name}.json`),
+      JSON.stringify({ socket: "/tmp/s.sock", token: "t", cwd, pid: process.pid, updatedAt }),
+    );
+  const clear = () => {
+    for (const name of ["a", "b"]) rmSync(path.join(endpoints, `${name}.json`), { force: true });
+  };
+
+  afterAll(() => {
+    process.env.HOME = saved;
+    rmSync(home, { recursive: true, force: true });
+  });
+
+  it("names the window that has this folder open", () => {
+    publish("a", "/work/alpha", 1);
+    publish("b", "/work/beta", 2);
+    expect(acpAvailability("/work/alpha/deep", process.execPath)).toEqual({
+      available: true,
+      detail: "",
+    });
+    // The folder asked for is what the CLI is given; it resolves the window.
+    expect(attachArgs("/work/alpha/deep")).toEqual(["--acp", "/work/alpha/deep"]);
+  });
+
+  it("falls back to the most recently used window when none has it", () => {
+    expect(acpAvailability("/somewhere/else", process.execPath)).toEqual({
+      available: true,
+      detail: "other-window",
+    });
+    // No folder on the command line is what makes the CLI pick that window.
+    expect(attachArgs("/somewhere/else")).toEqual(["--acp"]);
+  });
+
+  it("is unavailable only when no CodeBuddy window is running", () => {
+    clear();
+    expect(acpAvailability("/somewhere/else", process.execPath)).toEqual({
+      available: false,
+      detail: "no-window",
+    });
+  });
+});

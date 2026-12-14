@@ -4,7 +4,9 @@
  * Simulates the webview environment in a plain browser — stubs
  * `acquireVsCodeApi` and replays the extension's protocol faithfully (see
  * `extensions/vscode/src/editor.ts`) — then clicks an edge and watches the
- * highlight and the selection over time.
+ * highlight and the selection over time. The last scenario reads the same
+ * link the other way: putting the caret on a statement, and finding its
+ * element selected on the canvas.
  *
  * Regression for the click-flash: selecting a connection used to snap itself
  * off a moment later. The click commits the edge's corners, the write went to
@@ -67,16 +69,18 @@ await page.goto(`${BASE}/`);
 await page.waitForSelector(".cm-editor");
 await page.waitForTimeout(800);
 
+/** What the webview posts to the extension host, and how the host answers. */
+interface HostMessage {
+  type?: string;
+  code?: string;
+}
+interface WebviewWindow {
+  __out: HostMessage[];
+  __hostSend: (msg: HostMessage) => void;
+}
+
 /** Drain what the webview posted, answering the way the extension would. */
 async function drainExtensionSide(doc: { text: string }): Promise<void> {
-  interface HostMessage {
-    type?: string;
-    code?: string;
-  }
-  interface WebviewWindow {
-    __out: HostMessage[];
-    __hostSend: (msg: HostMessage) => void;
-  }
   const inbox: HostMessage[] = await page.evaluate(() =>
     (window as unknown as WebviewWindow).__out.splice(
       0,
@@ -182,6 +186,91 @@ check(
   "edge still selected on the canvas",
   (await edgeSelected()) === 1,
   `${await edgeSelected()} selected`,
+);
+
+/* ---------- scenario 3: the caret selects on the canvas ---------- */
+console.log("--- scenario 3: caret on a statement selects its element ---");
+const doc3 = "flowchart TD\n  a[Start]\n  b[Work]\n  a --> b\n";
+doc.text = doc3;
+await page.evaluate(
+  (c) => (window as unknown as WebviewWindow).__hostSend({ type: "load", code: c }),
+  doc3,
+);
+await page.waitForTimeout(800);
+
+const nodeSelected = async () => page.locator(".react-flow__node.selected").count();
+const caretTo = async (line: number) => {
+  await page.locator(".cm-line").nth(line).click();
+  await page.waitForTimeout(250);
+};
+
+await caretTo(1);
+check(
+  "a declaration line selects its node",
+  (await nodeSelected()) === 1,
+  `${await nodeSelected()} nodes`,
+);
+check("and no connection", (await edgeSelected()) === 0, `${await edgeSelected()} edges`);
+
+await caretTo(3);
+check(
+  "a connection line selects its edge",
+  (await edgeSelected()) === 1,
+  `${await edgeSelected()} edges`,
+);
+check(
+  "and not the nodes it joins",
+  (await nodeSelected()) === 0,
+  `${await nodeSelected()} nodes`,
+);
+
+await caretTo(0);
+check(
+  "a line with no element clears the selection",
+  (await edgeSelected()) === 0 && (await nodeSelected()) === 0,
+  `${await edgeSelected()} edges, ${await nodeSelected()} nodes`,
+);
+
+/* ---------- scenario 4: an element off screen is brought into view ---------- */
+console.log("--- scenario 4: caret on an off-screen element brings it into view ---");
+const doc4 = ["flowchart TD", "  a[Top]"];
+for (let i = 0; i < 12; i++) doc4.push(`  a --> m${i}[Step ${i}]`);
+doc.text = `${doc4.join("\n")}\n`;
+await page.evaluate(
+  (c) => (window as unknown as WebviewWindow).__hostSend({ type: "load", code: c }),
+  doc.text,
+);
+await page.waitForTimeout(1000);
+
+// Pan the drawing away from the top-left corner, so the first box is gone
+// from the viewport.
+const pane = await page.locator(".canvas-wrap").boundingBox();
+if (pane) {
+  await page.mouse.move(pane.x + 80, pane.y + 80);
+  await page.mouse.down({ button: "middle" });
+  await page.mouse.move(pane.x + 700, pane.y + 600, { steps: 10 });
+  await page.mouse.up({ button: "middle" });
+}
+await page.waitForTimeout(300);
+
+const inView = async (id: string): Promise<boolean> => {
+  const box = await page.locator(`.react-flow__node[data-id="${id}"]`).boundingBox();
+  const view = await page.locator(".canvas-wrap").boundingBox();
+  if (!box || !view) return false;
+  return (
+    box.x + box.width > view.x &&
+    box.x < view.x + view.width &&
+    box.y + box.height > view.y &&
+    box.y < view.y + view.height
+  );
+};
+
+await caretTo(1);
+await page.waitForTimeout(600); // the fit runs over 300ms
+check(
+  "the element selected by the caret is in view",
+  await inView("a"),
+  `a at ${JSON.stringify(await page.locator('.react-flow__node[data-id="a"]').boundingBox())}`,
 );
 
 await browser.close();

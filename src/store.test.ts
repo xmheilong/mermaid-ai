@@ -296,15 +296,40 @@ describe("pasting a picture", () => {
 });
 
 describe("layout positions", () => {
-  it("writes a positions comment that keeps the file valid mermaid", async () => {
+  it("writes an arrangement only once the canvas is arranged", async () => {
     await load(FLOWCHART);
     useGraphStore.getState().addNode({ type: "shape", shape: "square" }, { x: 120, y: 80 });
+    // A structural edit is not an arrangement: the code still says where the
+    // boxes go, so nothing is pinned into the file.
+    expect(useGraphStore.getState().code).not.toContain("%% graph:positions");
+
+    // Move something and the file remembers where, and that it was a person.
+    useGraphStore.getState().selectOnly("a", "node");
+    useGraphStore.getState().nudgeSelection(10, 0);
     const code = useGraphStore.getState().code;
     expect(code).toContain("%% graph:positions");
+    expect(code).toContain("%% graph:arranged");
 
-    // Round-trip: reloading its own output must not error.
+    // Round-trip: reloading its own output must not error, and comes back
+    // where it was left.
     await load(code);
     expect(useGraphStore.getState().parseError).toBeNull();
+    expect(useGraphStore.getState().code).toBe(code);
+  });
+
+  it("leaves corners nobody arranged in the file, and does not trust them", async () => {
+    const stale = `flowchart TD
+  a["One"] --> b["Two"]
+%% graph:positions {"a":{"x":40,"y":0},"b":{"x":40,"y":200}}
+`;
+    await load(stale);
+    // The file is not rewritten behind the user's back…
+    expect(useGraphStore.getState().code).toBe(stale);
+    // …and a colour is not an arrangement, so the comment is left as it was.
+    useGraphStore.getState().setNodeStyle("a", { look: "icon" });
+    const code = useGraphStore.getState().code;
+    expect(code).toContain("%% graph:positions");
+    expect(code).not.toContain("%% graph:arranged");
   });
 });
 
@@ -541,6 +566,7 @@ describe("rearranging the diagram", () => {
   a["One"] --> b["Two"]
 %% graph:positions {"a":{"x":40,"y":0},"b":{"x":40,"y":200}}
 %% graph:waypoints {"a>b":[[160,100]]}
+%% graph:arranged
 `;
 
   it("drops the corners, which belonged to the old arrangement", async () => {

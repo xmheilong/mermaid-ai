@@ -35,6 +35,14 @@ export interface HostAi {
   authorizeVaultSecret(id: string, field: string): Promise<{ ok: true } | { problem: string }>;
   /** Which of a connection's vault secrets are authorized as they stand. */
   vaultAuthorized(id: string): Promise<string[]>;
+  /**
+   * CodeBuddy's own agent, reached over ACP by the extension host
+   * (`extensions/vscode/src/acp.ts`). Absent in the desktop app, which has no
+   * IDE window to borrow a signed-in conversation from.
+   */
+  acpStatus?(): Promise<{ available: boolean; detail: string }>;
+  acpChat?(requestId: string, messages: ChatMessage[], mode: "edit" | "read"): Promise<void>;
+  acpCancel?(requestId: string): void;
   onEvent(callback: (event: HostEvent) => void): () => void;
 }
 
@@ -108,6 +116,9 @@ function overWebview(vscode: { postMessage(message: unknown): void }): HostAi {
     importSecretFile: (id, field) => call("importSecretFile", [id, field]),
     authorizeVaultSecret: (id, field) => call("authorizeVaultSecret", [id, field]),
     vaultAuthorized: (id) => call("vaultAuthorized", [id]),
+    acpStatus: () => call("acpStatus", []),
+    acpChat: (requestId, messages, mode) => call("acpChat", [requestId, messages, mode]),
+    acpCancel: (requestId) => void call("acpCancel", [requestId]),
     onEvent: (callback) => {
       listeners.add(callback);
       return () => listeners.delete(callback);
@@ -120,6 +131,45 @@ function abortError(): DOMException {
 }
 
 let requestSeq = 0;
+
+function nextRequestId(): string {
+  return `r${Date.now().toString(36)}-${++requestSeq}`;
+}
+
+/**
+ * One turn over whichever pipe the host answered on: the text arrives as
+ * `ai:chunk`, then exactly one of `ai:done` or `ai:error` with the same
+ * request id. Cancelling is the pipe's own business, handed in as `cancel`.
+ */
+function answered(
+  ai: HostAi,
+  requestId: string,
+  send: () => Promise<void>,
+  cancel: () => void,
+  options?: GenerateOptions,
+): Promise<string> {
+  return new Promise<string>((resolve, reject) => {
+    const stop = ai.onEvent((event) => {
+      if (event.type === "ai:auth" || event.requestId !== requestId) return;
+      if (event.type === "ai:chunk") {
+        options?.onToken?.(event.text);
+        return;
+      }
+      stop();
+      options?.signal?.removeEventListener("abort", onAbort);
+      if (event.type === "ai:done") resolve(event.text);
+      else if (event.reason === "aborted") reject(abortError());
+      else reject(new ServerError(event.detail || event.reason, event.reason as never));
+    });
+    const onAbort = () => cancel();
+    options?.signal?.addEventListener("abort", onAbort);
+    send().catch((err: unknown) => {
+      stop();
+      options?.signal?.removeEventListener("abort", onAbort);
+      reject(err instanceof Error ? err : new Error(String(err)));
+    });
+  });
+}
 
 /**
  * A Generate engine that runs in the host, over one of its connections.
@@ -140,28 +190,41 @@ export function hostProvider(
       if (options?.signal?.aborted) throw abortError();
       if (!model) throw new ServerError("No model is chosen.", "no-model");
       await ready();
-      const requestId = `r${Date.now().toString(36)}-${++requestSeq}`;
-      return new Promise<string>((resolve, reject) => {
-        const stop = ai.onEvent((event) => {
-          if (event.type === "ai:auth" || event.requestId !== requestId) return;
-          if (event.type === "ai:chunk") {
-            options?.onToken?.(event.text);
-            return;
-          }
-          stop();
-          options?.signal?.removeEventListener("abort", onAbort);
-          if (event.type === "ai:done") resolve(event.text);
-          else if (event.reason === "aborted") reject(abortError());
-          else reject(new ServerError(event.detail || event.reason, event.reason as never));
-        });
-        const onAbort = () => ai.cancel(requestId);
-        options?.signal?.addEventListener("abort", onAbort);
-        ai.chat(requestId, connectionId, model, chat).catch((err: unknown) => {
-          stop();
-          options?.signal?.removeEventListener("abort", onAbort);
-          reject(err instanceof Error ? err : new Error(String(err)));
-        });
-      });
+      const requestId = nextRequestId();
+      return answered(
+        ai,
+        requestId,
+        () => ai.chat(requestId, connectionId, model, chat),
+        () => ai.cancel(requestId),
+        options,
+      );
+    },
+  };
+}
+
+/**
+ * Generate answered by CodeBuddy's own agent, over ACP.
+ *
+ * There is no connection and no model to choose: the IDE is already signed
+ * in, and the conversation carries its own model. The turn lands in the
+ * workspace's newest idle conversation, which is the same thread the IDE
+ * shows.
+ */
+export function acpProvider(ai: HostAi): AiProvider {
+  return {
+    kind: "acp",
+    available: () => typeof ai.acpChat === "function",
+    async generate(chat: ChatMessage[], options?: GenerateOptions): Promise<string> {
+      if (options?.signal?.aborted) throw abortError();
+      if (!ai.acpChat) throw new ServerError("CodeBuddy is not available here.", "down");
+      const requestId = nextRequestId();
+      return answered(
+        ai,
+        requestId,
+        () => ai.acpChat!(requestId, chat, options?.mode ?? "edit"),
+        () => ai.acpCancel?.(requestId),
+        options,
+      );
     },
   };
 }

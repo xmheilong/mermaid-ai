@@ -1,5 +1,5 @@
 import { hostSynced, LOCAL_CONNECTION_ID, useAiEngine } from "./engine";
-import { hostAi, hostProvider } from "./hostBridge";
+import { acpProvider, hostAi, hostProvider } from "./hostBridge";
 import { fakeProvider } from "./fake";
 import { aiMode } from "./mode";
 import { isLocalUrl, serverProvider } from "./server";
@@ -24,6 +24,11 @@ export function getProvider(onStatus?: (status: LocalStatus) => void): AiProvide
   // settings are read per request, so an edited address takes effect at once.
   const { engine, server, connections, connectionId } = useAiEngine.getState();
   const ai = hostAi();
+  if (engine === "codebuddy") {
+    // The IDE's own agent: signed in already, and the conversation is the
+    // one the window shows (hostBridge.ts, acpProvider).
+    return ai && typeof ai.acpChat === "function" ? acpProvider(ai) : null;
+  }
   if (engine === "remote") {
     const connection = connections.find((c) => c.id === connectionId);
     if (!ai || !connection) return null;

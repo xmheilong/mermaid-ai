@@ -3,6 +3,7 @@ import { useGraphStore } from "../store";
 import { aiMode } from "../ai/provider";
 import {
   browserEngineAvailable,
+  codebuddyEngineAvailable,
   hostSynced,
   LOCAL_CONNECTION_ID,
   remoteEngineAvailable,
@@ -53,19 +54,49 @@ export function AiPanel() {
   const remote = useAiEngine((s) => s.connections.find((c) => c.id === s.connectionId) ?? null);
   const [request, setRequest] = useState("");
   const t = useT();
+  // Whether this window can borrow its CodeBuddy conversation. A property of
+  // the window rather than of the diagram, but not a fixed one: the folder can
+  // be opened in CodeBuddy while the panel is already up, so the answer is
+  // asked again whenever the engine changes — selecting CodeBuddy is exactly
+  // when the user wants to know whether it can answer now.
+  const [acp, setAcp] = useState<{ available: boolean; detail: string } | null>(null);
+  useEffect(() => {
+    const ai = hostAi();
+    if (!ai?.acpStatus) return;
+    let live = true;
+    void ai.acpStatus().then(
+      (status) => live && setAcp(status),
+      () => live && setAcp({ available: false, detail: "no-window" }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [engine]);
 
   const mode = aiMode();
   const working = (turns[turns.length - 1]?.state ?? null) === "working";
   const onServer = engine === "server";
   const onRemote = engine === "remote";
   const onBrowser = engine === "browser";
+  const onCodebuddy = engine === "codebuddy";
   // Sending with no model chosen would only come back as an error, so the
-  // composer waits for one instead.
-  const ready = onServer ? server.model !== "" : onRemote ? !!remote?.model : true;
+  // composer waits for one instead. CodeBuddy brings its own model; what it
+  // needs is a window to answer.
+  const ready = onCodebuddy
+    ? acp?.available !== false
+    : onServer
+      ? server.model !== ""
+      : onRemote
+        ? !!remote?.model
+        : true;
   const engines: AiEngine[] = [
     ...(browserEngineAvailable() ? (["browser"] as const) : []),
     "server",
     ...(remoteEngineAvailable() ? (["remote"] as const) : []),
+    // Offered whenever the host can carry ACP at all, unavailable included:
+    // an option that disappears says nothing, while a selected one explains
+    // itself ("no window has this folder open") right under the picker.
+    ...(codebuddyEngineAvailable() ? (["codebuddy"] as const) : []),
   ];
 
   // The settings and the conversation take turns: open, the settings have the
@@ -113,6 +144,9 @@ export function AiPanel() {
               {engines.includes("remote") && (
                 <option value="remote">{t("ai.engineRemote")}</option>
               )}
+              {engines.includes("codebuddy") && (
+                <option value="codebuddy">{t("ai.engineCodebuddy")}</option>
+              )}
             </select>
           </label>
         )}
@@ -140,6 +174,14 @@ export function AiPanel() {
           {t("ai.new")}
         </button>
       </div>
+
+      {onCodebuddy && (
+        <p className="ai-seed">
+          {acp?.available
+            ? t(acp.detail === "other-window" ? "ai.codebuddyOtherWindow" : "ai.codebuddyReady")
+            : t(acp?.detail === "no-cli" ? "ai.codebuddyNoCli" : "ai.codebuddyNoWindow")}
+        </p>
+      )}
 
       {(onServer || onRemote) && (
         <div className="ai-settings" ref={settings}>
@@ -219,11 +261,16 @@ export function AiPanel() {
                   {turn.attempts > 1 ? t("ai.retrying") : t("ai.generating")}
                 </p>
               )}
+              {/* A question is answered here, in words, and the drawing is
+                  left alone; an edit is reported by what it changed. */}
+              {(turn.state === "working" || turn.state === "done") && turn.answer && (
+                <p className="ai-answer">{turn.answer}</p>
+              )}
               {turn.state === "error" && (
                 <p className="ai-error">
                   {/* An error status is shown as the service gave it — its
                       own words say more than a generic line could. */}
-                  {!turn.reason || turn.reason === "http"
+                  {!turn.reason || turn.reason === "http" || onCodebuddy
                     ? t("ai.failed", { error: turn.error ?? "" })
                     : onRemote
                       ? remoteAdvice(t, turn.reason, remote?.baseUrl ?? "", {
@@ -232,7 +279,9 @@ export function AiPanel() {
                       : serverAdvice(t, turn.reason, server.baseUrl)}
                 </p>
               )}
-              {turn.state === "done" && <ChangeSummary changes={turn.changes} />}
+              {turn.state === "done" && !turn.answer && (
+                <ChangeSummary changes={turn.changes} />
+              )}
               {/* Only while this exchange is still the one that put the
                   current drawing there; once taken back, there is nothing
                   left for the button to undo. */}
@@ -261,9 +310,11 @@ export function AiPanel() {
           placeholder={
             ready
               ? t("ai.placeholder")
-              : onRemote
-                ? t("ai.remoteNeedsModel")
-                : t("ai.serverNeedsModel")
+              : onCodebuddy
+                ? t(acp?.detail === "no-cli" ? "ai.codebuddyNoCli" : "ai.codebuddyNoWindow")
+                : onRemote
+                  ? t("ai.remoteNeedsModel")
+                  : t("ai.serverNeedsModel")
           }
           disabled={working || !ready}
           onChange={(e) => setRequest(e.target.value)}

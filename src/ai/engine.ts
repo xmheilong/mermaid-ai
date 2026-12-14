@@ -24,12 +24,16 @@ import type { VaultKind } from "./host/vault";
  *     the host like a remote service, which spares it the page's CORS.
  *   - `remote`: a service anywhere, with credentials — desktop and VS Code
  *     only, because only a host can keep a secret (AUTH.local.md).
+ *   - `codebuddy`: the agent of the CodeBuddy IDE window this canvas runs in,
+ *     reached over ACP. No key and no model to choose: the window is already
+ *     signed in. Only the VS Code extension carries the pipe
+ *     (`extensions/vscode/src/acp.ts`).
  *
  * Vaults are listed beside the services: places a service's secrets can be
  * read from instead of being kept on this computer (AUTH.local.md, phase 5).
  * To the host they are connections too, with protocol `vault`.
  */
-export type AiEngine = "browser" | "server" | "remote";
+export type AiEngine = "browser" | "server" | "remote" | "codebuddy";
 
 const STORAGE_KEY = "graph:ai-engine";
 
@@ -74,6 +78,12 @@ export function remoteEngineAvailable(): boolean {
   return hostAi() !== null;
 }
 
+/** Whether the host can borrow a signed-in CodeBuddy conversation over ACP. */
+export function codebuddyEngineAvailable(): boolean {
+  const ai = hostAi();
+  return !!ai && typeof ai.acpChat === "function";
+}
+
 function load(): Stored {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -94,8 +104,10 @@ export function initialEngine(
   stored: Stored,
   browserAvailable: boolean,
   remoteAvailable = false,
+  codebuddyAvailable = false,
 ): AiEngine {
   if (stored.engine === "server") return "server";
+  if (stored.engine === "codebuddy" && codebuddyAvailable) return "codebuddy";
   if (stored.engine === "remote" && remoteAvailable) return "remote";
   return browserAvailable ? "browser" : "server";
 }
@@ -157,7 +169,12 @@ export const useAiEngine = create<EngineState>((set, get) => {
     : [];
   const initial = {
     vaults,
-    engine: initialEngine(stored, browserEngineAvailable(), remoteEngineAvailable()),
+    engine: initialEngine(
+      stored,
+      browserEngineAvailable(),
+      remoteEngineAvailable(),
+      codebuddyEngineAvailable(),
+    ),
     server: { ...DEFAULT_SERVER, ...stored.server },
     connections,
     connectionId:
@@ -171,6 +188,7 @@ export const useAiEngine = create<EngineState>((set, get) => {
     setEngine: (engine) => {
       if (engine === "browser" && !browserEngineAvailable()) return;
       if (engine === "remote" && !remoteEngineAvailable()) return;
+      if (engine === "codebuddy" && !codebuddyEngineAvailable()) return;
       set({ engine });
       persist();
     },

@@ -34,7 +34,7 @@ export class MermaidCanvasEditorProvider implements vscode.CustomTextEditorProvi
     };
     panel.webview.html = await webviewHtml(panel.webview, this.appRoot);
     // Generate's calls, answered here so no secret ever enters the webview.
-    const ai = attachAi(panel.webview);
+    const ai = attachAi(panel.webview, document.uri);
     // The bridge's handle on this canvas, so an outside question
     // (`queryState`) has somewhere to arrive from and answer to.
     const view = registerCanvasView(document.uri, (msg) => void panel.webview.postMessage(msg));

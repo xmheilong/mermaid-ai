@@ -22,6 +22,12 @@ describe("the engine a page starts with", () => {
     expect(initialEngine({ engine: "remote" }, false, false)).toBe("server");
   });
 
+  it("keeps the CodeBuddy session only where the host carries ACP", () => {
+    expect(initialEngine({ engine: "codebuddy" }, true, false, true)).toBe("codebuddy");
+    // A plain browser tab, or a host that only has HTTP connections.
+    expect(initialEngine({ engine: "codebuddy" }, true, true, false)).toBe("browser");
+  });
+
   it("treats a stored value it does not know as the default", () => {
     expect(initialEngine({ engine: "cloud" as never }, true)).toBe("browser");
   });

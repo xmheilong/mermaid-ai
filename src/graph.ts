@@ -11,6 +11,7 @@
 import type { AnyNode, DiagramKind, FlowEdge } from "./model/types";
 import type { PositionMap } from "./model/positions";
 import { readNodeStyles } from "./model/nodeStyle";
+import { isArranged, readPositions } from "./model/positions";
 import { readWaypoints, waypointKeys } from "./model/waypoints";
 import { readEdgeStyles } from "./model/edgeStyle";
 
@@ -119,6 +120,10 @@ export function withStoredLooks(
   code: string,
   nodes: AnyNode[],
   edges: FlowEdge[],
+  // A comment whose corners are not an arrangement (see `storedLayout`) has
+  // its paths dropped as well: the nodes are about to be placed by Mermaid,
+  // and corners routed for the old places would draw lines to nowhere.
+  opts?: { waypoints?: boolean },
 ): { nodes: AnyNode[]; edges: FlowEdge[] } {
   const looks = readNodeStyles(code);
   const styled = looks
@@ -127,7 +132,7 @@ export function withStoredLooks(
       )
     : nodes;
 
-  const stored = readWaypoints(code);
+  const stored = opts?.waypoints === false ? null : readWaypoints(code);
   const styles = readEdgeStyles(code);
   if (!stored && !styles) return { nodes: styled, edges };
   const keys = waypointKeys(edges);
@@ -146,4 +151,55 @@ export function withStoredLooks(
     };
   });
   return { nodes: styled, edges: routed };
+}
+
+/**
+ * What a stored positions comment is, for a document just parsed.
+ *
+ * - `positions` — the comment describes the picture and is handed to
+ *   `placeNodes`, or `null` when there is nothing to honour.
+ * - `stale` — a comment was there and was thrown away. It is not marked as
+ *   arranged (`%% graph:arranged`, written only when the user moves something),
+ *   so it is the residue of a layout the editor once derived and saved — every
+ *   box at a default 160×54 while the labels ask for three lines, and a canvas
+ *   that could never follow the code again. The file is left untouched; the
+ *   next arrangement overwrites it.
+ *
+ * Only flowcharts get the test: they are the family whose geometry this editor
+ * derives, and so the only one where such residue can exist. An imported
+ * family (draw.io, Lucid, VSDX) ships its own boxes and is unaffected.
+ */
+export function storedLayout(
+  code: string,
+  kind: DiagramKind,
+): { positions: PositionMap | null; stale: boolean } {
+  const positions = readPositions(code);
+  if (!positions) return { positions: null, stale: false };
+  if (kind !== "flowchart") return { positions, stale: false };
+  return isArranged(code)
+    ? { positions, stale: false }
+    : { positions: null, stale: true };
+}
+
+/**
+ * The sizes the code asks for, put onto an arrangement that only says where.
+ *
+ * A stored corner is a place, not a box: the height a node takes from its own
+ * label is not part of the file, and drawing it at a default 160×54 is what
+ * pushed three-line labels out of their frames. Where the comment already
+ * carries a size — a hand resize, a group — that one is the user's choice and
+ * stays; everywhere else the render says how big the box is.
+ */
+export function withDerivedSizes(
+  positions: PositionMap,
+  derived: PositionMap | undefined,
+): PositionMap {
+  if (!derived) return positions;
+  const out: PositionMap = { ...positions };
+  for (const [id, p] of Object.entries(out)) {
+    if (p.w !== undefined && p.h !== undefined) continue;
+    const d = derived[id];
+    if (d?.w !== undefined && d.h !== undefined) out[id] = { ...p, w: d.w, h: d.h };
+  }
+  return out;
 }

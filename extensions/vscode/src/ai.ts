@@ -1,6 +1,7 @@
 import * as path from "node:path";
 import * as vscode from "vscode";
-import { answerCall, type AiHostLike, type Call } from "./aiCalls";
+import { acpAvailability, acpGenerate, findCommand, promptOf } from "./acp";
+import { answerCall, type AcpLike, type AiHostLike, type Call } from "./aiCalls";
 
 /**
  * The extension host's side of Generate.
@@ -80,9 +81,92 @@ function aiHost(): AiHostLike {
   return host;
 }
 
+/** The workspace folder the canvas's document belongs to, if it has one. */
+function folderFor(document?: vscode.Uri): string {
+  const folder = document ? vscode.workspace.getWorkspaceFolder(document) : undefined;
+  if (folder) return folder.uri.fsPath;
+  if (document && document.scheme === "file") return path.dirname(document.fsPath);
+  const first = vscode.workspace.workspaceFolders?.[0];
+  return first?.uri.fsPath ?? process.cwd();
+}
+
+/**
+ * Generate answered by CodeBuddy itself.
+ *
+ * The window publishes an endpoint for its workspace and the CLI speaks ACP
+ * in front of it (`acp.ts`). One process per turn, aborted by killing it;
+ * nothing is kept between turns, so the IDE remains the owner of the
+ * conversation and of the login.
+ */
+class AcpTurns implements AcpLike {
+  private readonly running = new Map<string, AbortController>();
+
+  constructor(private readonly folder: string) {}
+
+  status(): Promise<{ available: boolean; detail: string }> {
+    return Promise.resolve(acpAvailability(this.folder, this.configured()));
+  }
+
+  async chat(
+    requestId: string,
+    messages: unknown[],
+    mode: "edit" | "read",
+    emit: (event: unknown) => void,
+  ): Promise<void> {
+    const controller = new AbortController();
+    this.running.set(requestId, controller);
+    try {
+      const command = findCommand(this.configured());
+      if (!command) throw new Error("The CodeBuddy CLI (buddycn) was not found.");
+      const text = await acpGenerate({
+        command,
+        folder: this.folder,
+        prompt: promptOf(messages as Array<{ role: string; content: string }>, mode),
+        signal: controller.signal,
+        onText: (running) => emit({ type: "ai:chunk", requestId, text: running }),
+      });
+      emit({ type: "ai:done", requestId, text });
+    } catch (err) {
+      if (controller.signal.aborted)
+        emit({ type: "ai:error", requestId, reason: "aborted", detail: "" });
+      else {
+        emit({
+          type: "ai:error",
+          requestId,
+          reason: "acp",
+          detail: err instanceof Error ? err.message : String(err),
+        });
+      }
+    } finally {
+      this.running.delete(requestId);
+    }
+  }
+
+  cancel(requestId: string): void {
+    this.running.get(requestId)?.abort();
+  }
+
+  dispose(): void {
+    for (const controller of this.running.values()) controller.abort();
+    this.running.clear();
+  }
+
+  private configured(): string | undefined {
+    const value = vscode.workspace
+      .getConfiguration("mermaid-mcp-canvas")
+      .get<string>("codebuddyCommand");
+    return value?.trim() || undefined;
+  }
+}
+
 /** Answer one webview's Generate calls; the dispatch itself is in aiCalls.ts. */
-export function attachAi(webview: vscode.Webview): vscode.Disposable {
-  return webview.onDidReceiveMessage((msg: Call) =>
-    answerCall(aiHost, msg, (message) => void webview.postMessage(message)),
+export function attachAi(webview: vscode.Webview, document?: vscode.Uri): vscode.Disposable {
+  const acp = new AcpTurns(folderFor(document));
+  const received = webview.onDidReceiveMessage((msg: Call) =>
+    answerCall(aiHost, msg, (message) => void webview.postMessage(message), acp),
   );
+  return new vscode.Disposable(() => {
+    received.dispose();
+    acp.dispose();
+  });
 }

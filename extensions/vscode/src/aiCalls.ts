@@ -40,10 +40,27 @@ export interface Call {
   args?: unknown;
 }
 
+/**
+ * The other engine the extension host carries: CodeBuddy's own agent, spoken
+ * to over ACP by `acp.ts`. It keeps no connections and no secrets — the IDE
+ * is already signed in — so it is not part of `AiHostLike`.
+ */
+export interface AcpLike {
+  status(): Promise<{ available: boolean; detail: string }>;
+  chat(
+    requestId: string,
+    messages: unknown[],
+    mode: "edit" | "read",
+    emit: (event: unknown) => void,
+  ): Promise<void>;
+  cancel(requestId: string): void;
+}
+
 export async function answerCall(
   host: () => AiHostLike,
   msg: Call,
   post: (message: unknown) => void,
+  acp?: AcpLike,
 ): Promise<void> {
   if (msg?.type !== "ai:call" || typeof msg.callId !== "number") return;
   const args = Array.isArray(msg.args) ? (msg.args as unknown[]) : [];
@@ -107,6 +124,23 @@ export async function answerCall(
         break;
       case "vaultAuthorized":
         value = await h.vaultAuthorized(String(args[0]));
+        break;
+      case "acpStatus":
+        value = acp
+          ? await acp.status()
+          : { available: false, detail: "CodeBuddy is not available here." };
+        break;
+      case "acpChat":
+        if (!acp) throw new Error("CodeBuddy is not available here.");
+        value = await acp.chat(
+          String(args[0]),
+          Array.isArray(args[1]) ? args[1] : [],
+          args[2] === "read" ? "read" : "edit",
+          (event) => post({ type: "ai:event", event }),
+        );
+        break;
+      case "acpCancel":
+        acp?.cancel(String(args[0]));
         break;
       default:
         throw new Error("Unknown call.");

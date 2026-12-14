@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { parseDiagram, serializeDiagram, UnsupportedDiagramError } from "./diagram";
 import type { DiagramKind } from "./types";
-import { carryOverPositions, patchPositions, readPositions, stripPositions } from "./positions";
+import {
+  carryOverPositions,
+  isArranged,
+  patchPositions,
+  readPositions,
+  stripPositions,
+} from "./positions";
 
 const FLOW = `flowchart TD
   start(["Start"])
@@ -256,6 +262,9 @@ describe("positions sidecar", () => {
     const rewrite = 'flowchart TD\n  start(["Start"]) --> other["Other"]\n';
     const merged = carryOverPositions(old, rewrite, ["start", "other"]);
     expect(readPositions(merged)).toEqual({ start: { x: 1, y: 2 } });
+    // Carried without the marker, the corners would mean nothing to the
+    // canvas — it would read them as residue and lay the diagram out again.
+    expect(isArranged(merged)).toBe(true);
   });
 
   it("does not override positions a rewrite brings itself", () => {

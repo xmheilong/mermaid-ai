@@ -12,6 +12,7 @@ import { mermaidFallback } from "./mermaidStream";
 import { formatDocument, registerEditorView } from "./editorCommands";
 import { selectionLinesField } from "./codeHighlightField";
 import { applyMetaFold, metaFold } from "./metaFold";
+import { elementsAtLine } from "../model/codeLines";
 import { usePrefs } from "../prefs";
 import { t } from "../i18n";
 
@@ -76,6 +77,35 @@ const zoomKeymap = [
   },
   { key: "Shift-Alt-f", run: formatDocument },
 ];
+
+/**
+ * Make the canvas answer the caret: select what the line under it writes.
+ *
+ * The line is read from the editor's own document rather than the store's
+ * copy — typing runs ahead of the debounced parse, and the answer has to
+ * agree with the text on screen.
+ */
+function selectLineUnderCaret(state: EditorState): void {
+  const line = state.doc.lineAt(state.selection.main.head).number - 1;
+  const { nodes, edges } = useGraphStore.getState();
+  const elements = elementsAtLine(state.doc.toString(), line, nodes, edges);
+  useGraphStore.getState().selectFromCode(elements.nodes, elements.edges);
+}
+
+/**
+ * The parsed elements, ignoring selection and position. A change here means
+ * the document now speaks of different things — a new node was typed, one
+ * was renamed, the whole file was swapped — which is when a caret that had
+ * nothing to select may have something.
+ */
+function elementIds(state: {
+  nodes: Array<{ id: string }>;
+  edges: Array<{ id: string }>;
+}): string {
+  return `${state.nodes.map((n) => n.id).join("\u0000")}|${state.edges
+    .map((e) => e.id)
+    .join("\u0000")}`;
+}
 
 /** CodeMirror-based mermaid editor with syntax highlighting. */
 export function CodeEditor({
@@ -147,9 +177,15 @@ export function CodeEditor({
             },
           }),
           EditorView.updateListener.of((update) => {
-            if (!update.docChanged) return;
-            if (update.transactions.some((tr) => tr.annotation(fromStore))) return;
-            onChangeRef.current(update.state.doc.toString());
+            const echoed = update.transactions.some((tr) => tr.annotation(fromStore));
+            if (update.docChanged && !echoed) {
+              onChangeRef.current(update.state.doc.toString());
+            }
+            // The canvas follows the caret the way the caret follows the
+            // canvas — but text pushed in from the store is not a caret move:
+            // a drag that rewrites positions must not re-point the selection
+            // at whatever line the caret happens to sit on.
+            if (update.selectionSet && !echoed) selectLineUnderCaret(update.state);
           }),
         ],
       }),
@@ -157,7 +193,22 @@ export function CodeEditor({
     viewRef.current = view;
     registerEditorView(view);
     applyMetaFold(view);
+    // The debounced parse lands after the typing paused: the caret has not
+    // moved, but the answer for its line may have. A document swap reaches
+    // the editor a moment later, so only the text that was parsed counts.
+    let lastIds = elementIds(useGraphStore.getState());
+    const unsubscribe = useGraphStore.subscribe((state, previous) => {
+      if (state.nodes === previous.nodes && state.edges === previous.edges) return;
+      const ids = elementIds(state);
+      if (ids === lastIds) return;
+      lastIds = ids;
+      const current = viewRef.current;
+      if (current && current.state.doc.toString() === state.code) {
+        selectLineUnderCaret(current.state);
+      }
+    });
     return () => {
+      unsubscribe();
       view.destroy();
       viewRef.current = null;
       registerEditorView(null);

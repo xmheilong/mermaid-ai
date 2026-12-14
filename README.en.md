@@ -9,9 +9,11 @@ English | [简体中文](README.md)
 A draw.io-style diagram editor with **two-way sync to Mermaid code**. Edit visually
 (drag-and-drop, connect, rename) or edit the Mermaid text — each side updates the
 other. Selecting a node or a connection on the canvas highlights the lines it is
-written on, so a diagram and its source stay findable in both directions.
-Because the document _is_ standard Mermaid, LLMs can generate, read, and
-modify your diagrams as plain text, and anything they produce opens on the canvas.
+written on; putting the caret on a line selects the elements written there, and
+brings them into view when they are off screen — so a diagram and its source stay
+findable in both directions. Because the document _is_ standard Mermaid, LLMs can
+generate, read, and modify your diagrams as plain text, and anything they produce
+opens on the canvas.
 
 Runs entirely on your own machine — in a browser, as a desktop app, or inside
 VS Code. No server, no accounts, nothing leaves it. Self-host by serving the
@@ -403,13 +405,18 @@ the other version.
   ```
   %% graph:positions {"start":{"x":0,"y":0},"db":{"x":40,"y":300,"w":220,"h":90}}
   %% graph:waypoints {"start>check":[[120,80]]}
+  %% graph:arranged
   ```
 
   So the file stays a 100% valid Mermaid diagram (GitHub, Notion, LLMs, mermaid-cli
   all render it), while your manual layout survives save/reload/LLM-edit cycles.
-  Diagrams without a positions line are auto-laid-out with ELK. Edges are keyed
-  by their endpoints rather than by index, so inserting a line above one does
-  not move its corners onto a different connection.
+  Positions are written only once you actually drag, resize, align or auto-layout,
+  and `%% graph:arranged` is the mark that a person put them there; a positions
+  comment without it is read as the residue of an older derived layout, ignored,
+  and the canvas follows the code again. Box sizes always come from the code —
+  only a hand resize or a group writes `w`/`h` — so the file remembers a place,
+  not a frozen box. Edges are keyed by their endpoints rather than by index, so
+  inserting a line above one does not move its corners onto a different connection.
 
 ## Current scope
 
@@ -486,6 +493,11 @@ Selection has its echo in the code: **click a node or a connection on the
 canvas and the line it is written on lights up in the Mermaid editor** and
 scrolls into view; clearing the selection clears the highlight — in a diagram
 of hundreds of connections, "which line is this edge" stops being a search.
+**The other direction works too**: put the caret on a line and the nodes and
+connections written there are selected on the canvas, exactly as a click would
+select them, with the inspector following. A line that writes nothing — a blank
+line, a `%%` comment — clears the selection, and the canvas moves only when the
+element is off screen, so typing does not drag the picture around.
 
 The `%% graph:…` comments the app writes for itself start **folded** into a
 single line naming what they hold; they are still in the file, and one click

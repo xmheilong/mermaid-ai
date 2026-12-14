@@ -30,7 +30,7 @@ import type {
 import type { Direction } from "./types";
 import { serializeFlowchart } from "./kinds/flowchart";
 import { serializeClass } from "./kinds/cls";
-import { positionsLine, type PositionMap } from "./positions";
+import { ARRANGED_LINE, positionsLine, type PositionMap } from "./positions";
 import { idFactory, readableOn } from "./importShared";
 
 export interface DotImport {
@@ -803,6 +803,8 @@ export function dotToMermaid(source: string, as?: "flowchart" | "class"): DotImp
     }
   }
 
-  const trailer = Object.keys(positions).length ? `${positionsLine(positions)}\n` : "";
+  const trailer = Object.keys(positions).length
+    ? `${positionsLine(positions)}\n${ARRANGED_LINE}\n`
+    : "";
   return { code: `${body}${trailer}`, nodes: nodes.length, edges: edges.length, dropped };
 }

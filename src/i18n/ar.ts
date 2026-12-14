@@ -549,6 +549,12 @@ export const messages: Messages = {
   "ai.serverGeneric": "الخادم",
   "ai.remoteSummary": "خدمة بعيدة: {model}",
   "ai.engineRemote": "خدمة بعيدة",
+  "ai.engineCodebuddy": "جلسة CodeBuddy",
+  "ai.codebuddyReady":
+    "تجيب جلسة CodeBuddy المسجّل الدخول إليها. تذهب كل جولة إلى أحدث محادثة خاملة في مساحة العمل هذه.",
+"ai.codebuddyOtherWindow": "تُجيب نافذة CodeBuddy الأحدث استخدامًا، وهي لا تفتح هذا المجلد.",
+  "ai.codebuddyNoWindow": "لا توجد نافذة CodeBuddy قيد التشغيل — شغّل CodeBuddy ليتمكن من الإجابة.",
+  "ai.codebuddyNoCli": "لم يتم العثور على أداة سطر أوامر CodeBuddy (buddycn).",
   "ai.remoteService": "الخدمة",
   "ai.remoteNone": "لا توجد خدمة بعد. أضف واحدة للبدء.",
   "ai.remoteAdd": "إضافة خدمة",

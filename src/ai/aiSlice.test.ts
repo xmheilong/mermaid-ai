@@ -64,6 +64,18 @@ describe("the Generate conversation slice", () => {
     expect(s.aiTurns[0].attempts).toBe(1);
   });
 
+  it("answers a question about the diagram and leaves the drawing alone", async () => {
+    const before = useGraphStore.getState().code;
+    await useGraphStore.getState().aiGenerate("解释一下这张图");
+    const s = useGraphStore.getState();
+    expect(s.code).toBe(before);
+    expect(s.aiTurns).toHaveLength(1);
+    expect(s.aiTurns[0]).toMatchObject({ state: "done", codeBefore: null });
+    expect(s.aiTurns[0].answer).toBeTruthy();
+    // Nothing was applied, so there is no change list and no way back.
+    expect(s.aiTurns[0].changes).toBeUndefined();
+  });
+
   it("does not show the model the positions comment", async () => {
     // A line of JSON coordinates is nothing the model can use, and a small
     // one shown it recites it back until it runs out of tokens.

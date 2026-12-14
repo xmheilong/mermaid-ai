@@ -62,7 +62,11 @@ export function applySelectionLines(
   scroll: boolean,
 ): void {
   const effects: Array<StateEffect<unknown>> = [setSelectionLines.of(lines)];
-  if (scroll) {
+  // The caret's own line is on screen by definition, so a request that
+  // includes it — a fresh selection made *from* the editor — must not drag
+  // the page away from the person typing there.
+  const caret = view.state.doc.lineAt(view.state.selection.main.head).number - 1;
+  if (scroll && !lines.includes(caret)) {
     for (const line of lines) {
       if (Number.isInteger(line) && line >= 0 && line < view.state.doc.lines) {
         effects.push(EditorView.scrollIntoView(view.state.doc.line(line + 1).from));

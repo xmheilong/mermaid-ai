@@ -21,7 +21,7 @@
 import { unzipSync } from "fflate";
 import type { AnyNode, EdgeStroke, FlowEdge, Shape, ShapeNode } from "./types";
 import { serializeFlowchart } from "./kinds/flowchart";
-import { positionsLine, type PositionMap } from "./positions";
+import { ARRANGED_LINE, positionsLine, type PositionMap } from "./positions";
 import { idFactory, readableOn } from "./importShared";
 
 export interface VsdxImport {
@@ -334,7 +334,9 @@ export function vsdxToMermaid(bytes: Uint8Array, which = 0): VsdxImport {
   }
 
   const body = serializeFlowchart("TB", nodes, edges);
-  const trailer = Object.keys(positions).length ? `${positionsLine(positions)}\n` : "";
+  const trailer = Object.keys(positions).length
+    ? `${positionsLine(positions)}\n${ARRANGED_LINE}\n`
+    : "";
   return {
     code: `${body}${trailer}`,
     nodes: nodes.length,

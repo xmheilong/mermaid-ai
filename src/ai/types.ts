@@ -58,6 +58,13 @@ export interface GenerateOptions {
   /** Which model the turn asked for; the real engines load it on demand. */
   model?: AiModel;
   /**
+   * What the turn is for. `edit` (the default) asks for a new document;
+   * `read` asks about the one on screen, and must not be turned into one.
+   * Only the ACP engine cares — it writes the request's preamble — but the
+   * option travels through every provider so the call looks the same.
+   */
+  mode?: "edit" | "read";
+  /**
    * The text as it arrives, from empty up to the whole answer. Called with
    * the running text (not per-character), so a caller can paint it directly.
    */
@@ -95,6 +102,15 @@ export interface AiTurn {
   reason?: string | null;
   /** Which draw of this turn is in progress (1 = the first). */
   attempts: number;
+  /**
+   * A read-only answer: prose about the diagram, not a document to apply.
+   *
+   * A question — "读图", "why does this loop?" — has no edit to make, so it
+   * is answered in the conversation and the drawing is left exactly as it
+   * was. `codeBefore` stays null on such a turn, which is what keeps the
+   * undo button away.
+   */
+  answer?: string | null;
   /**
    * The document as it stood immediately before this turn's answer was put on
    * the canvas, so the turn can be taken back on its own.

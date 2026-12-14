@@ -109,7 +109,7 @@ server.registerTool(
   {
     title: "Read diagram",
     description:
-      "Read a .mmd diagram file. Returns the raw mermaid source plus a parsed structural summary (nodes, edges, groups). The %% graph:positions comment holds the user's manual layout — preserve it verbatim unless you intend to move nodes.",
+      "Read a .mmd diagram file. Returns the raw mermaid source plus a parsed structural summary (nodes, edges, groups). The %% graph:positions comment (with the %% graph:arranged marker beside it) holds the user's manual layout — preserve both verbatim unless you intend to move nodes.",
     inputSchema: { path: z.string().describe("Path relative to the diagram root") },
   },
   async ({ path: rel }) => {
@@ -144,7 +144,7 @@ server.registerTool(
   {
     title: "Write diagram",
     description:
-      "Create or overwrite a .mmd diagram file. The code is validated with mermaid's parser first — invalid code is rejected and nothing is written. If the file already had %% graph:positions or %% graph:waypoints lines and the new code has none, the layout is carried over for the nodes and edges that still exist, so the user's manual work survives your edit.",
+      "Create or overwrite a .mmd diagram file. The code is validated with mermaid's parser first — invalid code is rejected and nothing is written. If the file already had %% graph:positions or %% graph:waypoints lines and the new code has none, the layout (and its %% graph:arranged marker) is carried over for the nodes and edges that still exist, so the user's manual work survives your edit.",
     inputSchema: {
       path: z.string().describe("Path relative to the diagram root, e.g. docs/flow.mmd"),
       code: z.string().describe("Complete mermaid diagram source"),

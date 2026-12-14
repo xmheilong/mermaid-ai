@@ -26,7 +26,55 @@ CSS class names and internal store shape are _not_ public API.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The CodeBuddy engine answers from any running CodeBuddy window.** It used
+  to need a window with *this* folder open, so working in another project meant
+  the engine was missing or silent. `buddycn --acp` already defaults to the
+  most recently used window when no folder is named, so that is the fallback
+  now: the folder is passed only when a window has it, and the panel says which
+  of the two answered.
+
+- **The CodeBuddy engine is listed even when it cannot answer.** The Generate
+  panel used to hide the option entirely unless a CodeBuddy window already had
+  the folder open — the one case where the user most needs to know why it is
+  missing said nothing at all. It is now offered whenever the host can carry
+  ACP, and selecting it explains itself ("no CodeBuddy window is running"),
+  with the status asked again on every engine change, so starting CodeBuddy
+  while the panel is up is enough.
+
+- **The canvas follows the code until somebody arranges it.** A diagram nobody
+  has placed is laid out from a Mermaid render on every open, yet the editor
+  used to write that derived arrangement into the file — and an arrangement is
+  authoritative, so from then on the canvas stood where an old pass had put it
+  while the preview kept following the code. Worse, only corners were written
+  and not sizes, so every label came back into a default 160×54 box: three-line
+  labels spilled out of their frames and the two views of one file looked
+  nothing alike. Positions and waypoints are now written only when the user
+  moves, resizes, aligns or auto-lays-out the canvas; a document that carries
+  `%% graph:positions` without the new `%% graph:arranged` marker is read as
+  the residue of such a pass and laid out afresh from the code. Sizes still
+  come from the code (`withDerivedSizes`), so a corner in the file is a place,
+  not a frozen box, and a colour change no longer pins the layout.
+
 ### Added
+
+- **A question about the diagram is answered, not drawn.** "读图", "解释一下",
+  "why does this loop?" are answered as prose in the conversation and the canvas
+  is left exactly as it was. An edit verb anywhere in the sentence still makes it
+  an edit ("解释一下，然后加一个重试"), so nothing is swallowed by the question
+  path. The classification is deterministic (`src/ai/intent.ts`), the answer has
+  its own pipeline (`src/ai/explain.ts`), and the ACP turn asks CodeBuddy for
+  prose instead of Mermaid.
+
+- **Generate can answer with the CodeBuddy IDE's own agent.** In the VS Code
+  extension with a CodeBuddy window running, the engine list offers the
+  signed-in CodeBuddy session: each turn is carried over ACP
+  (`extensions/vscode/src/acp.ts`) to the newest idle conversation of the
+  window that has this folder open — or, when none does, of the most recently
+  used window — and the answer streams into the same panel. Permission cards
+  are declined so the diagram is still written by the canvas. No key and no
+  model to choose: the window is already signed in.
 
 - **Click a node or a connection and its source lights up.** Selecting on the
   canvas highlights the corresponding statement lines in the Mermaid editor
@@ -34,6 +82,14 @@ CSS class names and internal store shape are _not_ public API.
   highlight. Edits in either view keep the mapping live — the lines are
   re-derived from the current text, so a highlight never lands on a row the
   element no longer owns.
+
+- **The caret in the source selects on the canvas.** The same mapping read
+  backwards: put the cursor on a statement and its node — or the connection
+  it writes — is selected exactly as a click would select it, with the
+  inspector following. A line that writes nothing (a blank line, a `%%`
+  comment) clears the selection. The canvas pans to the element only when it
+  is off screen, so moving through code that is already visible does not drag
+  the picture around, and the labels still tell parallel connections apart.
 
 - **The Shapes and Code panels can be hidden.** Their toolbar toggles now work
   at every width: above the drawer breakpoint they take the two columns away

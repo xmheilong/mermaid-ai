@@ -560,6 +560,12 @@ export const messages: Messages = {
   "ai.serverGeneric": "den Server",
   "ai.remoteSummary": "Entfernter Dienst: {model}",
   "ai.engineRemote": "Entfernter Dienst",
+  "ai.engineCodebuddy": "CodeBuddy-Sitzung",
+  "ai.codebuddyReady":
+    "Antwortet die CodeBuddy-Sitzung, bei der du angemeldet bist. Jede Runde geht in die neueste freie Unterhaltung dieses Arbeitsbereichs.",
+"ai.codebuddyOtherWindow": "Antwortet das zuletzt verwendete CodeBuddy-Fenster, das diesen Ordner nicht geöffnet hat.",
+  "ai.codebuddyNoWindow": "Kein CodeBuddy-Fenster läuft — starte CodeBuddy, dann kann es antworten.",
+  "ai.codebuddyNoCli": "Die CodeBuddy-CLI (buddycn) wurde nicht gefunden.",
   "ai.remoteService": "Dienst",
   "ai.remoteNone": "Noch kein Dienst. Füge einen hinzu, um zu beginnen.",
   "ai.remoteAdd": "Dienst hinzufügen",

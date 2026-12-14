@@ -86,7 +86,8 @@ describe("routing every connection together", () => {
     );
     return (
       `flowchart LR\n${body}\n%% graph:positions ${JSON.stringify(positions)}\n` +
-      (corners ? `%% graph:waypoints ${JSON.stringify(corners)}\n` : "")
+      (corners ? `%% graph:waypoints ${JSON.stringify(corners)}\n` : "") +
+      "%% graph:arranged\n"
     );
   };
   const loadPlaced = (code: string) => useGraphStore.getState().applyCode(code);
