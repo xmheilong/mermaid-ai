@@ -124,26 +124,35 @@ export function MenuButton({
     const menu = menuRef.current;
     menu?.querySelector<HTMLElement>("button, select, a")?.focus();
 
-    const onKeyDown = (e: KeyboardEvent) => {
+    const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        // Document-level, and capture: the test and the E2E both drive a
+        // control inside the panel (the language select), and the panel
+        // stops propagation of its own events. An Escape the panel never
+        // sees must still close it — it is the app's gesture, not the
+        // panel's private one.
         e.stopPropagation();
         setOpen(false);
         triggerRef.current?.focus();
         return;
       }
+      // Arrow keys stay the panel's: they move between its items only
+      // while focus is inside them, the way the panel always did.
+      const active = document.activeElement;
+      if (!(active instanceof HTMLElement) || !menu?.contains(active)) return;
       if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
       e.preventDefault();
-      const items = [...(menu?.querySelectorAll<HTMLElement>("button, select, a") ?? [])];
+      const items = [...menu.querySelectorAll<HTMLElement>("button, select, a")];
       if (items.length === 0) return;
-      const at = items.indexOf(document.activeElement as HTMLElement);
+      const at = items.indexOf(active);
       const next =
         e.key === "ArrowDown"
           ? (at + 1) % items.length
           : (at - 1 + items.length) % items.length;
-      items[next].focus();
+      items[next]?.focus();
     };
-    menu?.addEventListener("keydown", onKeyDown);
-    return () => menu?.removeEventListener("keydown", onKeyDown);
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
   }, [open]);
 
   return (

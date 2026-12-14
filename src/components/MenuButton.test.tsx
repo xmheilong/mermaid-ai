@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MenuButton, MenuItem } from "./MenuButton";
 
@@ -64,6 +64,24 @@ describe("MenuButton", () => {
     render(<Fixture />);
     await openPanel();
     await userEvent.keyboard("{Escape}");
+
+    expect(screen.queryByRole("group", { name: "More" })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "More" }));
+  });
+
+  it("still closes on Escape when focus has moved out of the panel", async () => {
+    // The E2E drives the language select inside the panel, which leaves the
+    // keyboard on the select. A `keydown` that the page routes to the
+    // document — or to any element — must still close the panel: it is
+    // the app's own gesture, not one the panel alone owns.
+    render(<Fixture />);
+    await openPanel();
+    // Simulate the panel's own effect focusing its first control, then an
+    // Escape the panel no longer sees (it arrives at document level).
+    act(() => {
+      screen.getByLabelText("Theme").focus();
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    });
 
     expect(screen.queryByRole("group", { name: "More" })).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "More" }));

@@ -1,6 +1,6 @@
 {
   "name": "mermaid-mcp-canvas-render",
-  "version": "1.10.18-alpha.1",
+  "version": "1.10.19-alpha.1",
   "description": "Render Mermaid diagrams to a self-contained SVG string, with orthogonal edge routing and ELK layout",
   "license": "MIT",
   "type": "module",
