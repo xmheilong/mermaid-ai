@@ -75,6 +75,16 @@ const choose = async (label: string, file: string) => {
     .waitFor({ timeout: 15_000 });
 };
 const page = await app.firstWindow();
+// Pin the locale: these suites drive the UI by English accessible name, and
+// the shell opens the page without a ?lang the way a person would.
+await page.addInitScript(() => {
+  try {
+    localStorage.setItem("graph:locale", "en");
+  } catch {
+    // Storage unavailable; the assertions below will say so.
+  }
+});
+await page.reload();
 await page.waitForSelector(".app", { timeout: 60_000 });
 await page.getByRole("button", { name: "More" }).click();
 await page.getByRole("group", { name: "More" }).getByRole("button", { name: "Chat" }).click();

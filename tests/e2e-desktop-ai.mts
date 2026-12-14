@@ -81,6 +81,16 @@ const app = await electron.launch({
   args: ["desktop/main.cjs", `--user-data-dir=${userData}`],
 });
 const page = await app.firstWindow();
+// Pin the locale: these suites drive the UI by English accessible name, and
+// the shell opens the page without a ?lang the way a person would.
+await page.addInitScript(() => {
+  try {
+    localStorage.setItem("graph:locale", "en");
+  } catch {
+    // Storage unavailable; the assertions below will say so.
+  }
+});
+await page.reload();
 await page.waitForSelector(".app", { timeout: 60_000 });
 
 const openGenerate = async () => {

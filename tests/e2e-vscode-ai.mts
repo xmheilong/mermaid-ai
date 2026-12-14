@@ -167,11 +167,39 @@ async function mcpCanvasFrame(): Promise<Frame> {
 const page = await mcpCanvasFrame();
 check("the .mmd opens in the Mermaid MCP Canvas webview", true, "");
 
-await page.getByRole("button", { name: "More" }).click();
-await page.getByRole("group", { name: "More" }).getByRole("button", { name: "Chat" }).click();
-await page.waitForSelector("#panel-generate");
+// The webview starts in Chinese; these assertions name controls in English.
+// Set the stored choice inside the webview and reload it the way a person
+// would after picking English from the toolbar.
+await page.evaluate(() => {
+  try {
+    localStorage.setItem("graph:locale", "en");
+  } catch {
+    // Storage unavailable; the assertions below will say so.
+  }
+});
+await page.evaluate(() => location.reload()).catch(() => {});
+const englishFrame = (async () => {
+  const deadline = Date.now() + 60_000;
+  while (Date.now() < deadline) {
+    for (const frame of window.frames()) {
+      const ready = await frame
+        .evaluate(
+          () => document.documentElement.lang === "en" && !!document.querySelector(".app"),
+        )
+        .catch(() => false);
+      if (ready) return frame;
+    }
+    await window.waitForTimeout(500);
+  }
+  throw new Error("The Mermaid MCP Canvas webview never reloaded in English.");
+})();
+const panel = await englishFrame;
+
+await panel.getByRole("button", { name: "More" }).click();
+await panel.getByRole("group", { name: "More" }).getByRole("button", { name: "Chat" }).click();
+await panel.waitForSelector("#panel-generate");
 // The panel itself loads when its tab is first opened.
-await page.getByRole("combobox", { name: "Engine" }).waitFor();
+await panel.getByRole("combobox", { name: "Engine" }).waitFor();
 
 const engines = await page
   .getByRole("combobox", { name: "Engine" })
@@ -182,22 +210,22 @@ check(
   engines.includes("Remote service"),
   engines.join(", "),
 );
-await page.getByRole("combobox", { name: "Engine" }).selectOption("remote");
+await panel.getByRole("combobox", { name: "Engine" }).selectOption("remote");
 
-await page.getByRole("button", { name: "Add service" }).click();
+await panel.getByRole("button", { name: "Add service" }).click();
 const field = (label: string) =>
-  page.locator(".ai-server-field", { hasText: label }).locator("input").first();
+  panel.locator(".ai-server-field", { hasText: label }).locator("input").first();
 await field("Address").fill(`${base}/v1`);
-await page.getByRole("combobox", { name: "Authentication" }).selectOption("header");
+await panel.getByRole("combobox", { name: "Authentication" }).selectOption("header");
 await field("Header").fill("x-api-key");
 await field("Prefix").fill("");
 await field("API key").fill(SECRET);
 await field("API key").press("Enter");
-await page.getByRole("button", { name: "Check connection" }).click();
-await page.waitForSelector('.ai-server-status[data-state="ok"]', { timeout: 30_000 });
+await panel.getByRole("button", { name: "Check connection" }).click();
+await panel.waitForSelector('.ai-server-status[data-state="ok"]', { timeout: 30_000 });
 check("with the key in SecretStorage the service answers", true, "");
 
-const pageView = await page.evaluate(() => ({
+const pageView = await panel.evaluate(() => ({
   storage: JSON.stringify({ ...localStorage }),
   html: document.documentElement.outerHTML,
 }));
@@ -207,18 +235,18 @@ check(
   "found in the webview",
 );
 
-await page.getByRole("combobox", { name: "Model" }).selectOption("vsc-model");
-if ((await page.locator(".ai-server[open]").count()) > 0) {
+await panel.getByRole("combobox", { name: "Model" }).selectOption("vsc-model");
+if ((await panel.locator(".ai-server[open]").count()) > 0) {
   // Open, the settings have the panel; the conversation is a click away.
-  await page.getByRole("button", { name: "Back to the conversation" }).click();
+  await panel.getByRole("button", { name: "Back to the conversation" }).click();
 }
-await page.locator(".ai-composer textarea").fill("add a step from VS Code");
-await page.getByRole("button", { name: "Send", exact: true }).click();
-await page.waitForSelector(".ai-assistant.done, .ai-assistant.error", { timeout: 60_000 });
+await panel.locator(".ai-composer textarea").fill("add a step from VS Code");
+await panel.getByRole("button", { name: "Send", exact: true }).click();
+await panel.waitForSelector(".ai-assistant.done, .ai-assistant.error", { timeout: 60_000 });
 const chat = seen.filter((s) => s.url.endsWith("/chat/completions")).at(-1);
 check(
   "the answer lands, and the extension host sent the key",
-  (await page.locator(".ai-assistant.done").count()) === 1 && chat?.key === SECRET,
+  (await panel.locator(".ai-assistant.done").count()) === 1 && chat?.key === SECRET,
   JSON.stringify(chat),
 );
 
@@ -226,17 +254,17 @@ check(
 
 const as = authorizationServer();
 await as.start();
-if ((await page.locator(".ai-server[open]").count()) === 0) {
-  await page.locator(".ai-server summary").click();
+if ((await panel.locator(".ai-server[open]").count()) === 0) {
+  await panel.locator(".ai-server summary").click();
 }
-await page.getByRole("button", { name: "Add service" }).click();
+await panel.getByRole("button", { name: "Add service" }).click();
 await field("Address").fill(`${as.base}/v1`);
-await page.getByRole("combobox", { name: "Authentication" }).selectOption("oauth");
+await panel.getByRole("combobox", { name: "Authentication" }).selectOption("oauth");
 await field("Scopes").fill("models.read");
-await page.getByRole("button", { name: "Sign in" }).click();
-await page.waitForSelector('[data-auth="signed-in"]', { timeout: 60_000 });
-await page.getByRole("button", { name: "Check connection" }).click();
-await page.waitForSelector('.ai-server-status[data-state="ok"]', { timeout: 30_000 });
+await panel.getByRole("button", { name: "Sign in" }).click();
+await panel.waitForSelector('[data-auth="signed-in"]', { timeout: 60_000 });
+await panel.getByRole("button", { name: "Check connection" }).click();
+await panel.waitForSelector('.ai-server-status[data-state="ok"]', { timeout: 30_000 });
 check(
   "OAuth signs in through the browser and the extension host calls the service with the token",
   as.registered.length === 1 &&
@@ -244,7 +272,7 @@ check(
   JSON.stringify(as.log.map((l) => l.path)),
 );
 const tokens = as.issued;
-const afterSignIn = await page.evaluate(() => ({
+const afterSignIn = await panel.evaluate(() => ({
   storage: JSON.stringify({ ...localStorage }),
   html: document.documentElement.outerHTML,
 }));
