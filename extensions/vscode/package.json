@@ -2,7 +2,7 @@
   "name": "mermaid-mcp-canvas",
   "displayName": "Mermaid MCP Canvas",
   "description": "Edit Mermaid diagrams on a canvas, with two-way sync to the text — in a .mmd file, or in a ```mermaid block inside your Markdown. The file stays ordinary, and VS Code keeps owning it.",
-  "version": "1.10.5",
+  "version": "1.10.13",
   "publisher": "xmheilong",
   "license": "MIT",
   "private": true,
@@ -49,15 +49,20 @@
           "default": true,
           "description": "%config.codeLens.description%"
         },
-        "mermaid-mcp-canvas.bridgePort": {
-          "type": "number",
-          "default": 47821,
-          "description": "%config.bridgePort.description%"
-        },
         "mermaid-mcp-canvas.codebuddyCommand": {
           "type": "string",
           "default": "",
           "description": "%config.codebuddyCommand.description%"
+        },
+        "mermaid-mcp-canvas.opencodeCommand": {
+          "type": "string",
+          "default": "",
+          "description": "%config.opencodeCommand.description%"
+        },
+        "mermaid-mcp-canvas.opencodeModel": {
+          "type": "string",
+          "default": "",
+          "description": "%config.opencodeModel.description%"
         }
       }
     },
@@ -124,14 +129,10 @@
     "version:sync": "node scripts/sync-version.mjs",
     "version:check": "node scripts/sync-version.mjs --check",
     "bundle": "node scripts/bundle-app.mjs",
-    "bundle:validator": "node scripts/bundle-validator.mjs",
     "compile": "tsc -p .",
-    "build": "npm run version:sync && npm run bundle && npm run bundle:validator && npm run compile",
+    "build": "npm run version:sync && npm run bundle && npm run compile",
     "typecheck": "tsc -p . --noEmit",
     "package": "npm run build && vsce package --out mermaid-mcp-canvas.vsix"
-  },
-  "dependencies": {
-    "jsdom": "^31.0.1"
   },
   "devDependencies": {
     "@types/node": "^26.1.2",

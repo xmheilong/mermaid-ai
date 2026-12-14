@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useGraphStore } from "../store";
 import { fakeProvider } from "./fake";
+import { splitAnswer } from "./answer";
 import { DEFAULT_AI_MODEL } from "./types";
 
 const START = "flowchart TD\n  a[Start] --> b[Done]\n";
@@ -48,32 +49,37 @@ describe("the Generate conversation slice", () => {
     const run = useGraphStore.getState().aiGenerate("make the checkout clearer");
     const fresh = useGraphStore.getState();
     expect(fresh.aiTurns).toHaveLength(1);
-    // (The first tokens arrive within the same tick, so the code is not
+    // (The first tokens arrive within the same tick, so the answer is not
     // necessarily empty here — but the bubble is still in progress.)
     expect(fresh.aiTurns[0]).toMatchObject({
       request: "make the checkout clearer",
       state: "working",
-      attempts: 1,
     });
     await run;
     const s = useGraphStore.getState();
     expect(s.aiTurns).toHaveLength(1);
     expect(s.aiTurns[0].state).toBe("done");
-    expect(s.aiTurns[0].code.startsWith("flowchart TD")).toBe(true);
+    expect(s.aiTurns[0].answer).toContain("```mermaid");
     expect(s.aiTurns[0].error).toBeNull();
-    expect(s.aiTurns[0].attempts).toBe(1);
   });
 
-  it("answers a question about the diagram and leaves the drawing alone", async () => {
+  it("leaves the drawing exactly as it was", async () => {
     const before = useGraphStore.getState().code;
-    await useGraphStore.getState().aiGenerate("解释一下这张图");
+    const beforeFit = useGraphStore.getState().fitSeq;
+    await useGraphStore.getState().aiGenerate("make the checkout clearer");
     const s = useGraphStore.getState();
+    // The answer is shown, not applied: the canvas belongs to the person.
     expect(s.code).toBe(before);
-    expect(s.aiTurns).toHaveLength(1);
-    expect(s.aiTurns[0]).toMatchObject({ state: "done", codeBefore: null });
-    expect(s.aiTurns[0].answer).toBeTruthy();
-    // Nothing was applied, so there is no change list and no way back.
-    expect(s.aiTurns[0].changes).toBeUndefined();
+    expect(s.aiTurns[0].state).toBe("done");
+    // Nor does it ask the canvas to re-fit around a drawing that did not change.
+    expect(s.fitSeq).toBe(beforeFit);
+  });
+
+  it("splits its answer into words and the diagram it proposes", async () => {
+    await useGraphStore.getState().aiGenerate("make the checkout clearer");
+    const { prose, code } = splitAnswer(useGraphStore.getState().aiTurns[0].answer);
+    expect(prose).toContain("Here is the shape");
+    expect(code?.startsWith("flowchart TD")).toBe(true);
   });
 
   it("does not show the model the positions comment", async () => {
@@ -96,112 +102,33 @@ describe("the Generate conversation slice", () => {
     const turns = useGraphStore.getState().aiTurns;
     expect(turns).toHaveLength(2);
     expect(turns[0].request).toBe("make the checkout clearer");
-    expect(turns[0].code.startsWith("flowchart TD")).toBe(true);
     expect(turns[1].state).toBe("done");
-    expect(turns[1].code.startsWith("sequenceDiagram")).toBe(true);
+    // The second turn is answered against the same document: a follow-up
+    // describes what would change, and still does not change it.
+    expect(turns[1].answer).toContain("sequenceDiagram");
+    expect(useGraphStore.getState().code).toBe(START);
     expect(turns.map((t) => t.id)).toEqual([...new Set(turns.map((t) => t.id))]);
   });
 
-  it("a follow-up actually changes the drawing, instead of redrawing it for nothing", async () => {
-    await useGraphStore.getState().aiGenerate("make the checkout clearer");
-    const first = useGraphStore.getState().aiTurns[0].code;
-    await useGraphStore.getState().aiGenerate("colour it blue");
-    const coloured = useGraphStore.getState().aiTurns[1].code;
-    expect(coloured).toContain("style a fill:#3b82f6");
-    expect(coloured).not.toBe(first);
-    await useGraphStore.getState().aiGenerate("add another step");
-    const grown = useGraphStore.getState().aiTurns[2].code;
-    expect(grown).toContain('--> x1["More"]');
-    expect(grown).not.toBe(coloured);
-    // Each turn edits the document on screen — and the document on screen is
-    // now whatever the turn before it left there.
-    expect(useGraphStore.getState().code).toBe(grown);
-  });
-
-  it("retries a broken first draw and still lands", async () => {
-    await useGraphStore.getState().aiGenerate("fail once, then get it right");
-    const turn = useGraphStore.getState().aiTurns[0];
-    expect(turn.state).toBe("done");
-    expect(turn.code.startsWith("flowchart TD")).toBe(true);
-    expect(turn.attempts).toBe(2);
-  });
-
-  it("reports a persistent bad draw and shows the refused code", async () => {
-    await useGraphStore.getState().aiGenerate("never parses, always answer broken");
+  it("reports a failed turn and leaves the document alone", async () => {
+    vi.spyOn(fakeProvider, "generate").mockRejectedValueOnce(new Error("the engine is down"));
+    const before = useGraphStore.getState().code;
+    await useGraphStore.getState().aiGenerate("why does this loop?");
     const turn = useGraphStore.getState().aiTurns[0];
     expect(turn.state).toBe("error");
-    expect(turn.error).toBeTruthy();
-    expect(turn.attempts).toBe(3);
-    // The last draw is shown back, so the failure is not opaque.
-    expect(turn.code).toContain("--> -->");
-  });
-
-  it("an answer lands on the canvas by itself, as one undoable step", async () => {
-    const before = useGraphStore.getState().code;
-    await useGraphStore.getState().aiGenerate("make the checkout clearer");
-    const turn = useGraphStore.getState().aiTurns[0];
-    const s = useGraphStore.getState();
-    // Nothing was pressed: a turn is an instruction to change the drawing.
-    expect(s.code).toBe(turn.code);
-    expect(s.code).not.toBe(before);
-    expect(turn.codeBefore).toBe(before);
-    // Ordinary undo still covers the whole replacement.
-    await s.undo();
+    expect(turn.error).toBe("the engine is down");
     expect(useGraphStore.getState().code).toBe(before);
-  });
-
-  it("asks the canvas to fit the drawing it just replaced", async () => {
-    const before = useGraphStore.getState().fitSeq;
-    await useGraphStore.getState().aiGenerate("make the checkout clearer");
-    expect(useGraphStore.getState().fitSeq).toBeGreaterThan(before);
-  });
-
-  it("a failed follow-up leaves the answer that did land in place", async () => {
-    await useGraphStore.getState().aiGenerate("make the checkout clearer");
-    const first = useGraphStore.getState().aiTurns[0];
-    await useGraphStore.getState().aiGenerate("never parses, always answer broken");
-    expect(useGraphStore.getState().code).toBe(first.code);
-  });
-
-  it("a turn that never drew leaves the document alone", async () => {
-    const before = useGraphStore.getState().code;
-    await useGraphStore.getState().aiGenerate("never parses, always answer broken");
-    const turn = useGraphStore.getState().aiTurns[0];
-    expect(turn.state).toBe("error");
-    // Nothing reached the canvas, so there is nothing to offer a way back to.
-    expect(turn.codeBefore).toBeNull();
-    expect(useGraphStore.getState().code).toBe(before);
-  });
-
-  it("one turn can be taken back on its own, and only once", async () => {
-    const before = useGraphStore.getState().code;
-    await useGraphStore.getState().aiGenerate("make the checkout clearer");
-    const turn = useGraphStore.getState().aiTurns[0];
-    useGraphStore.getState().aiUndoTurn(turn.id);
-    await waitFor(() => useGraphStore.getState().code === before);
-    // The offer is spent: undoing twice would restore a document that is no
-    // longer the one this turn came before.
-    expect(useGraphStore.getState().aiTurns[0].codeBefore).toBeNull();
-  });
-
-  it("undoing an unknown turn does nothing", () => {
-    useGraphStore.getState().aiUndoTurn("ai-999");
-    expect(useGraphStore.getState().code).toBe(START);
   });
 
   it("New conversation wipes the thread and leaves the document alone", async () => {
     await useGraphStore.getState().aiGenerate("make the checkout clearer");
-    // The answer is already on the canvas, and forgetting the conversation is
-    // no reason to take the drawing back off whoever asked for it.
-    const drawn = useGraphStore.getState().code;
-    expect(drawn).not.toBe(START);
     useGraphStore.getState().aiClear();
     expect(useGraphStore.getState().aiTurns).toEqual([]);
-    expect(useGraphStore.getState().code).toBe(drawn);
+    expect(useGraphStore.getState().code).toBe(START);
   });
 
-  it("Cancel stops a run without touching the document, and the half-drawn turn never lands", async () => {
-    useGraphStore.getState().aiGenerate("never parses, always answer broken");
+  it("Cancel stops a run without touching the document, and the half-answered turn never lands", async () => {
+    useGraphStore.getState().aiGenerate("make the checkout clearer");
     useGraphStore.getState().aiCancel();
     await waitFor(() => useGraphStore.getState().aiTurns.length === 0);
     const s = useGraphStore.getState();
@@ -209,19 +136,19 @@ describe("the Generate conversation slice", () => {
     expect(s.code).toBe(START);
   });
 
-  it("a new generation cuts the running one off", async () => {
-    const a = useGraphStore.getState().aiGenerate("never parses, always answer broken");
+  it("a new request cuts the running one off", async () => {
+    const a = useGraphStore.getState().aiGenerate("make the checkout clearer");
     await new Promise((r) => setTimeout(r, 5));
     const b = useGraphStore.getState().aiGenerate("a sign-in flow as a sequence diagram");
     await b;
     const turns = useGraphStore.getState().aiTurns;
     expect(turns).toHaveLength(1);
-    expect(turns[0].code.startsWith("sequenceDiagram")).toBe(true);
+    expect(turns[0].answer).toContain("sequenceDiagram");
     await a;
     // The cancelled run did not clobber the finished one afterwards.
     const lasts = useGraphStore.getState().aiTurns;
     expect(lasts).toHaveLength(1);
-    expect(lasts[0].code.startsWith("sequenceDiagram")).toBe(true);
+    expect(lasts[0].answer).toContain("sequenceDiagram");
   });
 
   it("remembers the chosen model for the next run", async () => {

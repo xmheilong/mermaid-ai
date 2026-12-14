@@ -8,7 +8,7 @@
  * Run:  npm run dev, then npx tsx tests/e2e-pan.mts
  */
 import { chromium, type Frame, type Page } from "playwright";
-import { BASE, CHANNEL, codeUrl } from "./env.mts";
+import { APP_ORIGIN, CHANNEL, codeUrl } from "./env.mts";
 
 const FLOW = `flowchart LR
   a[Alpha] --> b[Beta]
@@ -158,12 +158,12 @@ async function standalone(touch: boolean) {
 async function embedded(params: string) {
   const context = await browser.newContext({ viewport: { width: 1400, height: 900 } });
   const page = await context.newPage();
-  const hostUrl = `${BASE}/__pan-host.html`;
+  const hostUrl = `${APP_ORIGIN}/__pan-host.html`;
   await page.route(hostUrl, (route) =>
     route.fulfill({
       contentType: "text/html",
       body: `<!doctype html><html><body style="margin:0">
-<iframe src="/?embed=1&origin=${encodeURIComponent(BASE)}${params}" style="border:0;width:1400px;height:900px"></iframe>
+<iframe src="/?embed=1&origin=${encodeURIComponent(APP_ORIGIN)}${params}" style="border:0;width:1400px;height:900px"></iframe>
 <script>
   const code = ${JSON.stringify(FLOW)};
   addEventListener("message", (e) => {

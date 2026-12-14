@@ -8,8 +8,9 @@
  * put the whole icon library into `mermaid-mcp-canvas-render`, a package that uses Mermaid
  * as a parser and draws with its own emitter.
  *
- * The editor still needs this: the preview tab, the read-only view for families
- * the canvas cannot edit, and the "mermaid" export source all draw here.
+ * The editor still needs this: the read-only view for families the canvas
+ * cannot edit, the import dialog, and the "mermaid" export source all draw
+ * here.
  */
 import { carriedIconPack, normaliseIconRefs } from "../iconRefs";
 import { CUSTOM } from "./iconLibrary";
@@ -25,7 +26,7 @@ import { withMermaid } from "./fromMermaid";
  * that only ever uses Mermaid as a *parser* and draws with its own emitter.
  *
  * So they are registered here, on the path that needs them: Mermaid's own
- * renderer, which is what the preview tab and the read-only families use.
+ * renderer, which is what the read-only families and the import dialog use.
  */
 let vendorRegistered = false;
 

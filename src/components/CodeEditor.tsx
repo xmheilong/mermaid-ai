@@ -2,7 +2,8 @@ import { useEffect, useRef } from "react";
 import { EditorView, basicSetup } from "codemirror";
 import { Annotation, Compartment, EditorState, Prec } from "@codemirror/state";
 import { keymap } from "@codemirror/view";
-import { syntaxHighlighting } from "@codemirror/language";
+import { indentUnit, syntaxHighlighting } from "@codemirror/language";
+import { indentWithTab } from "@codemirror/commands";
 import { mermaid } from "codemirror-lang-mermaid";
 import { oneDark } from "@codemirror/theme-one-dark";
 import { useThemeStore } from "../theme";
@@ -165,6 +166,9 @@ export function CodeEditor({
         doc: value,
         extensions: [
           basicSetup,
+          // Mermaid's own examples indent two spaces, and a Tab in the editor
+          // should produce exactly that rather than moving focus away.
+          indentUnit.of("  "),
           metaFold(),
           // The rows the canvas selection lights up, held and mapped by the
           // field so they follow the text the user edits underneath.
@@ -192,7 +196,7 @@ export function CodeEditor({
             // Same precedence as the theme above and declared after it, so the
             // chosen size wins over the default one either would otherwise set.
             fontSize.of(fontTheme(usePrefs.getState().editorFontSize)),
-            keymap.of(zoomKeymap),
+            keymap.of([indentWithTab, ...zoomKeymap]),
           ]),
           // Ctrl+wheel, the other half of the convention. Only with the
           // modifier: a bare wheel over code scrolls it.

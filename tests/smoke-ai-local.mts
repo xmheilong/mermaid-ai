@@ -123,7 +123,6 @@ const timeline: string[] = [];
 const deadline = Date.now() + 30 * 60_000;
 let settled = "none" as "done" | "error" | "none";
 let answer = "";
-let appliedNotes = 0;
 let device: string | null = null;
 let errorText = "";
 while (Date.now() < deadline) {
@@ -162,13 +161,9 @@ while (Date.now() < deadline) {
   }
   if ((await page.locator(".ai-assistant.done").count()) > 0) {
     settled = "done";
-    // The answer is not drawn again in the bubble: it goes straight into the
-    // document, so read it back from the editor, line by line.
-    appliedNotes = await page.locator(".ai-assistant .ai-applied").count();
-    // The editor is mounted only on the Code tab, so go and look there.
-    await page.locator("#tab-code").click();
-    await page.waitForSelector(".cm-content .cm-line", { timeout: 30_000 });
-    answer = (await page.locator(".cm-content .cm-line").allTextContents()).join("\n");
+    // The answer is shown in the bubble, with the diagram it proposes. The
+    // document is the person's: a turn does not change it.
+    answer = (await page.locator(".ai-answer").innerText()).trim();
     break;
   }
   if ((await page.locator(".ai-assistant.error").count()) > 0) {
@@ -191,12 +186,8 @@ check(
   `statuses = ${[...statusSeen].join(", ") || "none"}`,
 );
 if (settled === "done") {
-  check(
-    "a valid draw landed in the document",
-    answer.startsWith("flowchart TD"),
-    answer.slice(0, 60),
-  );
-  check("the bubble says it landed", appliedNotes === 1, "no .ai-applied note");
+  check("the answer proposes a flowchart", /flowchart TD/.test(answer), answer.slice(0, 60));
+  check("the bubble shows the answer", answer.length > 0, "empty .ai-answer");
   let canvasPainted = false;
   try {
     await page.waitForSelector(".react-flow__node", { timeout: 30_000 });
@@ -204,7 +195,7 @@ if (settled === "done") {
   } catch {
     /* fall through */
   }
-  check("the canvas paints it", canvasPainted, "no .react-flow__node");
+  check("the canvas still paints the document", canvasPainted, "no .react-flow__node");
 } else {
   check("the failure is reported, not hidden", errorText.length > 0, JSON.stringify(errorText));
 }

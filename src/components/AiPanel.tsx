@@ -1,18 +1,25 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useGraphStore } from "../store";
 import { aiMode } from "../ai/provider";
 import {
   browserEngineAvailable,
   codebuddyEngineAvailable,
   hostSynced,
+  opencodeEngineAvailable,
   LOCAL_CONNECTION_ID,
   remoteEngineAvailable,
   useAiEngine,
   type AiEngine,
 } from "../ai/engine";
-import { hostAi } from "../ai/hostBridge";
-import { hasChanges, type DiagramChanges } from "../ai/changes";
+import {
+  hostAi,
+  type AcpConversation,
+  type AcpEngine,
+  type AcpSessions,
+} from "../ai/hostBridge";
 import { suggestions } from "../ai/suggest";
+import { splitAnswer } from "../ai/answer";
+import { CanvasPreview } from "./CanvasPreview";
 import { AiRemoteSettings } from "./AiRemoteSettings";
 import {
   isLocalUrl,
@@ -29,15 +36,13 @@ import { useT } from "../i18n";
 
 /**
  * The Generate panel, as the conversation two people would have about a
- * diagram: what you asked, what became of the drawing, and a composer
- * underneath to ask the next thing.
+ * diagram: what you asked, what was said, and a composer underneath to ask
+ * the next thing.
  *
- * What it deliberately does not do is show you the diagram. The diagram is
- * already on the canvas at full size, and an answer now applies itself there,
- * so a preview here would be a second, smaller copy of the thing being looked
- * at — and an "Insert" button would be a button for making your own request
- * take effect. Each exchange carries its own way back instead, which is the
- * part that actually needed a control.
+ * It answers; it does not edit. The canvas is the person's, so an answer that
+ * proposes a different shape is shown here as its source and a read-only
+ * picture, and the drawing stays exactly as they left it. That is also why no
+ * exchange carries a "way back": nothing was put anywhere.
  */
 export function AiPanel() {
   const turns = useGraphStore((s) => s.aiTurns);
@@ -46,7 +51,6 @@ export function AiPanel() {
   const setModel = useGraphStore((s) => s.setAiModel);
   const send = useGraphStore((s) => s.aiGenerate);
   const cancel = useGraphStore((s) => s.aiCancel);
-  const undoTurn = useGraphStore((s) => s.aiUndoTurn);
   const clear = useGraphStore((s) => s.aiClear);
   const engine = useAiEngine((s) => s.engine);
   const setEngine = useAiEngine((s) => s.setEngine);
@@ -54,36 +58,135 @@ export function AiPanel() {
   const remote = useAiEngine((s) => s.connections.find((c) => c.id === s.connectionId) ?? null);
   const [request, setRequest] = useState("");
   const t = useT();
-  // Whether this window can borrow its CodeBuddy conversation. A property of
-  // the window rather than of the diagram, but not a fixed one: the folder can
-  // be opened in CodeBuddy while the panel is already up, so the answer is
-  // asked again whenever the engine changes — selecting CodeBuddy is exactly
-  // when the user wants to know whether it can answer now.
+  // Whether this window can borrow an agent over ACP. A property of the
+  // window rather than of the diagram, but not a fixed one: the folder can be
+  // opened in CodeBuddy while the panel is already up, so the answer is asked
+  // again whenever the engine changes — selecting one is exactly when the user
+  // wants to know whether it can answer now.
+  const onAcp = engine === "codebuddy" || engine === "opencode";
+  const acpEngine: AcpEngine = engine === "opencode" ? "opencode" : "codebuddy";
   const [acp, setAcp] = useState<{ available: boolean; detail: string } | null>(null);
   useEffect(() => {
+    setAcp(null);
     const ai = hostAi();
-    if (!ai?.acpStatus) return;
+    if (!onAcp || !ai?.acpStatus) return;
     let live = true;
-    void ai.acpStatus().then(
+    void ai.acpStatus(acpEngine).then(
       (status) => live && setAcp(status),
       () => live && setAcp({ available: false, detail: "no-window" }),
     );
     return () => {
       live = false;
     };
-  }, [engine]);
+  }, [onAcp, acpEngine]);
+
+  // Which conversation this document writes into. Listing costs one CLI
+  // process per open window, so it happens when the picker is shown and when
+  // the person asks for it again — never on every keystroke.
+  const [sessions, setSessions] = useState<AcpSessions | null>(null);
+  const [choice, setChoice] = useState<string>("auto");
+  const [listing, setListing] = useState(false);
+  const loadSessions = useCallback(async () => {
+    const ai = hostAi();
+    if (!onAcp || !ai?.acpSessions) return;
+    setListing(true);
+    try {
+      const listed = await ai.acpSessions(acpEngine);
+      setSessions(listed);
+      setChoice(listed.choice ? (listed.choice.sessionId ?? "new") : "auto");
+    } catch {
+      // The line above the picker already says why nothing can answer.
+    } finally {
+      setListing(false);
+    }
+  }, [onAcp, acpEngine]);
 
   const mode = aiMode();
   const working = (turns[turns.length - 1]?.state ?? null) === "working";
   const onServer = engine === "server";
   const onRemote = engine === "remote";
   const onBrowser = engine === "browser";
-  const onCodebuddy = engine === "codebuddy";
+  const conversations: AcpConversation[] =
+    sessions?.projects.flatMap((project) => project.sessions) ?? [];
+  const chosen =
+    choice === "auto" || choice === "new"
+      ? null
+      : (conversations.find((s) => s.sessionId === choice) ?? null);
+  // A conversation someone else is answering cannot take this turn: the CLI
+  // would queue behind it or refuse, and either way the wrong thread would
+  // look like it was picked.
+  const chosenRunning = chosen?.running === true;
+  // Another engine means another list and another remembered conversation;
+  // the old one is not shown while the new one is being read.
+  useEffect(() => {
+    setSessions(null);
+    setChoice("auto");
+  }, [engine]);
+  useEffect(() => {
+    if (!onAcp || acp?.available !== true) return;
+    void loadSessions();
+  }, [onAcp, acp?.available, loadSessions]);
+  // After a turn the list has changed: a conversation picked as "new" exists
+  // now, and the extension has bound this document to it.
+  const wasWorking = useRef(false);
+  useEffect(() => {
+    if (working) {
+      wasWorking.current = true;
+      return;
+    }
+    if (!wasWorking.current) return;
+    wasWorking.current = false;
+    if (onAcp) void loadSessions();
+  }, [working, onAcp, loadSessions]);
+
+  const pick = (value: string) => {
+    setChoice(value);
+    const ai = hostAi();
+    if (!ai?.acpChoose) return;
+    if (value === "auto" || value === "new") {
+      void ai.acpChoose(value, acpEngine);
+      return;
+    }
+    const project = sessions?.projects.find((p) =>
+      p.sessions.some((s) => s.sessionId === value),
+    );
+    if (project) void ai.acpChoose({ folder: project.folder, sessionId: value }, acpEngine);
+  };
+  const acpUnavailable = () =>
+    engine === "opencode"
+      ? t("ai.opencodeNoCli")
+      : t(acp?.detail === "no-cli" ? "ai.codebuddyNoCli" : "ai.codebuddyNoWindow");
+  const conversationLabel = (session: AcpConversation) =>
+    [
+      session.title.trim() || t("ai.conversationUntitled"),
+      session.running ? t("ai.conversationRunning") : "",
+      session.missing ? t("ai.conversationMissing") : "",
+    ]
+      .filter(Boolean)
+      .join(" — ");
+  const failure = (turn: { reason?: string | null; error?: string | null }) => {
+    if (onAcp) {
+      if (turn.reason === "session-gone")
+        return t(engine === "opencode" ? "ai.opencodeSessionGone" : "ai.codebuddySessionGone");
+      if (turn.reason === "folder-gone")
+        return t(engine === "opencode" ? "ai.opencodeFolderGone" : "ai.codebuddyWindowGone");
+      if (turn.reason === "auth") return t("ai.opencodeAuth");
+      return t("ai.failed", { error: turn.error ?? "" });
+    }
+    if (!turn.reason || turn.reason === "http")
+      return t("ai.failed", { error: turn.error ?? "" });
+    if (onRemote)
+      return remoteAdvice(t, turn.reason, remote?.baseUrl ?? "", {
+        problem: turn.error ?? undefined,
+      });
+    return serverAdvice(t, turn.reason, server.baseUrl);
+  };
+
   // Sending with no model chosen would only come back as an error, so the
   // composer waits for one instead. CodeBuddy brings its own model; what it
-  // needs is a window to answer.
-  const ready = onCodebuddy
-    ? acp?.available !== false
+  // needs is a window to answer, and a conversation that is free.
+  const ready = onAcp
+    ? acp?.available !== false && !chosenRunning
     : onServer
       ? server.model !== ""
       : onRemote
@@ -97,6 +200,7 @@ export function AiPanel() {
     // an option that disappears says nothing, while a selected one explains
     // itself ("no window has this folder open") right under the picker.
     ...(codebuddyEngineAvailable() ? (["codebuddy"] as const) : []),
+    ...(opencodeEngineAvailable() ? (["opencode"] as const) : []),
   ];
 
   // The settings and the conversation take turns: open, the settings have the
@@ -117,8 +221,61 @@ export function AiPanel() {
   const suggested = useMemo(() => suggestions(kind, nodes), [kind, nodes]);
   const composer = useRef<HTMLTextAreaElement>(null);
 
+  // The conversation, and whether it follows its own end. Reading back through
+  // an earlier answer is a reason not to be dragged down by the next token, so
+  // the follow only holds while the view is already at the bottom; asking a
+  // new question puts it back, because the person who just asked is looking
+  // for that answer.
+  const thread = useRef<HTMLDivElement>(null);
+  const following = useRef(true);
+  useEffect(() => {
+    const el = thread.current;
+    if (!el) return;
+    const follow = () => {
+      // Nothing to follow while the settings have the panel (`display: none`):
+      // the thread has no height then, and scrolling it would only lose the
+      // place it was left at.
+      if (!following.current || el.clientHeight === 0) return;
+      el.scrollTop = el.scrollHeight;
+    };
+    // An answer arrives in steps that no single event announces: the words
+    // stream, and the picture inside them is measured once it has been parsed,
+    // which can land after the frame that would have scrolled to it. So the
+    // boxes are watched as they grow — that catches the late measurement — and
+    // a few frames of grace follow each render, which covers a growth
+    // committed in the same frame as the scroll.
+    const boxes = new ResizeObserver(follow);
+    const observeBoxes = () => {
+      for (const child of Array.from(el.children)) boxes.observe(child);
+      follow();
+    };
+    const added = new MutationObserver(observeBoxes);
+    added.observe(el, { childList: true });
+
+    let size = -1;
+    let steady = 0;
+    let frame = requestAnimationFrame(function step() {
+      follow();
+      steady = el.scrollHeight === size ? steady + 1 : 0;
+      size = el.scrollHeight;
+      // A running turn can pause mid-sentence, so it counts as unfinished
+      // until it is; once it is, a few quiet frames mean the answer is whole.
+      const working = useGraphStore.getState().aiTurns.at(-1)?.state === "working";
+      if (working || steady < 8) frame = requestAnimationFrame(step);
+    });
+    observeBoxes();
+
+    return () => {
+      boxes.disconnect();
+      added.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [turns.length, working]);
+
   const run = () => {
     if (!request.trim() || !ready) return;
+    // The answer to this one belongs at the end of the conversation.
+    following.current = true;
     // The document behind the request never changes hands here: the store
     // reads it at send time, so a follow-up edits the diagram on screen now.
     void send(request);
@@ -146,6 +303,9 @@ export function AiPanel() {
               )}
               {engines.includes("codebuddy") && (
                 <option value="codebuddy">{t("ai.engineCodebuddy")}</option>
+              )}
+              {engines.includes("opencode") && (
+                <option value="opencode">{t("ai.engineOpencode")}</option>
               )}
             </select>
           </label>
@@ -175,11 +335,63 @@ export function AiPanel() {
         </button>
       </div>
 
-      {onCodebuddy && (
+      {onAcp && acp?.available && (
+        <div className="ai-header ai-conversation">
+          <label className="ai-model">
+            {t("ai.conversation")}
+            <select
+              value={choice}
+              aria-label={t("ai.conversation")}
+              disabled={working || listing}
+              onChange={(e) => pick(e.target.value)}
+            >
+              <option value="auto">{t("ai.conversationAuto")}</option>
+              {(sessions?.projects ?? []).map((project) => (
+                <optgroup key={project.folder} label={project.name}>
+                  {project.sessions.length === 0 ? (
+                    <option value={`empty:${project.folder}`} disabled>
+                      {t("ai.conversationEmpty")}
+                    </option>
+                  ) : (
+                    project.sessions.map((session) => (
+                      <option
+                        key={session.sessionId}
+                        value={session.sessionId}
+                        disabled={session.running && session.sessionId !== choice}
+                      >
+                        {conversationLabel(session)}
+                      </option>
+                    ))
+                  )}
+                </optgroup>
+              ))}
+              <option value="new">{t("ai.conversationNew")}</option>
+            </select>
+          </label>
+          <button
+            type="button"
+            className="editor-action"
+            title={t("ai.conversationRefresh")}
+            aria-label={t("ai.conversationRefresh")}
+            disabled={working || listing}
+            onClick={() => void loadSessions()}
+          >
+            ↻
+          </button>
+        </div>
+      )}
+
+      {onAcp && (
         <p className="ai-seed">
           {acp?.available
-            ? t(acp.detail === "other-window" ? "ai.codebuddyOtherWindow" : "ai.codebuddyReady")
-            : t(acp?.detail === "no-cli" ? "ai.codebuddyNoCli" : "ai.codebuddyNoWindow")}
+            ? engine === "opencode"
+              ? t("ai.opencodeReady")
+              : t(
+                  acp.detail === "other-window"
+                    ? "ai.codebuddyOtherWindow"
+                    : "ai.codebuddyReady",
+                )
+            : acpUnavailable()}
         </p>
       )}
 
@@ -224,7 +436,19 @@ export function AiPanel() {
       {/* A tabstop, because it scrolls: with the settings open it can be a few
           lines tall, and the keyboard must be able to read past the fold.
           A region, not a log: a log would read every streamed token aloud. */}
-      <div className="ai-thread" tabIndex={0} role="region" aria-label={t("ai.thread")}>
+      <div
+        className="ai-thread"
+        tabIndex={0}
+        role="region"
+        aria-label={t("ai.thread")}
+        ref={thread}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          // A few pixels of slack: a last line often ends short of the fold,
+          // and the person has not meant to stop following.
+          following.current = el.scrollHeight - el.scrollTop - el.clientHeight <= 24;
+        }}
+      >
         {turns.length === 0 && (
           <>
             <p className="ai-seed">{t("ai.seed")}</p>
@@ -258,43 +482,20 @@ export function AiPanel() {
               {turn.state === "working" && (
                 <p className="ai-status" role="status">
                   <span className="ai-spinner" aria-hidden="true" />
-                  {turn.attempts > 1 ? t("ai.retrying") : t("ai.generating")}
+                  {t("ai.generating")}
                 </p>
               )}
-              {/* A question is answered here, in words, and the drawing is
-                  left alone; an edit is reported by what it changed. */}
+              {/* The answer: its words, and the diagram it proposes — never
+                  applied, so the canvas is still the person's own. */}
               {(turn.state === "working" || turn.state === "done") && turn.answer && (
-                <p className="ai-answer">{turn.answer}</p>
+                <AnswerBody text={turn.answer} />
               )}
               {turn.state === "error" && (
                 <p className="ai-error">
                   {/* An error status is shown as the service gave it — its
                       own words say more than a generic line could. */}
-                  {!turn.reason || turn.reason === "http" || onCodebuddy
-                    ? t("ai.failed", { error: turn.error ?? "" })
-                    : onRemote
-                      ? remoteAdvice(t, turn.reason, remote?.baseUrl ?? "", {
-                          problem: turn.error ?? undefined,
-                        })
-                      : serverAdvice(t, turn.reason, server.baseUrl)}
+                  {failure(turn)}
                 </p>
-              )}
-              {turn.state === "done" && !turn.answer && (
-                <ChangeSummary changes={turn.changes} />
-              )}
-              {/* Only while this exchange is still the one that put the
-                  current drawing there; once taken back, there is nothing
-                  left for the button to undo. */}
-              {turn.state === "done" && turn.codeBefore !== null && (
-                <div className="ai-actions">
-                  <button
-                    type="button"
-                    title={t("ai.undoTurnHint")}
-                    onClick={() => undoTurn(turn.id)}
-                  >
-                    {t("ai.undoTurn")}
-                  </button>
-                </div>
               )}
             </div>
           </div>
@@ -310,11 +511,13 @@ export function AiPanel() {
           placeholder={
             ready
               ? t("ai.placeholder")
-              : onCodebuddy
-                ? t(acp?.detail === "no-cli" ? "ai.codebuddyNoCli" : "ai.codebuddyNoWindow")
-                : onRemote
-                  ? t("ai.remoteNeedsModel")
-                  : t("ai.serverNeedsModel")
+              : chosenRunning
+                ? t("ai.conversationBusy")
+                : onAcp
+                  ? acpUnavailable()
+                  : onRemote
+                    ? t("ai.remoteNeedsModel")
+                    : t("ai.serverNeedsModel")
           }
           disabled={working || !ready}
           onChange={(e) => setRequest(e.target.value)}
@@ -357,96 +560,26 @@ export function AiPanel() {
  * every preset, so the model list is never typed by hand and a refusal is
  * explained before a request is ever sent.
  */
-/** How many changes an answer lists before it says "and N more". */
-const SHOWN_CHANGES = 8;
-
 /**
- * What an answer changed, said in the conversation: added, renamed and
- * removed nodes and connections, by their labels — a new one a click away on
- * the canvas. The canvas marks the same ones until the next thing done there.
+ * One answer: its words, and the document it suggests.
+ *
+ * The suggestion is drawn with the same components as the editor's canvas, so
+ * what is shown here is the picture the person would get — read-only, because
+ * accepting it is their edit to make. The source sits above the picture: a
+ * small diagram is easier to judge from its boxes, a large one from its lines.
  */
-function ChangeSummary({ changes }: { changes: DiagramChanges | null | undefined }) {
-  const t = useT();
-  const show = useGraphStore((s) => s.aiShowChange);
-  if (changes === undefined) {
-    return (
-      <p className="ai-applied" role="status">
-        {t("ai.applied")}
-      </p>
-    );
-  }
-  if (changes === null || !hasChanges(changes)) {
-    return (
-      <p className="ai-applied" role="status">
-        {changes === null ? t("ai.changesRedrawn") : t("ai.changesNone")}
-      </p>
-    );
-  }
-  const gone = new Set(changes.removedNodes.map((n) => n.id));
-  type Item = {
-    kind: "added" | "renamed" | "removed";
-    text: string;
-    target?: { node: string } | { source: string; target: string };
-  };
-  const link = (e: { from: string; to: string; label: string }) =>
-    e.label ? `${e.from} → ${e.to} (${e.label})` : `${e.from} → ${e.to}`;
-  const items: Item[] = [
-    ...changes.addedNodes.map((n) => ({
-      kind: "added" as const,
-      text: n.label,
-      target: { node: n.id },
-    })),
-    ...changes.addedEdges.map((e) => ({
-      kind: "added" as const,
-      text: link(e),
-      target: { source: e.source, target: e.target },
-    })),
-    ...changes.renamedNodes.map((n) => ({
-      kind: "renamed" as const,
-      text: `${n.was} → ${n.label}`,
-      target: { node: n.id },
-    })),
-    ...changes.removedNodes.map((n) => ({ kind: "removed" as const, text: n.label })),
-    // A removed node takes its connections with it; saying each is noise.
-    ...changes.removedEdges
-      .filter((e) => !gone.has(e.source) && !gone.has(e.target))
-      .map((e) => ({ kind: "removed" as const, text: link(e) })),
-  ];
-  const marks = { added: "+", renamed: "✎", removed: "−" };
-  const words = {
-    added: t("ai.changeAdded"),
-    renamed: t("ai.changeRenamed"),
-    removed: t("ai.changeRemoved"),
-  };
+function AnswerBody({ text }: { text: string }) {
+  const { prose, code } = useMemo(() => splitAnswer(text), [text]);
   return (
-    <div className="ai-changes" role="status">
-      <p className="ai-changes-title">{t("ai.changesTitle")}</p>
-      <ul>
-        {items.slice(0, SHOWN_CHANGES).map((item, i) => (
-          <li key={i} className={`ai-change ai-change--${item.kind}`}>
-            <span className="ai-change-mark" aria-hidden="true">
-              {marks[item.kind]}
-            </span>
-            <span className="visually-hidden">{words[item.kind]}: </span>
-            {item.target ? (
-              <button
-                type="button"
-                className="ai-change-link"
-                title={t("ai.changeShow")}
-                onClick={() => show(item.target!)}
-              >
-                {item.text}
-              </button>
-            ) : (
-              <span className="ai-change-text">{item.text}</span>
-            )}
-          </li>
-        ))}
-      </ul>
-      {items.length > SHOWN_CHANGES && (
-        <p className="ai-changes-more">
-          {t("ai.changesMore", { count: items.length - SHOWN_CHANGES })}
-        </p>
+    <div className="ai-answer">
+      {prose && <p className="ai-answer-prose">{prose}</p>}
+      {code && (
+        <>
+          <pre className="ai-answer-code">{code}</pre>
+          <div className="ai-answer-preview">
+            <CanvasPreview code={code} />
+          </div>
+        </>
       )}
     </div>
   );

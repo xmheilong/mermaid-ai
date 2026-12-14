@@ -26,6 +26,109 @@ CSS class names and internal store shape are _not_ public API.
 
 ## [Unreleased]
 
+### Added
+
+- **The Generate panel borrows OpenCode too.** OpenCode's CLI speaks the same
+  ACP the CodeBuddy bridge already used (`opencode acp`), so the second engine
+  is a second launch spec rather than a second client: the picker lists every
+  conversation in OpenCode's global store, grouped by the folder it was started
+  in, and the chosen one is remembered per document and per engine
+  (`extensions/vscode/src/opencode.ts`). A new conversation keeps OpenCode's
+  model or the one named in `mermaid-mcp-canvas.opencodeModel` — OpenCode's
+  config default may want an env key the window does not have, and the panel
+  now says that plainly instead of failing with a bare ACP error. The READMEs
+  record one gap that comes with it: the turn is written into the chosen
+  conversation, but OpenCode's window does not display turns written by the
+  separate ACP process, even after the conversation is reopened.
+
+- **The CodeBuddy engine answers in a conversation you choose.** Every turn
+  used to join the workspace's newest idle conversation, so two diagrams asked
+  at once wrote into the same thread and an old chat could receive a question
+  meant for the canvas. The Generate panel now lists the conversations of every
+  running CodeBuddy window, grouped by project, and each document remembers the
+  one you pick (`extensions/vscode/src/ai.ts`). "Start a new conversation" gives
+  a diagram a thread of its own; "follow the newest idle conversation" keeps the
+  old behaviour. A thread that is mid-answer is marked and cannot be chosen, a
+  chosen thread that disappears says so instead of silently joining another, and
+  a window that has closed is reported before the CLI can fall back to a
+  different one. The list costs one `session/list` per window
+  (`extensions/vscode/src/acp.ts`).
+
+### Changed
+
+- **The answering prompt says each rule once.** A Generate turn sent the model
+  two overlapping instructions: the American-English preamble written by the
+  ACP client ("…read-only beside the canvas, which the person changes
+  themselves…") and the chat's own system message ("…displayed read-only
+  beside the answer and applied by nobody…"). Both covered the same four
+  things in different words, so the model had two versions of one rule to
+  reconcile and 156 words to do it in. The contract now lives in one place —
+  the chat (`src/ai/explain.ts`) — and the ACP prompt adds only what a
+  borrowed agent needs and a plain model does not: no tools, no file writes,
+  answer in the conversation. 107 words, "read-only" once. The dead `edit`
+  half of that prompt, and the `mode` option that carried it through every
+  provider, are gone with the edit path they served.
+
+### Fixed
+
+- **The conversation follows its own end again.** An answer that ran past the
+  bottom of the Generate panel stayed out of sight: nothing scrolled, so a long
+  reply — or simply the third question in a row — arrived below the fold and
+  the panel looked as if it had stopped answering. The thread now follows what
+  it receives: it watches the turn boxes as they grow (the words stream, and
+  the picture inside an answer is measured only after it parses), guards the
+  few frames around each render, and stops following the moment the reader
+  scrolls up to reread something — a new question starts it again.
+
+### Changed
+
+- **The side panel is the source and the chat.** The Preview and Outline tabs
+  are gone: the canvas is the picture, and the source already says what the
+  outline repeated. Mermaid's own rendering is still one button away in the
+  source tab's toolbar, over the panel rather than in a tab of its own. The
+  remaining tabs are "Mermaid图" (the source) and "对话" (the chat formerly
+  called Generate). The diagram's own properties stay under the source tab.
+
+- **The interface starts in Chinese.** The catalogue is loaded with the first
+  paint rather than after it, so the window opens in Chinese without a flash
+  of English. A language chosen from the toolbar is still remembered, an
+  embedding window gets the same default, and a link may ask for another
+  (`?lang=en`).
+
+- **Tab indents two spaces in the Mermaid editor.** It used to move focus out
+  of the editor; it now inserts the two-space unit Mermaid's own examples use,
+  and Shift+Tab unindents.
+
+- **The diagram's own properties stay with the Mermaid tab.** The panel under
+  the source — `accTitle`, `accDescr` — used to sit at the bottom of the side
+  column whichever tab was open, so Preview, Outline and Generate each gave up
+  part of their height to fields none of them showed. It now appears only under
+  the Mermaid tab and leaves the column to the others. A selected node or edge
+  still opens its own fields on any tab: those are about the element, not the
+  diagram.
+
+- **Generate answers; it no longer edits.** A turn used to be classified by its
+  wording — a question was answered, anything else was taken as an instruction
+  and its answer replaced the document. A statement that was not a question
+  ("this looks right to me") therefore rewrote the drawing. There is no
+  classification any more: every turn is a question, the answer is prose, and
+  an answer that proposes a different shape is shown with its source and a
+  read-only preview. The canvas belongs to the person, so a turn has no Apply
+  and no per-turn Undo, because nothing is put on it. The heuristics
+  (`src/ai/intent.ts`), the edit pipeline (`generate.ts`, `style.ts`,
+  `changes.ts`) and their tests are gone with it.
+
+- **The MCP server, the loopback bridge and the agent tools are gone.** The
+  canvas's write access is the person's, so `write_diagram` and `vscode_edit`
+  had no place here, and the read tools were already covered by the
+  conversation: a Generate turn hands the current source to the agent, and a
+  saved file is ordinary text any agent can read. That removes the `47821`
+  port and everything that came with it — two windows fighting over it, an
+  agent's write landing in another project, eight tools and their stdio
+  twin, `e2e-vscode-sync`, the `bridgePort` setting, and the child-process
+  validator (and its `jsdom` dependency), which existed only to serve
+  `write_diagram`.
+
 ### Fixed
 
 - **The CodeBuddy engine answers from any running CodeBuddy window.** It used

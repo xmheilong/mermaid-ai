@@ -25,9 +25,9 @@ let chain: Promise<unknown> = Promise.resolve();
  * *different pictures* of one file: the canvas knows the icons a diagram
  * carries and the names it can fall back on, and mermaid knew neither.
  *
- * Every route to mermaid's renderer goes through this — the preview tab, the
- * read-only view for families Mermaid MCP Canvas cannot edit, and export — so the two
- * views cannot drift apart again by somebody forgetting a step.
+ * Every route to mermaid's renderer goes through this — the read-only view for
+ * families Mermaid MCP Canvas cannot edit, the import dialog, and export — so
+ * the views cannot drift apart again by somebody forgetting a step.
  */
 export function withMermaid<T>(fn: (m: Mermaid) => Promise<T>): Promise<T> {
   const run = chain.then(async () => fn(await getMermaid()));

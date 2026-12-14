@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useGraphStore } from "../store";
+import { useLayoutStore } from "../layoutStore";
+import { en } from "../i18n/en";
 import type { AnyNode } from "../model/types";
 import { Inspector } from "./Inspector";
 
@@ -21,6 +23,34 @@ beforeEach(() => {
     nodes: [shapeNode],
     edges: [],
     code: 'flowchart TD\n  a["Start"]\n',
+  });
+  useLayoutStore.setState({ sourceTab: "code" });
+});
+
+/**
+ * The diagram's own properties — its title, accessible title and
+ * description — are part of the Mermaid source tab. They used to sit under
+ * whichever tab was open, taking the bottom of the column from the chat
+ * tab, which never showed the diagram's properties.
+ */
+describe("the diagram section's tab", () => {
+  it("is shown under the Mermaid tab", () => {
+    useGraphStore.setState({ nodes: [], edges: [] });
+    render(<Inspector />);
+    expect(screen.getByText(en["insp.diagramTitle"])).toBeTruthy();
+  });
+
+  it("leaves the column to the chat tab", () => {
+    useGraphStore.setState({ nodes: [], edges: [] });
+    useLayoutStore.setState({ sourceTab: "generate" });
+    const { container } = render(<Inspector />);
+    expect(container.firstChild).toBeNull();
+  });
+
+  it("still shows a selection's fields whichever tab is open", () => {
+    useLayoutStore.setState({ sourceTab: "generate" });
+    render(<Inspector />);
+    expect(document.getElementById("inspector-label")).not.toBeNull();
   });
 });
 

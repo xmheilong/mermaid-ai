@@ -88,10 +88,10 @@ export const messages: Messages = {
   "toolbar.themeSystem": "システム",
   "toolbar.language": "言語",
 
-  "panel.sourceAndInspector": "ソースとインスペクター",
+  "panel.sourceAndInspector": "サイドパネルとインスペクター",
   "panel.mermaidSource": "Mermaid ソース",
-  "panel.sourceView": "ソース表示",
-  "panel.tabCode": "Mermaid",
+  "panel.sourceView": "サイドパネル表示",
+  "panel.tabCode": "Mermaid図",
   "panel.tabPreview": "プレビュー",
   "panel.cannotRender": "描画できません: {message}",
   "panel.expand": "拡大",
@@ -160,7 +160,7 @@ export const messages: Messages = {
   "canvas.emptyTitle": "この図は空です",
   "canvas.emptyBody": "サイドパネルに Mermaid を書くか、テンプレートから始めてください。",
   "canvas.summary":
-    "{kind}。ノード: {nodes}。グループ: {groups}。接続: {edges}。このキャンバスは視覚的です。アウトラインタブがすべてのノードと接続をテキストで一覧します。",
+    "{kind}。ノード: {nodes}。グループ: {groups}。接続: {edges}。このキャンバスは視覚的です。サイドパネルの Mermaid図 タブにソースがあります。",
   "canvas.keyboardHelp":
     "Tab キーでノード間を移動します。ノード上で C を押すと接続を開始し、別のノードで Enter を押すと確定、Escape で取り消します。Delete で選択中のノードを削除します。",
   "canvas.connectStart": "{name} から接続中です。別のノードに移動して Enter を押してください。",
@@ -494,7 +494,7 @@ export const messages: Messages = {
   "palette.groupNew": "新しい図",
   "cmd.run": "実行",
 
-  "ai.tab": "生成",
+  "ai.tab": "チャット",
   "ai.placeholder": "例：支払いのステップを分けて、カードを先に確認する",
   "ai.model": "モデル",
   "ai.modelSmall": "Qwen2.5 Coder 0.5B — 高速",
@@ -551,12 +551,32 @@ export const messages: Messages = {
   "ai.engineRemote": "リモートサービス",
   "ai.engineCodebuddy": "CodeBuddy セッション",
   "ai.codebuddyReady":
-    "サインイン済みの CodeBuddy セッションが回答します。各ターンはこのワークスペースの最新の待機中会話に書き込まれます。",
+    "サインイン済みの CodeBuddy セッションが回答します。下でどの会話に書き込むかを選べます。",
   "ai.codebuddyOtherWindow":
     "最後に使用した CodeBuddy ウィンドウが回答します（このフォルダーは開いていません）。",
   "ai.codebuddyNoWindow":
     "実行中の CodeBuddy ウィンドウがありません。CodeBuddy を起動すると回答できます。",
   "ai.codebuddyNoCli": "CodeBuddy CLI（buddycn）が見つかりません。",
+  "ai.conversation": "会話",
+  "ai.conversationAuto": "最新の待機中の会話に続ける",
+  "ai.conversationNew": "新しい会話を始める",
+  "ai.conversationEmpty": "このプロジェクトにはまだ会話がありません",
+  "ai.conversationUntitled": "無題の会話",
+  "ai.conversationRunning": "応答中",
+  "ai.conversationMissing": "存在しません。選び直してください",
+  "ai.conversationRefresh": "会話一覧を更新",
+  "ai.conversationBusy": "その会話は応答中です。終わるのを待つか、別の会話を選んでください。",
+  "ai.codebuddySessionGone": "その CodeBuddy の会話はもうありません。選び直してください。",
+  "ai.codebuddyWindowGone":
+    "その CodeBuddy ウィンドウはもうありません。別の会話を選んでください。",
+  "ai.engineOpencode": "OpenCode セッション",
+  "ai.opencodeReady": "OpenCode が回答します。下でどの会話に書き込むかを選べます。",
+  "ai.opencodeNoCli": "OpenCode CLI が見つかりません。",
+  "ai.opencodeSessionGone": "その OpenCode の会話はもうありません。選び直してください。",
+  "ai.opencodeFolderGone":
+    "そのプロジェクトフォルダーはもうありません。別の会話を選んでください。",
+  "ai.opencodeAuth":
+    "この会話のモデルに対する OpenCode の認証がありません。設定 mermaid-mcp-canvas.opencodeModel に使えるモデルを指定するか、先に OpenCode へサインインしてください。",
   "ai.remoteService": "サービス",
   "ai.remoteNone": "サービスがまだありません。追加して始めてください。",
   "ai.remoteAdd": "サービスを追加",

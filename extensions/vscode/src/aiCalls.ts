@@ -45,15 +45,27 @@ export interface Call {
  * to over ACP by `acp.ts`. It keeps no connections and no secrets — the IDE
  * is already signed in — so it is not part of `AiHostLike`.
  */
+/** The agents that speak ACP through this extension. */
+export type AcpEngine = "codebuddy" | "opencode";
+
 export interface AcpLike {
-  status(): Promise<{ available: boolean; detail: string }>;
+  status(engine: AcpEngine): Promise<{ available: boolean; detail: string }>;
+  /** The conversations the Generate panel can choose from, grouped by project. */
+  sessions(engine: AcpEngine): Promise<unknown>;
+  /** Remember which conversation this document writes into. */
+  choose(engine: AcpEngine, choice: unknown): Promise<void>;
   chat(
+    engine: AcpEngine,
     requestId: string,
     messages: unknown[],
-    mode: "edit" | "read",
     emit: (event: unknown) => void,
   ): Promise<void>;
-  cancel(requestId: string): void;
+  cancel(engine: AcpEngine, requestId: string): void;
+}
+
+/** The engine named by a call, defaulting to the one the panel always had. */
+function acpEngine(value: unknown): AcpEngine {
+  return value === "opencode" ? "opencode" : "codebuddy";
 }
 
 export async function answerCall(
@@ -125,23 +137,41 @@ export async function answerCall(
       case "vaultAuthorized":
         value = await h.vaultAuthorized(String(args[0]));
         break;
-      case "acpStatus":
+      case "acpStatus": {
+        const engine = acpEngine(args[0]);
         value = acp
-          ? await acp.status()
-          : { available: false, detail: "CodeBuddy is not available here." };
+          ? await acp.status(engine)
+          : { available: false, detail: "No agent is available here." };
         break;
-      case "acpChat":
-        if (!acp) throw new Error("CodeBuddy is not available here.");
+      }
+      case "acpSessions": {
+        const engine = acpEngine(args[0]);
+        if (!acp) throw new Error("No agent is available here.");
+        value = await acp.sessions(engine);
+        break;
+      }
+      case "acpChoose": {
+        const engine = acpEngine(args[0]);
+        if (!acp) throw new Error("No agent is available here.");
+        await acp.choose(engine, args[1]);
+        break;
+      }
+      case "acpChat": {
+        const engine = acpEngine(args[0]);
+        if (!acp) throw new Error("No agent is available here.");
         value = await acp.chat(
-          String(args[0]),
-          Array.isArray(args[1]) ? args[1] : [],
-          args[2] === "read" ? "read" : "edit",
+          engine,
+          String(args[1]),
+          Array.isArray(args[2]) ? args[2] : [],
           (event) => post({ type: "ai:event", event }),
         );
         break;
-      case "acpCancel":
-        acp?.cancel(String(args[0]));
+      }
+      case "acpCancel": {
+        const engine = acpEngine(args[0]);
+        acp?.cancel(engine, String(args[1]));
         break;
+      }
       default:
         throw new Error("Unknown call.");
     }

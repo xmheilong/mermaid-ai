@@ -497,7 +497,7 @@ export function CanvasView() {
           lands here with no way to perceive the shape of the diagram, so it
           is stated: the family, how much of it there is, the author's own
           description when there is one, and where the readable version is.
-          The Outline tab is that version; this points at it rather than
+          The Mermaid tab is that version; this points at it rather than
           pretending the canvas is self-describing. */}
       <p className="visually-hidden" id="canvas-summary">
         {t("canvas.summary", {

@@ -1,22 +1,45 @@
-# Generate — edit a diagram by asking
+# Generate — ask about the diagram
 
-**Generate** (in the overflow menu, **More → Generate**) takes a request in
-your own words — "add a retry after the payment fails", "group the databases
-in a VPC" — and turns it into an edit of the diagram on screen. Each request
-changes what is there now, so a conversation refines one diagram step by
-step. The answer is ordinary Mermaid: it lands in the code and on the canvas,
-and **Undo** takes it back like any other edit.
+**Generate** (in the overflow menu, **More → Generate**) is a conversation
+about the diagram on screen: "why does this loop?", "what does the store node
+do?", "is this step redundant?". The answer is shown in the conversation — its
+words first, and, when a different shape would answer better, one `mermaid`
+block at the end with a read-only preview of that diagram.
+
+**The diagram is yours.** Nothing Generate produces is applied: there is no
+Apply, and no Undo for a turn, because nothing was put on the canvas. Copy the
+code if you want it and change it yourself.
 
 Mermaid MCP Canvas does not ship or host a model. Generate uses one **you** choose:
 
-| Engine             | Where it runs                               | Available in             |
-| ------------------ | ------------------------------------------- | ------------------------ |
-| **Local server**   | a model server on your own computer         | web, desktop, VS Code    |
-| **Remote service** | a hosted model API you have an account with | desktop and VS Code only |
+| Engine                | Where it runs                                                         | Available in             |
+| --------------------- | --------------------------------------------------------------------- | ------------------------ |
+| **Local server**      | a model server on your own computer                                   | web, desktop, VS Code    |
+| **Remote service**    | a hosted model API you have an account with                           | desktop and VS Code only |
+| **CodeBuddy session** | a conversation in the CodeBuddy window you are signed in to, over ACP | the VS Code extension    |
 
 Development builds also carry an experimental engine that runs a small model
 inside the browser tab. Release builds leave it out: no model small enough to
-download into a browser made edits reliable enough.
+download into a browser answered reliably enough.
+
+With the CodeBuddy session engine, the Generate panel lists the conversations
+of every running CodeBuddy window, grouped by project, and the one you pick is
+remembered for that document. Without a pick the turn joins the newest idle
+conversation; a conversation that is mid-answer cannot be chosen.
+
+The OpenCode engine reads the conversations of your OpenCode store the same way,
+grouped by the folder each was started in. A conversation you pick keeps its own
+model; a **new** one uses OpenCode's default model, or the one named in the
+`mermaid-mcp-canvas.opencodeModel` setting (for example `agnes/agnes-3.0-flash`).
+If OpenCode has no credentials for that model, the panel says so instead of
+leaving the turn hanging.
+
+**The turn is recorded, but OpenCode's window may not show it.** `opencode acp`
+runs a separate server over the same store, so the turn lands in the chosen
+conversation (the agent can see it and answer from it), while the desktop
+window — which has no event from that process — does not render those messages,
+even after the conversation is closed and reopened. CodeBuddy's turns run inside
+the window's own agent and do show. The canvas answer is unaffected.
 
 ## A model on your own computer
 
@@ -35,7 +58,7 @@ sent to one leaves the machine.
 
 Model size matters more than anything else here. In testing across all seven
 languages the interface speaks, models of around 9B parameters and up (for
-example Qwen3.5-9B) edited diagrams reliably; smaller ones often did not.
+example Qwen3.5-9B) gave usable answers; smaller ones often did not.
 
 **In the web version only**, the server must accept requests from the page,
 which is a browser rule (CORS) and not something Mermaid MCP Canvas can relax:

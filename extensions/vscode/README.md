@@ -1,6 +1,6 @@
 # Mermaid MCP Canvas for VS Code
 
-> 简体中文用户：本文后半是[完整中文说明](#简体中文使用说明)，含 agent/MCP 接入与排障。
+> 简体中文用户：本文后半是[完整中文说明](#简体中文使用说明)，含 agent 协作与排障。
 
 Draw Mermaid diagrams on a canvas, in the editor that already has the file
 open — a `.mmd` file, or a ` ```mermaid ` block inside the Markdown you were
@@ -64,56 +64,34 @@ Everything that edits the diagram is still here — templates, import, export,
 the canvas, the Mermaid source panel — because VS Code saves whatever comes
 out of them.
 
-## Let your agent edit your diagrams (MCP)
+## Your agent can read the diagram — it cannot change it
 
-The extension ships its own MCP endpoint on `127.0.0.1` — one URL, no second
-package, no clone. Once the extension is active (open any `.mmd` or Markdown
-file), point your agent at it:
+The canvas is yours. There is **no MCP server and no listening port**: the
+extension never hands an agent a way to write your document, so there is
+nothing to configure and no port two windows could fight over.
 
-```sh
-# Claude Code
-claude mcp add --transport http mermaid-mcp-canvas http://127.0.0.1:47821/mcp
-```
+An agent can read, and talk. In the Generate panel, choose the **CodeBuddy
+session** or **OpenCode session** engine: a turn hands the current Mermaid
+source to the agent and its answer comes back into the conversation — its
+words, plus the diagram it suggests, drawn read-only beside them. Nothing is
+applied, so the drawing stays exactly as you left it. The picker above the
+composer lists each agent's conversations by project, and the one you choose is
+remembered for that document. Once the file is saved, any agent can read it with
+its own file tools; taking the suggestion is your edit to make.
 
-```jsonc
-// Any MCP client — .mcp.json (CodeBuddy / Claude Code workspace),
-// Claude Desktop, Cursor …
-{
-  "mcpServers": {
-    "mermaid-mcp-canvas": { "url": "http://127.0.0.1:47821/mcp" },
-  },
-}
-```
-
-Your agent then gets eight tools:
-
-| Tool                    | What it does                                                                                                                                                      |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `list_diagrams`         | Find every `.mmd` / `.mermaid` file in the workspace                                                                                                              |
-| `read_diagram`          | Raw mermaid source + parsed structure (nodes/edges/groups)                                                                                                        |
-| `validate_mermaid`      | Parse-check code without writing anything                                                                                                                         |
-| `write_diagram`         | Validated write; broken mermaid is rejected, and your manual layout (`%% graph:positions`, `%% graph:waypoints`) is carried over for nodes/edges that still exist |
-| `vscode_status`         | Is the bridge reachable, which files have a canvas open                                                                                                           |
-| `vscode_open_on_canvas` | Open a file on the canvas (optionally split beside the text)                                                                                                      |
-| `vscode_edit`           | Edit the document exactly as typing would                                                                                                                         |
-| `vscode_canvas_state`   | What the canvas actually holds — code, drawn nodes, `inSync` check                                                                                                |
-
-Typical flow: the agent writes a diagram → opens it on your canvas → reads the
-canvas state back to confirm it really drew — then you drag nodes around and
-the file updates itself. Nothing leaves your machine.
-
-The port comes from the setting `mermaid-mcp-canvas.bridgePort` (default
-`47821`; set `0` to switch it off; `MERMAID_MCP_CANVAS_PORT` overrides it).
-The bridge answers loopback sockets only and refuses any request carrying an
-`Origin` header, so a web page you are browsing cannot drive it.
+**OpenCode records the turn but may not show it.** A turn sent through
+`opencode acp` is written into the chosen conversation — the agent sees it and
+can answer from it — but the OpenCode window does not display turns written by
+that separate process, even after closing and reopening the conversation.
+CodeBuddy has no such gap: its turn runs inside the window's own agent. The
+answer in the canvas panel is always there, so nothing is lost.
 
 ## Troubleshooting
 
-| Symptom                                                             | Fix                                                                                                                                                        |
-| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Agent tools report the bridge unreachable                           | Open any `.mmd` or Markdown file once — the extension activates on those languages and starts the bridge. Check with `curl http://127.0.0.1:47821/status`. |
-| Canvas panel is blank (e.g. right after reinstalling the extension) | Close the canvas tab and **Open on the canvas** again — a webview whose files were swapped out underneath it does not recover on its own.                  |
-| `.mmd` opens as Plain Text / extension seems inactive               | Check the extension is not disabled, the window is not in Restricted Mode (untrusted folder), and you are not in a separate VS Code profile.               |
+| Symptom                                                             | Fix                                                                                                                                          |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Canvas panel is blank (e.g. right after reinstalling the extension) | Close the canvas tab and **Open on the canvas** again — a webview whose files were swapped out underneath it does not recover on its own.    |
+| `.mmd` opens as Plain Text / extension seems inactive               | Check the extension is not disabled, the window is not in Restricted Mode (untrusted folder), and you are not in a separate VS Code profile. |
 
 ## Known limitations
 
@@ -128,7 +106,7 @@ The bridge answers loopback sockets only and refuses any request carrying an
 ## Elsewhere
 
 Mermaid MCP Canvas also runs as a [web app](https://xmheilong.github.io/mermaid-mcp-canvas/), a desktop
-application, `npx mermaid-mcp-canvas`, and an MCP server for agents. Source, issues and
+application and `npx mermaid-mcp-canvas`. Source, issues and
 the full changelog are at
 [github.com/xmheilong/mermaid-mcp-canvas](https://github.com/xmheilong/mermaid-mcp-canvas).
 
@@ -154,44 +132,21 @@ Markdown 里的 ` ```mermaid ` 代码块。文件还是那个普通文件：脏�
 4. 可在画布上编辑的图族：flowchart、sequence、class、state、entity-relationship、
    C4、`architecture-beta`；其余 Mermaid 能画的类型以只读渲染打开。
 
-### 让 agent 编辑你的图（MCP，装完扩展即用）
+### agent 只能读你的图，改不了
 
-扩展自带 `127.0.0.1` 上的 MCP 端点——**一行接入，不用 clone、不用第二个包**。
-前提只是扩展激活过（打开过任意 `.mmd` 或 Markdown 文件），桥默认开启：
+画布是你的。这里**没有 MCP 服务器，也没有监听端口**：扩展不向 agent 提供写文档的
+途径，所以没有要配置的东西，也没有两个窗口能抢的端口。
 
-```sh
-# Claude Code
-claude mcp add --transport http mermaid-mcp-canvas http://127.0.0.1:47821/mcp
-```
+agent 能做的是"读"和"说"。在 Generate 面板把引擎选成 **CodeBuddy 会话**或
+**OpenCode 会话**：一轮把当前的 Mermaid 源码交给它，回答回到对话里——说明，加上它
+建议的那张图（只读预览）。没有任何东西被应用，画布保持你离开时的样子。面板里的
+对话列表按项目分组，选中的那条会记在这张图上。文件保存后，任何 agent 都能用自己的
+文件工具读它；要不要采纳建议，由你决定。
 
-```jsonc
-// 通用 .mcp.json（CodeBuddy / Claude Code 工作区；Claude Desktop、Cursor 同理）
-{
-  "mcpServers": {
-    "mermaid-mcp-canvas": { "url": "http://127.0.0.1:47821/mcp" },
-  },
-}
-```
-
-接入后 agent 拿到 8 个工具：
-
-| 工具                    | 作用                                                                                                                |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `list_diagrams`         | 列出工作区所有 `.mmd` / `.mermaid` 文件                                                                             |
-| `read_diagram`          | 原始 Mermaid 源码 + 解析后的结构（节点/边/分组）                                                                    |
-| `validate_mermaid`      | 只解析校验，不写盘                                                                                                  |
-| `write_diagram`         | 校验后写入；坏代码直接拒绝，且你手摆的布局（`%% graph:positions`、`%% graph:waypoints`）为仍然存在的节点/边自动续接 |
-| `vscode_status`         | 桥是否可达、哪些文件开着画布                                                                                        |
-| `vscode_open_on_canvas` | 把文件在画布上打开（可分屏在文本旁）                                                                                |
-| `vscode_edit`           | 在 VS Code 里改文档——与打字触发完全相同的事件                                                                       |
-| `vscode_canvas_state`   | 画布实际持有的代码、已绘节点、`inSync` 对账                                                                         |
-
-典型工作流：agent 写图 → 在你的画布上打开 → 读回画布状态确认真的画出来了 →
-你在画布上拖拽微调 → 文件自动更新。全程零屏幕操作，什么都不离开你的电脑。
-
-端口由设置 `mermaid-mcp-canvas.bridgePort` 决定（默认 `47821`，设 `0` 关闭，
-环境变量 `MERMAID_MCP_CANVAS_PORT` 优先）。桥只应答本机回环地址，并拒绝任何带
-`Origin` 头的请求——你正在浏览的网页驱动不了它。
+**OpenCode 会记下这一轮，但界面可能不显示。** 通过 `opencode acp` 发的一轮会写进
+你选中的对话——agent 看得到、也能据此回答——但 OpenCode 窗口不显示另一个进程写入的
+轮次，关掉再打开这条对话也一样。CodeBuddy 没有这个缺口：它的一轮就跑在窗口自己的
+agent 里。画布面板里的回答始终在，所以内容不会丢。
 
 ### 界面语言 / 中英文切换
 
@@ -202,11 +157,10 @@ claude mcp add --transport http mermaid-mcp-canvas http://127.0.0.1:47821/mcp
 
 ### 排障
 
-| 现象                                    | 解决                                                                                                                       |
-| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| agent 报桥不可达                        | 打开任意 `.mmd` 或 Markdown 文件一次（扩展按语言事件激活并启动桥）；本机执行 `curl http://127.0.0.1:47821/status` 应有响应 |
-| 画布面板空白（如卸载重装后）            | 关掉画布标签，重新 **Open on the canvas**——资源被换掉的旧面板不会自愈                                                      |
-| `.mmd` 显示为 Plain Text / 扩展像没生效 | 检查扩展是否被禁用、窗口是否处于受限模式（不受信任的文件夹）、是否在另一个 VS Code 配置文件（Profile）里                   |
+| 现象                                    | 解决                                                                                                     |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| 画布面板空白（如卸载重装后）            | 关掉画布标签，重新 **Open on the canvas**——资源被换掉的旧面板不会自愈                                    |
+| `.mmd` 显示为 Plain Text / 扩展像没生效 | 检查扩展是否被禁用、窗口是否处于受限模式（不受信任的文件夹）、是否在另一个 VS Code 配置文件（Profile）里 |
 
 ### 已知限制
 

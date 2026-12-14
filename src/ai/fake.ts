@@ -1,5 +1,7 @@
 import type { AiProvider, ChatMessage, GenerateOptions } from "./types";
-import { EDIT_LABEL } from "./prompt";
+
+/** The label the old edit envelope used; the fake still reads a turn by it. */
+const EDIT_LABEL = "Change it so that:";
 
 /**
  * The brain behind "Generate" in stub builds.
@@ -224,11 +226,14 @@ export const fakeProvider: AiProvider = {
   available: () => true,
   async generate(chat: ChatMessage[], options?: GenerateOptions): Promise<string> {
     const turn = chat[chat.length - 1]?.content ?? "";
-    const code = fakeCodeFor(turn);
+    // The shape a read turn answers in: a sentence, then the document it
+    // proposes. Nothing applies it, so the panel shows both — and the stub
+    // build exercises exactly that split.
+    const answer = `Here is the shape that request describes.\n\n\`\`\`mermaid\n${fakeCodeFor(turn)}\n\`\`\``;
     let sent = "";
-    for (let i = 0; i < code.length; i += 3) {
+    for (let i = 0; i < answer.length; i += 3) {
       if (options?.signal?.aborted) throw abortSignalError();
-      sent = code.slice(0, i + 3);
+      sent = answer.slice(0, i + 3);
       options?.onToken?.(sent);
       await new Promise((resolve) => setTimeout(resolve, STREAM_STEP_MS));
     }

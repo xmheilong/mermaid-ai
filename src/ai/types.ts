@@ -1,4 +1,3 @@
-import type { DiagramChanges } from "./changes";
 import type { DiagramKind } from "../model/types";
 
 /**
@@ -58,19 +57,10 @@ export interface GenerateOptions {
   /** Which model the turn asked for; the real engines load it on demand. */
   model?: AiModel;
   /**
-   * What the turn is for. `edit` (the default) asks for a new document;
-   * `read` asks about the one on screen, and must not be turned into one.
-   * Only the ACP engine cares — it writes the request's preamble — but the
-   * option travels through every provider so the call looks the same.
-   */
-  mode?: "edit" | "read";
-  /**
    * The text as it arrives, from empty up to the whole answer. Called with
    * the running text (not per-character), so a caller can paint it directly.
    */
   onToken?: (text: string) => void;
-  /** Fired at the start of every attempt — the first, and each retry. */
-  onAttempt?: (attempt: number) => void;
 }
 
 /**
@@ -88,10 +78,14 @@ export interface AiTurn {
   /** "working" while streaming; the settled outcome once a run ends. */
   state: "working" | "done" | "error";
   /**
-   * The answer as it streams, or the finished one. On error it still holds
-   * the last draw, so the failure is not opaque.
+   * The answer as it streams, or the finished one.
+   *
+   * It is prose about the diagram and may end with one fenced mermaid block
+   * proposing a change. That block is shown beside the canvas, with its
+   * source and a read-only picture — never applied. The person decides
+   * whether the drawing changes, so a turn has no way back to offer.
    */
-  code: string;
+  answer: string;
   /** Why the turn stopped, when it stopped in error. */
   error: string | null;
   /**
@@ -100,33 +94,6 @@ export interface AiTurn {
    * than repeat a browser's "Failed to fetch".
    */
   reason?: string | null;
-  /** Which draw of this turn is in progress (1 = the first). */
-  attempts: number;
-  /**
-   * A read-only answer: prose about the diagram, not a document to apply.
-   *
-   * A question — "读图", "why does this loop?" — has no edit to make, so it
-   * is answered in the conversation and the drawing is left exactly as it
-   * was. `codeBefore` stays null on such a turn, which is what keeps the
-   * undo button away.
-   */
-  answer?: string | null;
-  /**
-   * The document as it stood immediately before this turn's answer was put on
-   * the canvas, so the turn can be taken back on its own.
-   *
-   * An answer now lands on the drawing by itself — there is no "Insert" to
-   * press — and the price of that is a way back that names *this* change
-   * rather than "whatever happened last". Null until an answer lands, and on
-   * a turn that never drew one.
-   */
-  codeBefore: string | null;
-  /**
-   * What this answer changed in the drawing — nodes and connections added,
-   * removed, renamed — so the conversation can say it rather than only
-   * "applied". Null when the two drawings could not be compared.
-   */
-  changes?: DiagramChanges | null;
 }
 
 /**

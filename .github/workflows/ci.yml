@@ -59,9 +59,6 @@ jobs:
       - name: Bundle budget
         run: npm run size
 
-      - name: MCP server smoke test
-        run: npm run mcp:smoke
-
       - name: Third-party notices are up to date
         run: npm run notices:check
 

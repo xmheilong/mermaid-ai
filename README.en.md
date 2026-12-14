@@ -261,11 +261,19 @@ arrives as the box it looks like rather than as an empty subgraph.
 > with the output elsewhere:
 > `npx electron-builder --win -c.directories.output=%LOCALAPPDATA%\mcp-canvas-release`
 
-## Generate — edit a diagram by asking
+## Generate — ask about the diagram; the diagram stays yours
 
-**More → Generate** turns a request in your own words ("add a retry after the
-payment fails") into an edit of the diagram on screen, one undoable step at a
-time. Mermaid MCP Canvas ships no model and runs no service: Generate uses one you
+**More → Generate** is a conversation about the diagram on screen: why a branch
+runs that way, what a node does, which step is redundant. The answer is shown in
+the conversation — **its words first, and, when a different shape would answer
+better, one `mermaid` block at the end together with a read-only preview of that
+diagram**.
+
+**It never changes your diagram.** The canvas is yours to operate: drag, edit,
+delete, save. The code in an answer is a proposal, not an edit — which is why
+there is no "Apply", and no "Undo this turn": nothing was put on the canvas.
+
+Mermaid MCP Canvas ships no model and runs no service: Generate uses one you
 choose.
 
 - **A model on your own computer** — Ollama, LM Studio or any server that
@@ -277,6 +285,14 @@ choose.
   machine or service-account identities, DPoP), AWS Signature V4 or a client
   certificate. Secrets stay in the OS keychain or VS Code's secret storage;
   the page never holds one.
+- **The CodeBuddy session**, in the VS Code extension — the CodeBuddy window
+  you are already signed in to, over ACP. The panel lists each open window's
+  conversations, grouped by project, and the turn goes into the one you pick;
+  no key and no model to choose.
+- **The OpenCode session**, in the VS Code extension — the conversations in
+  your OpenCode store, over ACP, grouped by project. A new conversation uses
+  OpenCode's own default model; name one with the
+  `mermaid-mcp-canvas.opencodeModel` setting (e.g. `agnes/agnes-3.0-flash`).
 
 Setup, the CORS settings the web version needs, and where secrets go:
 [docs/generate.md](docs/generate.md).
@@ -332,64 +348,31 @@ another: inside an iframe that is the host page's `color-scheme`, so set
 `color-scheme: light` or `dark` on your page and the editor follows it, also
 when it changes.
 
-## MCP server — let agents edit your diagrams
+## Working with an agent — read-only
 
-Installing the VS Code extension is the whole setup: the extension serves an
-MCP endpoint on `127.0.0.1`, an agent connects with one line, and all eight
-tools — four file tools plus four that drive VS Code (open a canvas, edit
-through the event typing fires, read what the canvas actually holds) — live in
-the extension. No clone, no second package.
+There is **no MCP server and no listening port**. The reason is simple: write
+access to the canvas is yours alone.
 
-```sh
-# Claude Code
-claude mcp add --transport http mermaid-mcp-canvas http://127.0.0.1:47821/mcp
-```
+- In VS Code, choose the **CodeBuddy session** or **OpenCode session** engine:
+  a turn hands the current Mermaid source to that agent and its answer comes
+  back into the conversation — its words, plus the diagram it suggests
+  (read-only preview). Copy the code and change what you like. The picker above
+  the composer lists the conversations by project; the one you choose is
+  remembered for this document, and you can also start a new one or follow the
+  newest idle thread.
+- **One known OpenCode gap:** a turn sent over ACP is written into the chosen
+  conversation — the agent sees it and can answer from it — but the OpenCode
+  window does not display turns written by that other process, even after
+  closing and reopening the conversation. CodeBuddy has no such gap, and the
+  answer in the Generate panel is unaffected either way.
+- Once a diagram is saved, any agent can read it with plain file tools and
+  discuss it; whether it changes, and which version wins, is your call.
+- Need it to see the canvas **before** you save? Ask in the panel: that turn
+  carries what is on the canvas right now (without the coordinates comment).
 
-```jsonc
-// A generic .mcp.json (CodeBuddy / Claude Code workspace; Claude Desktop and
-// Cursor take "url" or { "type": "http" } to the same address)
-{
-  "mcpServers": {
-    "mermaid-mcp-canvas": { "url": "http://127.0.0.1:47821/mcp" },
-  },
-}
-```
-
-The port comes from the `mermaid-mcp-canvas.bridgePort` setting (47821 by
-default, 0 switches it off). The bridge answers loopback sockets only and
-refuses any request carrying an `Origin` header, so a web page cannot drive it.
-
-| Tool                    | What it does                                                   |
-| ----------------------- | -------------------------------------------------------------- |
-| `list_diagrams`         | Find all `.mmd` / `.mermaid` files in the workspace            |
-| `read_diagram`          | Raw mermaid source + parsed structure (nodes/edges/groups)     |
-| `validate_mermaid`      | Parse-check code without writing                               |
-| `write_diagram`         | Validated write; rejects broken mermaid outright               |
-| `vscode_status`         | Whether the bridge answers, and which files have a canvas open |
-| `vscode_open_on_canvas` | Open a file on the canvas (beside the text if you like)        |
-| `vscode_edit`           | Edit the document in VS Code — the very event typing fires     |
-| `vscode_canvas_state`   | What the canvas holds, the nodes drawn, and an `inSync` check  |
-
-**No extension, file tools only?** `mcp/server.ts` is the same file tools as a
-stdio server, run from a checkout (`GRAPH_DIR` defaults to the cwd). The
-included `.mcp.json` registers it automatically when you open this project in
-Claude Code; elsewhere:
-
-```sh
-claude mcp add mermaid-mcp-canvas -- npx tsx mcp/server.ts
-```
-
-Writes are safe by construction: invalid code never touches disk, paths can't
-escape the root, and if an agent rewrites a diagram without the
-`%% graph:positions` and `%% graph:waypoints` lines, the previous manual
-layout is carried over for the nodes and edges that still exist — an LLM
-restructuring your diagram won't scramble your hand-arranged layout.
-
-**Live co-editing.** A file open in the editor is watched, so an agent's write
-lands on the canvas within a couple of seconds without a reload. A document
-with unsaved changes is never overwritten: you are told the file moved and
-your work stays, with **Reload from disk** in the overflow menu when you want
-the other version.
+No service sits in the background listening on a port, so no second IDE can
+fight for one. The turn goes into the conversation you picked — the newest idle
+one only until you pick — and the panel says which project it landed in.
 
 ## How it works
 

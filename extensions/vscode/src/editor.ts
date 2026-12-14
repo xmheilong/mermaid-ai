@@ -1,7 +1,9 @@
 import * as vscode from "vscode";
 import { attachAi } from "./ai";
-import { deliverCanvasState, registerCanvasView, VIEW_TYPE } from "./bridge";
 import { webviewHtml } from "./webview";
+
+/** The custom editor's id, as `package.json` contributes it. */
+export const VIEW_TYPE = "mermaid-mcp-canvas.editor";
 
 /**
  * Mermaid MCP Canvas as an editor for `.mmd` files.
@@ -35,9 +37,6 @@ export class MermaidCanvasEditorProvider implements vscode.CustomTextEditorProvi
     panel.webview.html = await webviewHtml(panel.webview, this.appRoot);
     // Generate's calls, answered here so no secret ever enters the webview.
     const ai = attachAi(panel.webview, document.uri);
-    // The bridge's handle on this canvas, so an outside question
-    // (`queryState`) has somewhere to arrive from and answer to.
-    const view = registerCanvasView(document.uri, (msg) => void panel.webview.postMessage(msg));
 
     /**
      * The text this side last wrote into the document.
@@ -83,10 +82,6 @@ export class MermaidCanvasEditorProvider implements vscode.CustomTextEditorProvi
           case "change":
             void applyFromCanvas(String(msg.code ?? ""));
             break;
-          case "state":
-            // The answer to the bridge's `queryState`: what the canvas holds.
-            deliverCanvasState(document.uri, msg as unknown as Record<string, unknown>);
-            break;
         }
       },
     );
@@ -103,7 +98,6 @@ export class MermaidCanvasEditorProvider implements vscode.CustomTextEditorProvi
       received.dispose();
       ai.dispose();
       changed.dispose();
-      view.dispose();
     });
   }
 }

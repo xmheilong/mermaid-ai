@@ -90,10 +90,10 @@ export const messages: Messages = {
   "toolbar.themeSystem": "Sistema",
   "toolbar.language": "Lingua",
 
-  "panel.sourceAndInspector": "Codice e ispettore",
+  "panel.sourceAndInspector": "Pannello laterale e ispettore",
   "panel.mermaidSource": "Codice Mermaid",
-  "panel.sourceView": "Vista del codice",
-  "panel.tabCode": "Mermaid",
+  "panel.sourceView": "Vista del pannello laterale",
+  "panel.tabCode": "Diagramma Mermaid",
   "panel.tabPreview": "Anteprima",
   "panel.cannotRender": "Impossibile disegnare: {message}",
   "panel.expand": "Ingrandisci",
@@ -162,7 +162,7 @@ export const messages: Messages = {
   "canvas.emptyTitle": "Questo diagramma è vuoto",
   "canvas.emptyBody": "Scrivi Mermaid nel pannello laterale, oppure parti dai Modelli.",
   "canvas.summary":
-    "{kind}. Nodi: {nodes}. Gruppi: {groups}. Collegamenti: {edges}. Questa tela è visiva; la scheda Struttura elenca ogni nodo e i suoi collegamenti in forma testuale.",
+    "{kind}. Nodi: {nodes}. Gruppi: {groups}. Collegamenti: {edges}. Questa tela è visiva; la scheda Diagramma Mermaid nel pannello laterale contiene il codice.",
   "canvas.keyboardHelp":
     "Premi Tab per spostarti fra i nodi. Premi C su un nodo per iniziare un collegamento, poi Invio su un altro nodo per completarlo, oppure Esc per annullare. Premi Canc per eliminare il nodo selezionato.",
   "canvas.connectStart": "Collegamento da {name}. Spostati su un altro nodo e premi Invio.",
@@ -503,7 +503,7 @@ export const messages: Messages = {
   "palette.groupNew": "Nuovo diagramma",
   "cmd.run": "Esegui",
 
-  "ai.tab": "Genera",
+  "ai.tab": "Chat",
   "ai.placeholder": "es. dividi il passaggio di pagamento e controlla la carta prima",
   "ai.model": "Modello",
   "ai.modelSmall": "Qwen2.5 Coder 0.5B — veloce",
@@ -561,12 +561,34 @@ export const messages: Messages = {
   "ai.engineRemote": "Servizio remoto",
   "ai.engineCodebuddy": "Sessione CodeBuddy",
   "ai.codebuddyReady":
-    "Risponde la sessione CodeBuddy con cui hai già effettuato l'accesso. Ogni turno va nella conversazione libera più recente di questo workspace.",
+    "Risponde la sessione CodeBuddy con cui hai già effettuato l'accesso. Qui sotto scegli in quale conversazione scrive.",
   "ai.codebuddyOtherWindow":
     "Risponde la finestra di CodeBuddy usata più di recente, che non ha questa cartella aperta.",
   "ai.codebuddyNoWindow":
     "Nessuna finestra di CodeBuddy è in esecuzione: avvia CodeBuddy e potrà rispondere.",
   "ai.codebuddyNoCli": "La CLI di CodeBuddy (buddycn) non è stata trovata.",
+  "ai.conversation": "Conversazione",
+  "ai.conversationAuto": "Segui la conversazione libera più recente",
+  "ai.conversationNew": "Inizia una nuova conversazione",
+  "ai.conversationEmpty": "Nessuna conversazione, per ora",
+  "ai.conversationUntitled": "Conversazione senza titolo",
+  "ai.conversationRunning": "sta rispondendo",
+  "ai.conversationMissing": "non è più disponibile: scegline un'altra",
+  "ai.conversationRefresh": "Aggiorna l'elenco delle conversazioni",
+  "ai.conversationBusy":
+    "Quella conversazione sta rispondendo: aspetta che finisca o scegline un'altra.",
+  "ai.codebuddySessionGone":
+    "Quella conversazione di CodeBuddy non c'è più: scegline un'altra.",
+  "ai.codebuddyWindowGone":
+    "Quella finestra di CodeBuddy non c'è più: scegli un'altra conversazione.",
+  "ai.engineOpencode": "Sessione OpenCode",
+  "ai.opencodeReady": "Risponde OpenCode. Qui sotto scegli in quale conversazione scrive.",
+  "ai.opencodeNoCli": "La CLI di OpenCode non è stata trovata.",
+  "ai.opencodeSessionGone": "Quella conversazione di OpenCode non c'è più: scegline un'altra.",
+  "ai.opencodeFolderGone":
+    "Quella cartella di progetto non c'è più: scegli un'altra conversazione.",
+  "ai.opencodeAuth":
+    "OpenCode non ha credenziali per il modello di questa conversazione. Indica un modello valido nell'impostazione mermaid-mcp-canvas.opencodeModel, oppure accedi a OpenCode.",
   "ai.remoteService": "Servizio",
   "ai.remoteNone": "Nessun servizio ancora. Aggiungine uno per iniziare.",
   "ai.remoteAdd": "Aggiungi servizio",

@@ -65,7 +65,7 @@ await page.addInitScript({
   `,
 });
 
-await page.goto(`${BASE}/`);
+await page.goto(BASE);
 await page.waitForSelector(".cm-editor");
 await page.waitForTimeout(800);
 

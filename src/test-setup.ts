@@ -1,4 +1,6 @@
 import { beforeEach } from "vitest";
+import { useI18n } from "./i18n";
+import { en } from "./i18n/en";
 
 /**
  * A complete `localStorage` for the test environment.
@@ -54,4 +56,8 @@ if (typeof HTMLCanvasElement !== "undefined") {
 
 beforeEach(() => {
   store.clear();
+  // The app now starts in Chinese. Tests were written against the English
+  // catalogue and ask for elements by its strings, so they run in English
+  // unless they switch deliberately (`i18n.test.ts` does).
+  useI18n.setState({ locale: "en", messages: en });
 });

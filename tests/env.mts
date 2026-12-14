@@ -13,7 +13,20 @@
  */
 
 /** Where the app is served. CI sets this to the `vite preview` port. */
-export const BASE = process.env.MERMAID_MCP_CANVAS_URL ?? "http://localhost:5173";
+const ORIGIN = process.env.MERMAID_MCP_CANVAS_URL ?? "http://localhost:5173";
+
+/** The app's origin, for URLs built by hand. */
+export const APP_ORIGIN = ORIGIN;
+
+/**
+ * The app in English.
+ *
+ * The interface now starts in Chinese; these suites ask for elements by their
+ * English names, so every navigation names the catalogue it expects. A
+ * language chosen from the toolbar is still persisted by the app itself —
+ * `?lang` only sets the starting point.
+ */
+export const BASE = `${ORIGIN}/?lang=en`;
 
 /**
  * Playwright browser channel. Undefined means the bundled Chromium, which is
@@ -22,7 +35,10 @@ export const BASE = process.env.MERMAID_MCP_CANVAS_URL ?? "http://localhost:5173
  */
 export const CHANNEL = process.env.PLAYWRIGHT_CHANNEL ?? undefined;
 
-/** `${BASE}/?code=…` for a diagram loaded through a share link. */
+/** `${APP_ORIGIN}/?lang=en&code=…` for a diagram loaded through a share link. */
 export function codeUrl(code: string): string {
-  return `${BASE}/?code=${encodeURIComponent(code)}`;
+  const url = new URL(APP_ORIGIN);
+  url.searchParams.set("lang", "en");
+  url.searchParams.set("code", code);
+  return url.toString();
 }

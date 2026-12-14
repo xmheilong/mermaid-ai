@@ -1,13 +1,12 @@
 /**
  * The Generate (AI) panel, as a conversation against the stub provider.
  *
- * The dev server runs the whole AI pipeline on a fake brain (`src/ai/fake.ts`)
- * that streams, fails, retries and threads like a real one — deliberately,
- * because the moments worth pinning here are the ones a model cannot be
- * trusted to repeat: that an answer lands in the thread, that a follow-up
- * edits the document on screen, that a bad draw surfaces as an error rather
- * than as silent nothing, that an earlier turn can still be taken back on its
- * own, and that Stop leaves both thread and document exactly as they were.
+ * The dev server runs the AI pipeline on a fake brain (`src/ai/fake.ts`) that
+ * streams and threads like a real one. What is pinned here is the contract the
+ * product now has: an answer arrives in the thread with its words and the
+ * diagram it proposes, and **the drawing never changes** — there is no undo
+ * button because there is nothing to undo, no change list because nothing
+ * landed, and the preview is read-only. Stop still leaves both alone.
  *
  * Run:  npm run dev, then npx tsx tests/e2e-ai.mts
  */
@@ -26,7 +25,7 @@ function check(label: string, ok: boolean, detail: string): void {
 }
 
 interface StoreView {
-  aiTurns: Array<{ request: string; state: string; code: string; error: string | null }>;
+  aiTurns: Array<{ request: string; state: string; answer: string; error: string | null }>;
   code: string;
 }
 
@@ -51,7 +50,7 @@ const ws = () =>
               aiTurns: Array<{
                 request: string;
                 state: string;
-                code: string;
+                answer: string;
                 error: string | null;
               }>;
               code: string;
@@ -110,125 +109,77 @@ check(
   (await page.locator("select[aria-label='Model'] option").allTextContents()).join(", "),
 );
 
-/* ---------- a happy draw, then follow-ups that actually change it ---------- */
+/* ---------- one answer, shown as words and a picture ---------- */
 
+const canvasBefore = (await ws()).code;
 await request("make the checkout clearer");
 await waitForState("done");
-const good = await ws();
+const first = await ws();
 check(
-  "a valid draw lands as the answer to its question",
-  good.aiTurns.length === 1 && last(good).code.startsWith("flowchart TD"),
-  JSON.stringify(good.aiTurns.map((t) => [t.request, t.code.slice(0, 16)])),
+  "the answer arrives in the thread, with the diagram it proposes",
+  first.aiTurns.length === 1 && last(first).answer.includes("```mermaid"),
+  JSON.stringify(last(first).answer.slice(0, 40)),
+);
+// The preview parses and lays the suggestion out asynchronously, and says
+// "rendering" until it has: that hint is not yet the picture, so wait for the
+// settled form — or for an error, which the check below then reports.
+await page.waitForSelector(
+  ".ai-answer-preview .react-flow, .ai-answer-preview .preview-error",
+  { timeout: 30_000 },
 );
 check(
-  "the bubble says what changed, instead of drawing it a second time",
-  // The diagram is on the canvas at full size; a preview here would be a
-  // smaller copy of what the reader is already looking at. What the bubble
-  // gives instead is the change: a list, or that nothing changed.
-  (await page.locator(".ai-assistant .ai-changes, .ai-assistant .ai-applied").count()) === 1 &&
-    (await page.locator(".ai-assistant .ai-preview").count()) === 0 &&
-    good.code === last(good).code,
-  `${await page.locator(".ai-changes, .ai-applied").count()} change notes`,
+  "the bubble shows the source and a read-only picture",
+  (await page.locator(".ai-assistant .ai-answer-code").count()) === 1 &&
+    (await page.locator(".ai-assistant .ai-answer-preview .react-flow").count()) === 1,
+  `${await page.locator(".ai-answer-code").count()} code blocks`,
 );
+check(
+  "the drawing does not change: nothing landed on the canvas",
+  first.code === canvasBefore,
+  JSON.stringify({ before: canvasBefore.slice(0, 24), after: first.code.slice(0, 24) }),
+);
+check(
+  "no exchange offers a way back, because nothing was put anywhere",
+  (await page.getByRole("button", { name: "Undo this change", exact: true }).count()) === 0 &&
+    (await page.locator(".ai-changes, .ai-applied").count()) === 0,
+  "an undo or a change list appeared",
+);
+
+/* ---------- follow-ups thread, still without touching the document ---------- */
 
 await request("colour it blue");
 await waitForState("done");
-const coloured = await ws();
-check(
-  "a follow-up changes the drawing: a colour finds the first step",
-  coloured.aiTurns.length === 2 &&
-    coloured.aiTurns[1].code.includes("style start fill:#3b82f6") &&
-    coloured.aiTurns[1].code !== good.aiTurns[0].code,
-  JSON.stringify(coloured.aiTurns.map((t) => [t.request, t.code.slice(0, 24)])),
-);
-
-await request("add another step");
-await waitForState("done");
-const grown = await ws();
-check(
-  "the next follow-up threads and grows the flowchart",
-  grown.aiTurns.length === 3 &&
-    grown.aiTurns[2].code.includes('x1["More"]') &&
-    grown.aiTurns[2].code !== coloured.aiTurns[1].code,
-  JSON.stringify(grown.aiTurns.map((t) => [t.request, t.code.slice(0, 24)])),
-);
-
 await request("a sign-in flow as a sequence diagram");
 await waitForState("done");
 const threaded = await ws();
 check(
-  "a kind request redraws in that kind, still in the thread",
-  threaded.aiTurns.length === 4 &&
-    threaded.aiTurns[0].code.startsWith("flowchart TD") &&
-    threaded.aiTurns[3].code.startsWith("sequenceDiagram"),
-  JSON.stringify(threaded.aiTurns.map((t) => [t.request, t.code.slice(0, 16)])),
+  "each follow-up threads its own exchange",
+  threaded.aiTurns.length === 3 &&
+    (await page.locator(".ai-user").count()) === 3 &&
+    (await page.locator(".ai-assistant").count()) === 3,
+  `${threaded.aiTurns.length} turns, ${await page.locator(".ai-user").count()} bubbles`,
 );
 check(
-  "each answer is its own bubble on the page",
-  (await page.locator(".ai-user").count()) === 4 &&
-    (await page.locator(".ai-assistant").count()) === 4,
-  `${await page.locator(".ai-user").count()} user bubbles`,
-);
-
-/* ---------- the answer is on the canvas already ---------- */
-
-const afterApply = await ws();
-check(
-  "the answer reaches the canvas without anything being pressed",
-  afterApply.code === threaded.aiTurns[3].code && afterApply.code.startsWith("sequenceDiagram"),
-  JSON.stringify(afterApply.code.slice(0, 40)),
-);
-
-/* ---------- a persistently broken draw surfaces as an error ---------- */
-
-await request("never parses, always answer broken");
-await waitForState("error");
-const err = await ws();
-const refused = last(err);
-check(
-  "the failure is reported, not hidden",
-  (refused.error?.length ?? 0) > 0 && (await page.locator(".ai-error").count()) === 1,
-  `error=${JSON.stringify(refused.error)}`,
+  "the proposed kind follows the request",
+  threaded.aiTurns[2].answer.includes("sequenceDiagram"),
+  JSON.stringify(threaded.aiTurns[2].answer.slice(0, 40)),
 );
 check(
-  "the refused draw is shown back",
-  refused.code.includes("--> -->"),
-  JSON.stringify(refused.code),
+  "three answers later, the canvas is still the one the person drew",
+  threaded.code === canvasBefore,
+  JSON.stringify(threaded.code.slice(0, 24)),
 );
+// Three exchanges are taller than the thread, so this is the real question and
+// not a trivially true one: the newest answer must be in view, picture and all.
+const atEnd = () =>
+  page.evaluate(() => {
+    const el = document.querySelector(".ai-thread") as HTMLElement;
+    return el.scrollHeight - el.scrollTop - el.clientHeight;
+  });
 check(
-  "a draw that never became valid offers nothing to undo",
-  (await page
-    .locator(".ai-turn")
-    .nth(4)
-    .getByRole("button", { name: "Undo this change", exact: true })
-    .count()) === 0,
-  "a failed turn offered a way back it never earned",
-);
-
-/* ---------- one earlier turn can be taken back on its own ---------- */
-
-const before = (await ws()).code;
-await page
-  .locator(".ai-turn")
-  .nth(2)
-  .getByRole("button", { name: "Undo this change", exact: true })
-  .click();
-await page.waitForFunction((prevCode) => {
-  const s = (
-    window as unknown as { __graphTest: { store: { getState(): { code: string } } } }
-  ).__graphTest.store.getState();
-  return s.code !== prevCode;
-}, before);
-const undone = await ws();
-check(
-  "undoing one turn puts the diagram back, and does not offer it twice",
-  undone.code !== before &&
-    (await page
-      .locator(".ai-turn")
-      .nth(2)
-      .getByRole("button", { name: "Undo this change", exact: true })
-      .count()) === 0,
-  JSON.stringify(undone.code.slice(0, 40)),
+  "the conversation follows its own end",
+  (await atEnd()) <= 2,
+  `${await atEnd()}px short of the last line`,
 );
 
 /* ---------- New conversation starts over ---------- */
@@ -236,21 +187,22 @@ check(
 await page.getByRole("button", { name: "New conversation", exact: true }).click();
 const cleared = await ws();
 check(
-  "New conversation forgets the thread",
-  cleared.aiTurns.length === 0 && (await page.locator(".ai-user").count()) === 0,
+  "New conversation forgets the thread and keeps the drawing",
+  cleared.aiTurns.length === 0 &&
+    (await page.locator(".ai-user").count()) === 0 &&
+    cleared.code === canvasBefore,
   `${cleared.aiTurns.length} turns left`,
 );
 
 /* ---------- Stop leaves both thread and document alone ---------- */
 
-const docBefore = (await ws()).code;
-await request("never parses, always answer broken");
+await request("make the checkout clearer");
 await page.getByRole("button", { name: "Stop", exact: true }).click();
 await waitForState("idle");
 const stopped = await ws();
 check(
-  "Stop abandons the half-drawn turn and keeps the document",
-  stopped.aiTurns.length === 0 && stopped.code === docBefore,
+  "Stop abandons the half-answered turn and keeps the document",
+  stopped.aiTurns.length === 0 && stopped.code === canvasBefore,
   JSON.stringify(stopped),
 );
 
@@ -258,6 +210,6 @@ await browser.close();
 console.log(
   failed
     ? "\nGenerate FAILED"
-    : "\nthe Generate conversation draws, threads, applies, undoes and stops as asked",
+    : "\nthe Generate conversation answers, shows its diagram, and never edits the canvas",
 );
 process.exit(failed ? 1 : 0);

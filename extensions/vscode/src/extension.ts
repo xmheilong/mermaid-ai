@@ -1,12 +1,9 @@
 import * as vscode from "vscode";
 import { setAiContext } from "./ai";
 import { associated, patternsFor } from "./association";
-import { startBridge } from "./bridge";
 import { MermaidCanvasEditorProvider } from "./editor";
 import { FencePanels } from "./fenceEditor";
 import { FenceLensProvider, OPEN_FENCE } from "./lens";
-import { handleMcp } from "./mcpHttp";
-import { Validator } from "./validator";
 
 /**
  * The extension is a shell around the editor that already exists: it hands a
@@ -69,17 +66,6 @@ export function activate(context: vscode.ExtensionContext): void {
   // Generate's host side keeps its secrets in this context's SecretStorage.
   setAiContext(context);
   const appRoot = vscode.Uri.joinPath(context.extensionUri, "media", "app");
-  // The MCP tools' way into this window: the bridge, and at /mcp the MCP
-  // protocol itself — so an agent that installs this extension needs one
-  // URL and no second package. Validation runs in a child process over the
-  // bundled parser, never on screen.
-  const validator = new Validator(context.extensionUri);
-  startBridge(context, (req, res) =>
-    handleMcp(req, res, {
-      validator,
-      version: String(context.extension.packageJSON.version ?? ""),
-    }),
-  );
 
   context.subscriptions.push(
     vscode.window.registerCustomEditorProvider(

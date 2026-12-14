@@ -68,6 +68,9 @@ export function clampSideWidth(px: number, viewport = window.innerWidth): number
   return Math.round(Math.min(Math.max(px, MIN_SIDE_WIDTH), max));
 }
 
+/** Which of the side panel's tabs is showing. */
+export type SourceTab = "code" | "generate";
+
 interface LayoutState {
   /** The palette column above the breakpoint; its drawer below it. */
   paletteOpen: boolean;
@@ -75,11 +78,20 @@ interface LayoutState {
   sideOpen: boolean;
   /** User-chosen width in px, or null to follow the stylesheet. */
   sideWidth: number | null;
+  /**
+   * The side panel's active tab.
+   *
+   * Held here rather than inside the panel because the inspector is its
+   * sibling: the diagram's own properties are shown under the Mermaid tab
+   * and nowhere else, so the two need to agree on which tab is showing.
+   */
+  sourceTab: SourceTab;
   togglePalette: () => void;
   toggleSide: () => void;
   closeDrawers: () => void;
   setSideWidth: (px: number) => void;
   resetSideWidth: () => void;
+  setSourceTab: (tab: SourceTab) => void;
 }
 
 type Panels = Pick<LayoutState, "paletteOpen" | "sideOpen">;
@@ -145,6 +157,7 @@ function initialPanels(): Panels {
 export const useLayoutStore = create<LayoutState>((set, get) => ({
   ...initialPanels(),
   sideWidth: load(),
+  sourceTab: "code",
   togglePalette: () => {
     const narrow = drawers();
     const paletteOpen = !get().paletteOpen;
@@ -169,6 +182,7 @@ export const useLayoutStore = create<LayoutState>((set, get) => ({
     set({ sideWidth: null });
     persist(null);
   },
+  setSourceTab: (sourceTab) => set({ sourceTab }),
 }));
 
 /**

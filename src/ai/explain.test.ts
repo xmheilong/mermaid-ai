@@ -38,9 +38,19 @@ describe("explainDiagram", () => {
     const { provider: p, seen } = provider("  两个节点，顺序执行。  ");
     const answer = await explainDiagram(REQUEST, p);
     expect(answer).toBe("两个节点，顺序执行。");
-    expect(seen.options?.mode).toBe("read");
     expect(seen.chat?.[0].role).toBe("system");
-    expect(seen.chat?.[0].content).toMatch(/plain prose/i);
+    const system = seen.chat?.[0].content ?? "";
+    expect(system).toMatch(/as prose/i);
+    // The answer may propose a diagram, but the prompt says plainly that it
+    // is displayed and never applied, and that the canvas is the person's.
+    expect(system).toMatch(/never say you changed/i);
+    expect(system).toContain("```mermaid");
+    // Said once: a second sentence about the read-only picture only gave the
+    // model two versions of the same rule to reconcile.
+    expect(system.match(/read-only/gi)).toHaveLength(1);
+    // Tools are the borrowed agent's business (the ACP prompt says so); a
+    // plain model has none, and does not need to be told about them.
+    expect(system).not.toMatch(/call tools/i);
     const asked = seen.chat?.[1].content ?? "";
     expect(asked).toContain(REQUEST.code);
     expect(asked).toContain(REQUEST.request);

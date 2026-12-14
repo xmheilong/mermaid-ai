@@ -82,8 +82,6 @@ npm run dev            # 开发模式，http://localhost:5173
 npm run build          # 生产构建到 dist/（纯静态，任意 web 服务器可托管）
 npm start              # 本地起服务托管构建产物（同 npx mermaid-mcp-canvas）
 npm test               # 解析器/序列化器往返测试
-npm run mcp            # MCP 服务器（stdio），供 LLM agent 使用
-npm run mcp:smoke      # MCP 服务器端到端测试
 npm run desktop        # 桌面应用（构建产物外的 Electron 壳）
 npm run desktop:build  # Windows 安装包（NSIS）输出到 release/
 ```
@@ -209,10 +207,17 @@ Lucid 的**组**是选择分组——让成员一起移动和缩放，而不是 
 > Defender 保护的文件夹里（比如「文档」）。把输出指到别处构建：
 > `npx electron-builder --win -c.directories.output=%LOCALAPPDATA%\mcp-canvas-release`
 
-## Generate —— 说句话就能改图
+## Generate —— 问这张图,图还是你的
 
-**More → Generate** 把一句你自己的话（"支付失败后加一次重试"）变成对屏幕上那张图的
-一次编辑，每一步都可撤销。Mermaid MCP Canvas 不自带模型也不运营服务：Generate 用你自己选的。
+**More → Generate** 是围绕屏幕上这张图的对话：问它为什么这样走、某个节点在做什么、
+哪一步多余。回答直接显示在对话里——**说明在前；如果有一种更好的画法，末尾附一段
+`mermaid` 代码，同一个回答里还给出这张图的只读预览**。
+
+**它不会改你的图。** 画布只由你操作：拖、改、删、保存，都是你的动作。回答里那段
+代码是建议，不是编辑——所以没有"应用"按钮，也没有"撤销这一轮"，因为没有任何东西
+被放到画布上。
+
+Mermaid MCP Canvas 不自带模型也不运营服务，Generate 用你自己选的：
 
 - **你自己电脑上的模型** —— Ollama、LM Studio 或任何说 OpenAI API 的服务器，所有
   构建都有。网页版只能访问 `localhost`，所以图不会离开你的机器。
@@ -220,6 +225,11 @@ Lucid 的**组**是选择分组——让成员一起移动和缩放，而不是 
   OpenAI / AI Foundry、Amazon Bedrock 或 Google Vertex AI，支持 key、OAuth（浏览器、
   设备码、机器或服务账号身份、DPoP）、AWS Signature V4 或客户端证书。密钥留在系统
   钥匙串或 VS Code 的 secret storage；页面永远不持有密钥。
+- **CodeBuddy 会话**，VS Code 扩展里 —— 借用你已经登录的 CodeBuddy 窗口，走 ACP；
+  面板按项目列出每个窗口的对话，你选哪条它就写进哪条，不需要 key，也不需要选模型。
+- **OpenCode 会话**，VS Code 扩展里 —— 同样走 ACP，借 OpenCode 里已有的对话，列表按项目
+  分组。新开的对话用 OpenCode 自己的默认模型；要指定就用 `mermaid-mcp-canvas.opencodeModel`
+  （例如 `agnes/agnes-3.0-flash`）。
 
 配置方法、网页版需要的 CORS 设置、密钥存放在哪里：[docs/generate.md](docs/generate.md)。
 
@@ -268,56 +278,24 @@ Lucid 的**组**是选择分组——让成员一起移动和缩放，而不是 
 `color-scheme`，所以在你的页面上设 `color-scheme: light` 或 `dark`，编辑器就会跟随，
 包括它变化的时候。
 
-## MCP 服务器 —— 让 agent 编辑你的图
+## 与 agent 协作 —— 只读
 
-装好 VS Code 扩展就齐了：扩展在 `127.0.0.1` 上自带 MCP 端点，agent 一行接入，
-八个工具——四个文件工具，加四个 VS Code 桥工具（打开画布、按打字的路径改文档、
-读画布实际状态对账）——全在扩展里，不用 clone、不用第二个包。
+这里**没有 MCP 服务器，也没有常驻端口**。原因很简单：画布的写权限只在你手里。
 
-```sh
-# Claude Code
-claude mcp add --transport http mermaid-mcp-canvas http://127.0.0.1:47821/mcp
-```
+- VS Code 里把引擎选成 **CodeBuddy 会话**或 **OpenCode 会话**：一轮把当前的 Mermaid
+  源码交给那个 agent，回答回到对话里——说明，加上它建议的那张图（只读预览）。代码块
+  你可以自己复制、自己改。面板里的对话列表按项目分组，选中的那条会记在这张图上；
+  也可以新开一条，或让它跟随最近的空闲对话。
+- **OpenCode 的已知差异**：通过 ACP 发的一轮会写进你选中的对话（agent 看得到，也能
+  据此回答），但 OpenCode 窗口不显示外部进程写入的轮次，关掉再打开这条对话也一样。
+  CodeBuddy 没有这个缺口。画布面板里的回答不受影响。
+- 图保存到磁盘后，任何 agent 都能用普通的文件工具读它、在对话里讨论它；要不要改、
+  改哪一版，由你决定。
+- 想让它看见**还没保存**的画布？在面板里问一句就行：那一轮带的就是画布上的当前内容
+  （坐标注释除外）。
 
-```jsonc
-// 通用 .mcp.json（CodeBuddy / Claude Code 工作区；Claude Desktop、Cursor
-// 用 "url" 或 { "type": "http" } 指向同一地址）
-{
-  "mcpServers": {
-    "mermaid-mcp-canvas": { "url": "http://127.0.0.1:47821/mcp" },
-  },
-}
-```
-
-端口由设置 `mermaid-mcp-canvas.bridgePort` 决定（默认 47821，设 0 关闭）。
-桥只应答 loopback 请求，带 `Origin` 头的一律拒绝——浏览中的网页驱动不了它。
-
-| 工具                    | 作用                                              |
-| ----------------------- | ------------------------------------------------- |
-| `list_diagrams`         | 找出工作区下所有 `.mmd` / `.mermaid` 文件         |
-| `read_diagram`          | 原始 Mermaid 源码 + 解析后的结构（节点/边/分组）  |
-| `validate_mermaid`      | 只解析校验，不写盘                                |
-| `write_diagram`         | 校验后写入；坏掉的 Mermaid 直接拒绝               |
-| `vscode_status`         | 桥是否可达、哪些文件开着画布                      |
-| `vscode_open_on_canvas` | 把文件在画布上打开（可分屏在文本旁）              |
-| `vscode_edit`           | 在 VS Code 里改文档——与打字触发同一事件           |
-| `vscode_canvas_state`   | 画布实际持有的 code、已绘节点，以及 `inSync` 对账 |
-
-**不装扩展、只要文件工具？** `mcp/server.ts` 是同一套文件工具的 stdio 版，从仓库直接跑
-（`GRAPH_DIR` 默认当前目录）。仓库自带的 `.mcp.json` 会在你用 Claude Code 打开本项目时
-自动注册；其他地方：
-
-```sh
-claude mcp add mermaid-mcp-canvas -- npx tsx mcp/server.ts
-```
-
-写入按构造就是安全的：无效代码永远不落盘、路径逃不出根目录，而如果 agent 重写图时
-丢掉了 `%% graph:positions` 和 `%% graph:waypoints` 行，原有的手工布局会为仍然存在
-的节点和边续接——LLM 重构你的图不会弄乱你手摆的布局。
-
-**实时协作编辑。** 编辑器里打开的文件会被监视，agent 的写入几秒内落到画布上，无需
-刷新。有未保存修改的文档绝不会被覆盖：你会被告知文件变了、你的工作原地保留，想要
-另一版时从溢出菜单点 **Reload from disk**。
+没有常驻服务在后台监听端口，也就没有两个 IDE 抢同一个端口。写进哪条对话由你选：
+选过就固定在这张图上，没选才跟随最近的空闲对话，面板会说明这次落在哪个项目。
 
 ## 工作原理
 

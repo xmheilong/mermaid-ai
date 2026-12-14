@@ -1463,10 +1463,12 @@ body.resizing-side {
   background: var(--panel);
 }
 
-/* The same strip over the preview, which has one control and puts it on the
-   trailing edge — the corner an expand affordance is looked for in. */
-.preview-bar {
-  justify-content: flex-end;
+/* Type size and the way out of the column, kept together on the trailing
+   edge — the corner an expand affordance is looked for in. */
+.editor-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .editor-zoom {
@@ -1615,12 +1617,44 @@ body.resizing-side {
   color: var(--text-dim);
 }
 
-/* A read-only answer: prose about the diagram, with the line breaks the model
-   wrote. The bubble is already the width of the row. */
+/* A read-only answer: prose about the diagram, then the document it proposes
+   — its source, and the same picture the editor would draw. Nothing here is
+   applied; the canvas is the person's to change. */
 .ai-answer {
   margin: 0;
-  white-space: pre-wrap;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   overflow-wrap: anywhere;
+}
+
+.ai-answer-prose {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.ai-answer-code {
+  margin: 0;
+  max-height: 180px;
+  overflow: auto;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  font: 11px/1.5 var(--mono, ui-monospace, Consolas, monospace);
+  white-space: pre;
+  tab-size: 2;
+}
+
+/* A fixed box, because React Flow measures its parent: a height that follows
+   the drawing would make the panel jump on every answer. */
+.ai-answer-preview {
+  height: 220px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--panel);
 }
 
 /* Requests to start from, while nothing has been asked yet. */

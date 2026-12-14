@@ -258,8 +258,8 @@ export function localProvider(options: LocalProviderOptions = {}): AiProvider {
     kind: "transformers",
     // A real engine always stands behind this provider; a model not loaded
     // yet is "downloading", not "missing" — that is precisely the lazy-load
-    // the first request triggers. `generateDiagram` uses `available()` to
-    // reject providers that can never produce, which is not this one.
+    // the first request triggers. `explainDiagram` uses `available()` to
+    // reject providers that can never answer, which is not this one.
     available: () => true,
     async generate(chat: ChatMessage[], options?: GenerateOptions): Promise<string> {
       if (options?.signal?.aborted) throw abortError();

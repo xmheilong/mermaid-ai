@@ -79,12 +79,12 @@ function check(ok: boolean, label: string, detail?: string) {
   }
 }
 
-/** Load a diagram and switch to the Preview tab, where mermaid renders it. */
+/** Load a diagram and open Mermaid's own rendering over the source panel. */
 async function openPreview(page: Page, code: string) {
   await page.goto(codeUrl(code));
-  await page.getByRole("tab", { name: "Preview" }).click();
+  await page.getByRole("button", { name: "Expand" }).click();
   // mermaid loads lazily (~2 MB) and renders async; wait for ink, not a timer.
-  await page.waitForSelector("#panel-preview svg", { timeout: 30000 });
+  await page.waitForSelector(".preview-full svg", { timeout: 30000 });
   await page.waitForTimeout(500);
 }
 
@@ -96,7 +96,7 @@ async function openPreview(page: Page, code: string) {
  */
 async function previewHrefs(page: Page): Promise<string[]> {
   return page.evaluate(() =>
-    [...document.querySelectorAll("#panel-preview a")].map(
+    [...document.querySelectorAll(".preview-full a")].map(
       (el) => el.getAttribute("xlink:href") ?? el.getAttribute("href") ?? "",
     ),
   );
@@ -132,7 +132,7 @@ try {
     );
 
     // And it stays inert when actually activated, not just in the markup.
-    const hostile = page.locator("#panel-preview a", { hasText: "report" }).first();
+    const hostile = page.locator(".preview-full a", { hasText: "report" }).first();
     if (await hostile.count())
       await hostile.click({ force: true, timeout: 5000 }).catch(() => {});
     await page.waitForTimeout(300);
@@ -172,7 +172,7 @@ try {
     );
     check(dialogs.length === 0, "no dialog raised from diagram labels", dialogs.join(" | "));
 
-    const html = (await page.locator("#panel-preview").innerHTML()) ?? "";
+    const html = (await page.locator(".preview-full").innerHTML()) ?? "";
     check(!/onerror\s*=/i.test(html), "onerror handler stripped from rendered SVG");
     check(!/<script/i.test(html), "<script> stripped from rendered SVG");
     check(!/javascript:/i.test(html), "javascript: URL stripped from rendered SVG");
@@ -191,7 +191,7 @@ try {
     const context = await browser.newContext({ bypassCSP: true });
     const page = await context.newPage();
     await openPreview(page, BENIGN);
-    const html = await page.locator("#panel-preview").innerHTML();
+    const html = await page.locator(".preview-full").innerHTML();
     check(
       html.includes("Web") && html.includes("Database"),
       "benign labels survive sanitizing",
@@ -201,7 +201,7 @@ try {
     check(svgCount >= 4, "architecture icons still render", `nested <svg> count = ${svgCount}`);
 
     await openPreview(page, BREAKS);
-    const label = page.locator("#panel-preview .nodeLabel").first();
+    const label = page.locator(".preview-full .nodeLabel").first();
     const labelHtml = await label.innerHTML();
     check(/<br\s*\/?>/i.test(labelHtml), "<br/> survives sanitizing", labelHtml);
     // Two rendered lines, not one — proves the <br> is laid out, not just present.

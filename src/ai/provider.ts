@@ -24,10 +24,10 @@ export function getProvider(onStatus?: (status: LocalStatus) => void): AiProvide
   // settings are read per request, so an edited address takes effect at once.
   const { engine, server, connections, connectionId } = useAiEngine.getState();
   const ai = hostAi();
-  if (engine === "codebuddy") {
-    // The IDE's own agent: signed in already, and the conversation is the
-    // one the window shows (hostBridge.ts, acpProvider).
-    return ai && typeof ai.acpChat === "function" ? acpProvider(ai) : null;
+  if (engine === "codebuddy" || engine === "opencode") {
+    // An agent the IDE is already signed in to; the conversation is the one
+    // the panel picked (hostBridge.ts, acpProvider).
+    return ai && typeof ai.acpChat === "function" ? acpProvider(ai, engine) : null;
   }
   if (engine === "remote") {
     const connection = connections.find((c) => c.id === connectionId);

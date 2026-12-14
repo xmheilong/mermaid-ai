@@ -89,10 +89,10 @@ export const messages: Messages = {
   "toolbar.themeSystem": "System",
   "toolbar.language": "Sprache",
 
-  "panel.sourceAndInspector": "Quelltext und Inspektor",
+  "panel.sourceAndInspector": "Seitenleiste und Inspektor",
   "panel.mermaidSource": "Mermaid-Quelltext",
-  "panel.sourceView": "Quelltextansicht",
-  "panel.tabCode": "Mermaid",
+  "panel.sourceView": "Seitenleistenansicht",
+  "panel.tabCode": "Mermaid-Diagramm",
   "panel.tabPreview": "Vorschau",
   "panel.cannotRender": "Kann nicht dargestellt werden: {message}",
   "panel.expand": "Vergrößern",
@@ -162,7 +162,7 @@ export const messages: Messages = {
   "canvas.emptyBody":
     "Schreiben Sie Mermaid im Seitenbereich, oder beginnen Sie mit einer Vorlage.",
   "canvas.summary":
-    "{kind}. Knoten: {nodes}. Gruppen: {groups}. Verbindungen: {edges}. Diese Zeichenfläche ist visuell; die Registerkarte Gliederung listet jeden Knoten und seine Verbindungen als Text auf.",
+    "{kind}. Knoten: {nodes}. Gruppen: {groups}. Verbindungen: {edges}. Diese Zeichenfläche ist visuell; die Registerkarte Mermaid-Diagramm in der Seitenleiste enthält den Quelltext.",
   "canvas.keyboardHelp":
     "Mit Tab zwischen Knoten wechseln. Auf einem Knoten C drücken, um eine Verbindung zu beginnen, dann auf einem anderen Knoten Eingabe, um sie abzuschließen, oder Escape zum Abbrechen. Entf löscht den ausgewählten Knoten.",
   "canvas.connectStart":
@@ -504,7 +504,7 @@ export const messages: Messages = {
   "palette.groupNew": "Neues Diagramm",
   "cmd.run": "Ausführen",
 
-  "ai.tab": "Generieren",
+  "ai.tab": "Chat",
   "ai.placeholder": "z. B. den Zahlungsschritt teilen und zuerst die Karte prüfen",
   "ai.model": "Modell",
   "ai.modelSmall": "Qwen2.5 Coder 0.5B — schnell",
@@ -562,12 +562,36 @@ export const messages: Messages = {
   "ai.engineRemote": "Entfernter Dienst",
   "ai.engineCodebuddy": "CodeBuddy-Sitzung",
   "ai.codebuddyReady":
-    "Antwortet die CodeBuddy-Sitzung, bei der du angemeldet bist. Jede Runde geht in die neueste freie Unterhaltung dieses Arbeitsbereichs.",
+    "Antwortet die CodeBuddy-Sitzung, bei der du angemeldet bist. Unten wählst du, in welche Unterhaltung sie schreibt.",
   "ai.codebuddyOtherWindow":
     "Antwortet das zuletzt verwendete CodeBuddy-Fenster, das diesen Ordner nicht geöffnet hat.",
   "ai.codebuddyNoWindow":
     "Kein CodeBuddy-Fenster läuft — starte CodeBuddy, dann kann es antworten.",
   "ai.codebuddyNoCli": "Die CodeBuddy-CLI (buddycn) wurde nicht gefunden.",
+  "ai.conversation": "Unterhaltung",
+  "ai.conversationAuto": "Der neuesten freien Unterhaltung folgen",
+  "ai.conversationNew": "Neue Unterhaltung beginnen",
+  "ai.conversationEmpty": "Noch keine Unterhaltungen",
+  "ai.conversationUntitled": "Unbenannte Unterhaltung",
+  "ai.conversationRunning": "antwortet gerade",
+  "ai.conversationMissing": "nicht mehr vorhanden — wähle eine andere",
+  "ai.conversationRefresh": "Liste der Unterhaltungen aktualisieren",
+  "ai.conversationBusy":
+    "Diese Unterhaltung antwortet gerade — warte, bis sie fertig ist, oder wähle eine andere.",
+  "ai.codebuddySessionGone":
+    "Diese CodeBuddy-Unterhaltung gibt es nicht mehr — wähle eine andere.",
+  "ai.codebuddyWindowGone":
+    "Dieses CodeBuddy-Fenster gibt es nicht mehr — wähle eine andere Unterhaltung.",
+  "ai.engineOpencode": "OpenCode-Sitzung",
+  "ai.opencodeReady":
+    "Antwortet OpenCode. Unten wählst du, in welche Unterhaltung es schreibt.",
+  "ai.opencodeNoCli": "Die OpenCode-CLI wurde nicht gefunden.",
+  "ai.opencodeSessionGone":
+    "Diese OpenCode-Unterhaltung gibt es nicht mehr — wähle eine andere.",
+  "ai.opencodeFolderGone":
+    "Dieses Projektverzeichnis gibt es nicht mehr — wähle eine andere Unterhaltung.",
+  "ai.opencodeAuth":
+    "OpenCode hat keine Zugangsdaten für das Modell dieser Unterhaltung. Nenne ein funktionierendes Modell in der Einstellung mermaid-mcp-canvas.opencodeModel oder melde dich zuerst bei OpenCode an.",
   "ai.remoteService": "Dienst",
   "ai.remoteNone": "Noch kein Dienst. Füge einen hinzu, um zu beginnen.",
   "ai.remoteAdd": "Dienst hinzufügen",

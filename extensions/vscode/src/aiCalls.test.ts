@@ -100,3 +100,50 @@ describe("answerCall", () => {
     expect(posted).toEqual([]);
   });
 });
+
+describe("acp calls", () => {
+  const chosen: Array<{ engine: string; choice: unknown }> = [];
+  const asked: string[] = [];
+  const acp = {
+    status: async (engine: string) => {
+      asked.push(engine);
+      return { available: true, detail: "" };
+    },
+    sessions: async () => ({ projects: [], choice: null }),
+    choose: async (engine: string, choice: unknown) => void chosen.push({ engine, choice }),
+    chat: async () => {},
+    cancel: () => {},
+  };
+
+  const call = async (method: string, ...args: unknown[]) => {
+    const posted: unknown[] = [];
+    await answerCall(
+      () => ({}) as AiHostLike,
+      { type: "ai:call", callId: 1, method, args },
+      (m) => posted.push(m),
+      acp,
+    );
+    return posted[0] as { ok: boolean; value?: unknown; error?: string };
+  };
+
+  it("lists the conversations the picker shows", async () => {
+    expect(await call("acpSessions", "codebuddy")).toMatchObject({
+      ok: true,
+      value: { projects: [], choice: null },
+    });
+  });
+
+  it("remembers the conversation a document writes into", async () => {
+    expect(
+      await call("acpChoose", "codebuddy", { folder: "/p", sessionId: "s" }),
+    ).toMatchObject({
+      ok: true,
+    });
+    expect(chosen).toEqual([{ engine: "codebuddy", choice: { folder: "/p", sessionId: "s" } }]);
+  });
+
+  it("asks the engine the panel selected", async () => {
+    await call("acpStatus", "opencode");
+    expect(asked).toEqual(["opencode"]);
+  });
+});

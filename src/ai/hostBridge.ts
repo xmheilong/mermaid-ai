@@ -15,6 +15,36 @@ import type { AiProvider, ChatMessage, GenerateOptions } from "./types";
 export type HostProbe =
   Reachability | { state: "invalid"; problem: string } | { state: "vault"; detail: string };
 
+/** One CodeBuddy conversation the Generate panel can write into. */
+export interface AcpConversation {
+  sessionId: string;
+  title: string;
+  updatedAt?: string;
+  running: boolean;
+  /** Chosen earlier, but no longer in the window's list. */
+  missing?: boolean;
+}
+
+/** The conversations of one CodeBuddy window, named by the folder it has open. */
+export interface AcpProject {
+  folder: string;
+  name: string;
+  sessions: AcpConversation[];
+}
+
+/** What the conversation picker shows, and what this document is bound to. */
+export interface AcpSessions {
+  projects: AcpProject[];
+  /** Null follows the newest idle conversation, as the engine always did. */
+  choice: { folder: string; sessionId?: string } | null;
+}
+
+/** "auto" forgets the choice; "new" starts a fresh conversation on the next turn. */
+export type AcpChoice = "auto" | "new" | { folder: string; sessionId: string };
+
+/** The agents the extension can borrow, all over ACP. */
+export type AcpEngine = "codebuddy" | "opencode";
+
 export interface HostAi {
   /** The connections, vaults among them, and the page's language for the host's own questions. */
   setConnections(list: Connection[], locale: string): Promise<void>;
@@ -40,9 +70,13 @@ export interface HostAi {
    * (`extensions/vscode/src/acp.ts`). Absent in the desktop app, which has no
    * IDE window to borrow a signed-in conversation from.
    */
-  acpStatus?(): Promise<{ available: boolean; detail: string }>;
-  acpChat?(requestId: string, messages: ChatMessage[], mode: "edit" | "read"): Promise<void>;
-  acpCancel?(requestId: string): void;
+  acpStatus?(engine?: AcpEngine): Promise<{ available: boolean; detail: string }>;
+  /** The conversations the picker can offer, grouped by the project that owns them. */
+  acpSessions?(engine?: AcpEngine): Promise<AcpSessions>;
+  /** Remember which conversation this document writes into ("auto" forgets it). */
+  acpChoose?(choice: AcpChoice, engine?: AcpEngine): Promise<void>;
+  acpChat?(requestId: string, messages: ChatMessage[], engine?: AcpEngine): Promise<void>;
+  acpCancel?(requestId: string, engine?: AcpEngine): void;
   onEvent(callback: (event: HostEvent) => void): () => void;
 }
 
@@ -116,9 +150,11 @@ function overWebview(vscode: { postMessage(message: unknown): void }): HostAi {
     importSecretFile: (id, field) => call("importSecretFile", [id, field]),
     authorizeVaultSecret: (id, field) => call("authorizeVaultSecret", [id, field]),
     vaultAuthorized: (id) => call("vaultAuthorized", [id]),
-    acpStatus: () => call("acpStatus", []),
-    acpChat: (requestId, messages, mode) => call("acpChat", [requestId, messages, mode]),
-    acpCancel: (requestId) => void call("acpCancel", [requestId]),
+    acpStatus: (engine) => call("acpStatus", [engine]),
+    acpSessions: (engine) => call("acpSessions", [engine]),
+    acpChoose: (choice, engine) => call<void>("acpChoose", [engine, choice]),
+    acpChat: (requestId, messages, engine) => call("acpChat", [engine, requestId, messages]),
+    acpCancel: (requestId, engine) => void call("acpCancel", [engine, requestId]),
     onEvent: (callback) => {
       listeners.add(callback);
       return () => listeners.delete(callback);
@@ -207,22 +243,22 @@ export function hostProvider(
  *
  * There is no connection and no model to choose: the IDE is already signed
  * in, and the conversation carries its own model. The turn lands in the
- * workspace's newest idle conversation, which is the same thread the IDE
- * shows.
+ * conversation the panel picked for this document — or, until one is picked,
+ * in the workspace's newest idle one.
  */
-export function acpProvider(ai: HostAi): AiProvider {
+export function acpProvider(ai: HostAi, engine: AcpEngine = "codebuddy"): AiProvider {
   return {
     kind: "acp",
     available: () => typeof ai.acpChat === "function",
     async generate(chat: ChatMessage[], options?: GenerateOptions): Promise<string> {
       if (options?.signal?.aborted) throw abortError();
-      if (!ai.acpChat) throw new ServerError("CodeBuddy is not available here.", "down");
+      if (!ai.acpChat) throw new ServerError("No agent is available here.", "down");
       const requestId = nextRequestId();
       return answered(
         ai,
         requestId,
-        () => ai.acpChat!(requestId, chat, options?.mode ?? "edit"),
-        () => ai.acpCancel?.(requestId),
+        () => ai.acpChat!(requestId, chat, engine),
+        () => ai.acpCancel?.(requestId, engine),
         options,
       );
     },

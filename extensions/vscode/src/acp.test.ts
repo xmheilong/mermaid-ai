@@ -3,8 +3,10 @@ import { tmpdir } from "node:os";
 import * as path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import {
-  acpAvailability,
+  AcpGoneError,
   acpGenerate,
+  acpListSessions,
+  acpAvailability,
   attachArgs,
   idleSession,
   promptOf,
@@ -70,6 +72,10 @@ createInterface({ input: process.stdin }).on("line", (line) => {
   }
   if (msg.method === "session/load") {
     log("load " + msg.params.sessionId);
+    if (process.env.FAKE_LOAD_ERROR === "1") {
+      send({ jsonrpc: "2.0", id: msg.id, error: { code: -32000, message: "no such session" } });
+      return;
+    }
     send({ jsonrpc: "2.0", id: msg.id, result: { sessionId: msg.params.sessionId } });
     return;
   }
@@ -173,6 +179,79 @@ describe("acpGenerate", () => {
   });
 });
 
+describe("acpListSessions", () => {
+  it("lists what a window reports, dropping entries that are not conversations", async () => {
+    const sessions = await acpListSessions({
+      command: process.execPath,
+      args: [fake],
+      folder: directory,
+      env: {
+        FAKE_SESSIONS: JSON.stringify([
+          { sessionId: "one", title: "first", updatedAt: "2026-01-01T00:00:00.000Z" },
+          { sessionId: "busy", title: "second", running: true },
+          { sessionId: "" },
+          "not a session",
+        ]),
+      },
+    });
+    expect(sessions).toEqual([
+      {
+        sessionId: "one",
+        title: "first",
+        updatedAt: "2026-01-01T00:00:00.000Z",
+        running: false,
+      },
+      { sessionId: "busy", title: "second", updatedAt: undefined, running: true },
+    ]);
+  });
+});
+
+describe("a conversation chosen in the panel", () => {
+  it("opens exactly that one, not the newest idle one", async () => {
+    const { log } = await turn(
+      {
+        FAKE_ANSWER: "flowchart TD\n  a --> b",
+        FAKE_SESSIONS: JSON.stringify([
+          { sessionId: "newer", updatedAt: "2026-01-03T00:00:00.000Z" },
+          { sessionId: "chosen", updatedAt: "2026-01-01T00:00:00.000Z" },
+        ]),
+      },
+      { sessionId: "chosen" },
+    );
+    expect(log.split("\n")[0]).toBe("load chosen");
+    expect(log).toContain("prompt chosen");
+  });
+
+  it("starts a fresh conversation when that is what the panel asked for", async () => {
+    const { log } = await turn({ FAKE_ANSWER: "x", FAKE_SESSIONS: "[]" }, { newSession: true });
+    expect(log).not.toContain("load");
+    expect(log).toContain("prompt fresh");
+  });
+
+  it("reports the conversation it ran in", async () => {
+    let used: string | null = null;
+    await turn(
+      { FAKE_ANSWER: "x", FAKE_SESSIONS: "[]" },
+      {
+        newSession: true,
+        onSession: (id) => {
+          used = id;
+        },
+      },
+    );
+    expect(used).toBe("fresh");
+  });
+
+  it("says the conversation is gone instead of joining another one", async () => {
+    await expect(
+      turn(
+        { FAKE_ANSWER: "x", FAKE_SESSIONS: "[]", FAKE_LOAD_ERROR: "1" },
+        { sessionId: "gone" },
+      ),
+    ).rejects.toBeInstanceOf(AcpGoneError);
+  });
+});
+
 describe("idleSession", () => {
   it("prefers the newest one that is not in the middle of a turn", () => {
     expect(
@@ -190,27 +269,28 @@ describe("idleSession", () => {
 });
 
 describe("promptOf", () => {
-  it("asks for prose, not a document, on a reading turn", () => {
-    const text = promptOf(
-      [
-        { role: "system", content: "You read Mermaid diagrams." },
-        { role: "user", content: "why does this loop?" },
-      ],
-      "read",
-    );
-    expect(text.startsWith("Answer in prose")).toBe(true);
+  it("adds only what a borrowed agent needs, and lays the chat out in the open", () => {
+    const text = promptOf([
+      { role: "system", content: "You read Mermaid diagrams." },
+      { role: "user", content: "why does this loop?" },
+    ]);
+    // Tools are the agent's own; this turn is about the canvas, not the files.
+    expect(text.startsWith("Do not call tools")).toBe(true);
+    expect(text).toContain("You read Mermaid diagrams.");
+    expect(text).toContain("Request:\nwhy does this loop?");
+    // The answering contract belongs to the chat and is said there once.
+    // Repeating it here in other words gave the agent two rules to reconcile.
+    expect(text).not.toContain("Answer in prose");
     expect(text).not.toContain("Mermaid code only");
-    expect(text).toContain("why does this loop?");
   });
 
-  it("lays the roles out in the open, and asks for code without tools", () => {
+  it("puts the worked example between the instructions and the ask", () => {
     const text = promptOf([
       { role: "system", content: "You draft Mermaid diagrams." },
       { role: "user", content: "the open document is a flowchart" },
       { role: "assistant", content: "flowchart TD\n  a --> b" },
       { role: "user", content: "add a retry" },
     ]);
-    expect(text).toMatch(/^Answer with Mermaid code only/);
     expect(text).toContain("You draft Mermaid diagrams.");
     expect(text).toContain("Example answer:\nflowchart TD");
     expect(text).toContain("Request:\nadd a retry");

@@ -89,10 +89,10 @@ export const messages: Messages = {
   "toolbar.themeSystem": "Sistema",
   "toolbar.language": "Idioma",
 
-  "panel.sourceAndInspector": "Código e inspector",
+  "panel.sourceAndInspector": "Panel lateral e inspector",
   "panel.mermaidSource": "Código mermaid",
-  "panel.sourceView": "Vista del código",
-  "panel.tabCode": "Mermaid",
+  "panel.sourceView": "Vista del panel lateral",
+  "panel.tabCode": "Diagrama Mermaid",
   "panel.tabPreview": "Vista previa",
   "panel.cannotRender": "No se puede representar: {message}",
   "panel.expand": "Ampliar",
@@ -161,7 +161,7 @@ export const messages: Messages = {
   "canvas.emptyTitle": "Este diagrama está vacío",
   "canvas.emptyBody": "Escribe Mermaid en el panel lateral, o empieza desde Plantillas.",
   "canvas.summary":
-    "{kind}. Nodos: {nodes}. Grupos: {groups}. Conexiones: {edges}. Este lienzo es visual; la pestaña Esquema enumera cada nodo y sus conexiones como texto.",
+    "{kind}. Nodos: {nodes}. Grupos: {groups}. Conexiones: {edges}. Este lienzo es visual; la pestaña Diagrama Mermaid del panel lateral contiene el código.",
   "canvas.keyboardHelp":
     "Pulsa Tab para moverte entre nodos. Pulsa C sobre un nodo para iniciar una conexión, luego Intro sobre otro nodo para completarla, o Escape para cancelar. Pulsa Suprimir para eliminar el nodo seleccionado.",
   "canvas.connectStart": "Conectando desde {name}. Ve a otro nodo y pulsa Intro.",
@@ -498,7 +498,7 @@ export const messages: Messages = {
   "palette.groupNew": "Nuevo diagrama",
   "cmd.run": "Ejecutar",
 
-  "ai.tab": "Generar",
+  "ai.tab": "Chat",
   "ai.placeholder": "p. ej., separa el paso de pago y comprueba la tarjeta antes",
   "ai.model": "Modelo",
   "ai.modelSmall": "Qwen2.5 Coder 0.5B — rápido",
@@ -556,12 +556,31 @@ export const messages: Messages = {
   "ai.engineRemote": "Servicio remoto",
   "ai.engineCodebuddy": "Sesión de CodeBuddy",
   "ai.codebuddyReady":
-    "Responde la sesión de CodeBuddy en la que ya has iniciado sesión. Cada turno va a la conversación libre más reciente de este espacio de trabajo.",
+    "Responde la sesión de CodeBuddy en la que ya has iniciado sesión. Abajo puedes elegir en qué conversación escribe.",
   "ai.codebuddyOtherWindow":
     "Responde la ventana de CodeBuddy usada más recientemente, que no tiene esta carpeta abierta.",
   "ai.codebuddyNoWindow":
     "No hay ninguna ventana de CodeBuddy en ejecución: inicia CodeBuddy y podrá responder.",
   "ai.codebuddyNoCli": "No se encontró la CLI de CodeBuddy (buddycn).",
+  "ai.conversation": "Conversación",
+  "ai.conversationAuto": "Seguir la conversación libre más reciente",
+  "ai.conversationNew": "Empezar una conversación nueva",
+  "ai.conversationEmpty": "Aún no hay conversaciones",
+  "ai.conversationUntitled": "Conversación sin título",
+  "ai.conversationRunning": "respondiendo ahora",
+  "ai.conversationMissing": "ya no está disponible: elige otra",
+  "ai.conversationRefresh": "Actualizar la lista de conversaciones",
+  "ai.conversationBusy":
+    "Esa conversación está respondiendo: espera a que termine o elige otra.",
+  "ai.codebuddySessionGone": "Esa conversación de CodeBuddy ya no existe: elige otra.",
+  "ai.codebuddyWindowGone": "Esa ventana de CodeBuddy ya no está: elige otra conversación.",
+  "ai.engineOpencode": "Sesión de OpenCode",
+  "ai.opencodeReady": "Responde OpenCode. Abajo puedes elegir en qué conversación escribe.",
+  "ai.opencodeNoCli": "No se encontró la CLI de OpenCode.",
+  "ai.opencodeSessionGone": "Esa conversación de OpenCode ya no existe: elige otra.",
+  "ai.opencodeFolderGone": "Esa carpeta de proyecto ya no existe: elige otra conversación.",
+  "ai.opencodeAuth":
+    "OpenCode no tiene credenciales para el modelo de esta conversación. Indica un modelo válido en el ajuste mermaid-mcp-canvas.opencodeModel, o inicia sesión en OpenCode.",
   "ai.remoteService": "Servicio",
   "ai.remoteNone": "Aún no hay servicios. Añade uno para empezar.",
   "ai.remoteAdd": "Añadir servicio",

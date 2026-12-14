@@ -24,16 +24,17 @@ import type { VaultKind } from "./host/vault";
  *     the host like a remote service, which spares it the page's CORS.
  *   - `remote`: a service anywhere, with credentials — desktop and VS Code
  *     only, because only a host can keep a secret (AUTH.local.md).
- *   - `codebuddy`: the agent of the CodeBuddy IDE window this canvas runs in,
- *     reached over ACP. No key and no model to choose: the window is already
- *     signed in. Only the VS Code extension carries the pipe
- *     (`extensions/vscode/src/acp.ts`).
+ *   - `codebuddy`, `opencode`: an agent already signed in, reached over ACP.
+ *     No key and no model to choose: the agent is already signed in, and the
+ *     turn goes into the conversation this document picked — the newest idle
+ *     one until a pick is made. Only the VS Code extension carries the pipes
+ *     (`extensions/vscode/src/acp.ts`, `opencode.ts`).
  *
  * Vaults are listed beside the services: places a service's secrets can be
  * read from instead of being kept on this computer (AUTH.local.md, phase 5).
  * To the host they are connections too, with protocol `vault`.
  */
-export type AiEngine = "browser" | "server" | "remote" | "codebuddy";
+export type AiEngine = "browser" | "server" | "remote" | "codebuddy" | "opencode";
 
 const STORAGE_KEY = "graph:ai-engine";
 
@@ -84,6 +85,12 @@ export function codebuddyEngineAvailable(): boolean {
   return !!ai && typeof ai.acpChat === "function";
 }
 
+/** Whether the host can borrow an OpenCode conversation over ACP. */
+export function opencodeEngineAvailable(): boolean {
+  const ai = hostAi();
+  return !!ai && typeof ai.acpChat === "function";
+}
+
 function load(): Stored {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -105,9 +112,11 @@ export function initialEngine(
   browserAvailable: boolean,
   remoteAvailable = false,
   codebuddyAvailable = false,
+  opencodeAvailable = false,
 ): AiEngine {
   if (stored.engine === "server") return "server";
   if (stored.engine === "codebuddy" && codebuddyAvailable) return "codebuddy";
+  if (stored.engine === "opencode" && opencodeAvailable) return "opencode";
   if (stored.engine === "remote" && remoteAvailable) return "remote";
   return browserAvailable ? "browser" : "server";
 }
@@ -174,6 +183,7 @@ export const useAiEngine = create<EngineState>((set, get) => {
       browserEngineAvailable(),
       remoteEngineAvailable(),
       codebuddyEngineAvailable(),
+      opencodeEngineAvailable(),
     ),
     server: { ...DEFAULT_SERVER, ...stored.server },
     connections,
@@ -189,6 +199,7 @@ export const useAiEngine = create<EngineState>((set, get) => {
       if (engine === "browser" && !browserEngineAvailable()) return;
       if (engine === "remote" && !remoteEngineAvailable()) return;
       if (engine === "codebuddy" && !codebuddyEngineAvailable()) return;
+      if (engine === "opencode" && !opencodeEngineAvailable()) return;
       set({ engine });
       persist();
     },

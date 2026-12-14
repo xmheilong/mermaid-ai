@@ -15,6 +15,7 @@ import { IconField } from "./IconPicker";
 import type { RouteStyle } from "../model/edgeStyle";
 import type { NodeLook } from "../model/nodeStyle";
 import { useIconPrefs } from "../iconPrefs";
+import { useLayoutStore } from "../layoutStore";
 import { labelToText, textToLabel } from "../model/label";
 import { readableOn } from "../model/importShared";
 import { useId, type ReactNode } from "react";
@@ -1276,6 +1277,7 @@ export function Inspector() {
   const t = useT();
   const nodes = useGraphStore((s) => s.nodes);
   const edges = useGraphStore((s) => s.edges);
+  const tab = useLayoutStore((s) => s.sourceTab);
 
   const node = nodes.find((n) => n.selected);
   const edge = edges.find((e) => e.selected);
@@ -1318,6 +1320,10 @@ export function Inspector() {
       </section>
     );
   }
+  // The diagram's own properties belong to the Mermaid source tab. The chat
+  // tab is about the conversation, and the panel sat under it taking the
+  // bottom of the column for something it never showed.
+  if (tab !== "code") return null;
   return <DiagramMeta />;
 }
 

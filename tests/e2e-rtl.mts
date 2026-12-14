@@ -14,7 +14,7 @@ import { BASE, CHANNEL } from "./env.mts";
 
 const browser = await chromium.launch({ channel: CHANNEL, headless: true });
 const page = await browser.newPage({ viewport: { width: 1500, height: 900 } });
-await page.goto(`${BASE}/`);
+await page.goto(BASE);
 // The toolbar is the last chrome to settle; wait for it rather than guessing.
 await page.locator(".overflow-menu > button").waitFor({ state: "visible", timeout: 30000 });
 await page.waitForTimeout(600);

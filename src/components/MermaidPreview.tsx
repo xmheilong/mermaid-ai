@@ -11,17 +11,18 @@ import { t } from "../i18n";
  * is torn out of the page. The sequence number below is per component, so
  * every preview used to start at `preview-1` — and the second one to draw
  * deleted the first one's SVG, leaving a blank white plate behind. Two are on
- * screen together whenever the expanded preview is open over the panel's, and
- * three when a read-only diagram fills the canvas beside the Preview tab.
+ * screen together whenever the import dialog draws over a read-only diagram
+ * on the canvas.
  */
 let previews = 0;
 
 /**
  * Render Mermaid code with Mermaid's own renderer.
  *
- * Used by the Preview tab, and by the canvas when the diagram is of a family
- * Mermaid MCP Canvas cannot edit visually — Mermaid is already bundled, so those files
- * can still be viewed rather than rejected.
+ * Used by the canvas when the diagram is of a family Mermaid MCP Canvas
+ * cannot edit visually, and by the import dialog before a conversion lands —
+ * Mermaid is already bundled, so those files can still be viewed rather than
+ * rejected.
  */
 export function MermaidPreview({ code, className = "" }: { code: string; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);

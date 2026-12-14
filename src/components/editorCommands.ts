@@ -73,8 +73,8 @@ export const formatDocument: Command = (view) => {
  * Format whatever the user is looking at.
  *
  * Through the editor when it is mounted, so the cursor survives; through the
- * store when it is not — the Preview and Outline tabs unmount it, and a
- * command should not depend on which tab happens to be open.
+ * store when it is not — the chat tab unmounts it, and a command should not
+ * depend on which tab happens to be open.
  */
 export function formatActiveEditor(): boolean {
   if (activeView) return formatDocument(activeView);

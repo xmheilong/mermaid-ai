@@ -152,7 +152,7 @@ export default function App() {
        * Geometry taken from Mermaid's own render, for the parity check against
        * the preview. Imported here rather than at the top of the file so the
        * mermaid renderer stays out of the main chunk — it is the same split the
-       * preview tab relies on.
+       * read-only canvas and the import dialog rely on.
        */
       mermaidLayout: async () => {
         const { mermaidLayout } = await import("./model/mermaidLayout");

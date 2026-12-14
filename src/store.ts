@@ -29,29 +29,21 @@ import type {
   StateNode,
 } from "./model/types";
 import { DEFAULT_AI_MODEL, type AiModel, type AiTurn } from "./ai/types";
-import { asksAboutDiagram } from "./ai/intent";
 import type { LocalStatus } from "./ai/transformers";
 
 /**
- * Generate's own code — the engines, the prompt, the house style, the
- * comparison of drawings — loaded with the first request rather than with
- * the editor, which most sessions use without ever asking for one.
+ * Generate's own code — the engines and the answering prompt — loaded with
+ * the first request rather than with the editor, which most sessions use
+ * without ever asking for one.
  */
 function loadAi() {
   return Promise.all([
     import("./ai/provider"),
     import("./ai/server"),
-    import("./ai/generate"),
-    import("./ai/style"),
-    import("./ai/changes"),
     import("./ai/explain"),
-  ]).then(([provider, server, generate, style, changes, explain]) => ({
+  ]).then(([provider, server, explain]) => ({
     getProvider: provider.getProvider,
     ServerError: server.ServerError,
-    DiagramGenerationError: generate.DiagramGenerationError,
-    generateDiagram: generate.generateDiagram,
-    applyHouseStyle: style.applyHouseStyle,
-    diagramChanges: changes.diagramChanges,
     explainDiagram: explain.explainDiagram,
   }));
 }
@@ -497,7 +489,6 @@ export interface GraphState {
    * undo serves the most recent change, but not the one three exchanges ago
    * that the reader has only just decided against.
    */
-  aiUndoTurn: (turnId: string) => void;
   /** Ask the canvas to fit the drawing into view. */
   requestFit: () => void;
   /** Throw the whole conversation away ("New conversation"). */
@@ -2097,22 +2088,12 @@ export const useGraphStore = create<GraphState>((set, get) => {
             id,
             request: request.trim(),
             state: "working",
-            code: "",
+            answer: "",
             error: null,
-            attempts: 1,
-            codeBefore: null,
           },
         ],
       });
-      const {
-        getProvider,
-        ServerError,
-        DiagramGenerationError,
-        generateDiagram,
-        applyHouseStyle,
-        diagramChanges,
-        explainDiagram,
-      } = await loadAi();
+      const { getProvider, ServerError, explainDiagram } = await loadAi();
       // The local engine loads its model on first use, so "available" is not
       // the gate here: only the mode mattering is "no provider at all" —
       // and then the request was never sent, so its bubble goes again.
@@ -2122,107 +2103,42 @@ export const useGraphStore = create<GraphState>((set, get) => {
         return;
       }
       try {
+        // The document, without its positions comment: a line of JSON
+        // coordinates is nothing the model can use (the answer is laid out
+        // afresh), and a small model shown one recites it back — measured on
+        // the 1.5B, a two-second answer became a thousand tokens of loop.
         const ask = {
           kind: get().kind,
-          // Without the positions comment: it is a line of JSON coordinates
-          // the model has no use for (the answer is laid out afresh), and a
-          // small model shown one tends to recite it back — measured on the
-          // 1.5B, a two-second answer became a thousand tokens of loop.
           code: stripPositions(get().code),
           request: request.trim(),
           model: get().aiModel,
         };
-        // A question is answered where it was asked, and the drawing stays
-        // as it is. It takes this turn before any retry or parse exists, so
-        // "读图" cannot be turned into an edit of the user's diagram.
-        if (asksAboutDiagram(request)) {
-          const answer = await explainDiagram(ask, provider, {
-            signal: ctrl.signal,
-            onToken: (text) => set({ aiTurns: patchTurn(get().aiTurns, id, { answer: text }) }),
-          });
-          set({
-            aiTurns: patchTurn(get().aiTurns, id, {
-              state: "done",
-              answer,
-              // Nothing landed on the canvas, so there is nothing to undo.
-              codeBefore: null,
-            }),
-          });
-          return;
-        }
-        const result = await generateDiagram(ask, provider, {
+        // Every turn is a question. Generate used to decide by wording
+        // whether a request was a question or an instruction, and to put the
+        // answer in place of the document in the second case. That decision
+        // is gone: the canvas belongs to the person. An answer that looks
+        // like a diagram is shown beside it, with its code, and applied only
+        // if they choose to — see `splitAnswer` and the panel's preview.
+        const answer = await explainDiagram(ask, provider, {
           signal: ctrl.signal,
-          // Paint the running text, so "Draw" shows work rather than a
-          // busy cursor with nothing happening.
-          onToken: (text) => set({ aiTurns: patchTurn(get().aiTurns, id, { code: text }) }),
-          // A retry starts a fresh draw: the half-written first answer is
-          // gone and a new one takes its place.
-          onAttempt: (attempt) =>
-            set({ aiTurns: patchTurn(get().aiTurns, id, { attempts: attempt, code: "" }) }),
+          onToken: (text) => set({ aiTurns: patchTurn(get().aiTurns, id, { answer: text }) }),
         });
-        // The house style is applied here rather than asked of the model —
-        // see `src/ai/style.ts` for why. A pass that produced something
-        // mermaid cannot read is thrown away: the model's own answer parsed,
-        // and a styling flourish is never worth losing the drawing over.
-        let code = result.code;
-        try {
-          const styled = applyHouseStyle(code);
-          await parseDiagram(styled);
-          code = styled;
-        } catch {
-          /* keep the answer exactly as the model drew it */
-        }
-        // What was on the canvas a moment ago, kept on the turn so this one
-        // exchange can be taken back later without disturbing the others.
-        const before = get().code;
-        // The answer goes onto the canvas by itself. A turn is an instruction
-        // to change the drawing, so making the reader press a second button
-        // to watch their own request take effect is a step with nothing in
-        // it — and the fit afterwards is what makes the change visible: a new
-        // node laid out below the last one is off-screen otherwise, which
-        // reads as nothing having happened at all.
-        //
-        // Applied *before* the turn is called done, and not after: a turn
-        // that reports having landed while the canvas still holds the old
-        // drawing is telling the reader something that is not yet true.
-        await get().applyCode(code, { record: true, forceLayout: true });
-        get().requestFit();
-        // What changed, for the conversation to say and the canvas to show.
-        const changes = await diagramChanges(before, code);
-        set({
-          aiTurns: patchTurn(get().aiTurns, id, {
-            state: "done",
-            code,
-            error: null,
-            attempts: result.attempts,
-            codeBefore: before,
-            changes,
-          }),
-          aiHighlight: changes
-            ? {
-                nodes: [...changes.addedNodes, ...changes.renamedNodes].map((n) => n.id),
-                edges: changes.addedEdges.map((e) => [e.source, e.target] as [string, string]),
-              }
-            : null,
-        });
+        set({ aiTurns: patchTurn(get().aiTurns, id, { state: "done", answer }) });
       } catch (err) {
         if (isAbortError(err)) {
-          // Stopped on purpose: the half-drawn turn never happened, so the
+          // Stopped on purpose: the half-answered turn never happened, so the
           // conversation shows only exchanges that reached an end.
           set({ aiTurns: get().aiTurns.filter((t) => t.id !== id) });
           return;
         }
-        const failed = err instanceof DiagramGenerationError ? err : null;
         const turn = get().aiTurns.find((t) => t.id === id);
         set({
           aiTurns: patchTurn(get().aiTurns, id, {
             state: "error",
-            // The last draw is shown back, so the user sees what the model
-            // made of their request instead of an opaque failure.
-            code: failed?.code ?? turn?.code ?? "",
+            // Whatever streamed before the failure stays on screen.
+            answer: turn?.answer ?? "",
             error: err instanceof Error ? err.message : String(err),
             reason: err instanceof ServerError ? err.reason : null,
-            attempts: failed?.attempts ?? turn?.attempts ?? 1,
           }),
         });
       } finally {
@@ -2231,23 +2147,6 @@ export const useGraphStore = create<GraphState>((set, get) => {
     },
 
     aiCancel: () => aiRun?.abort(),
-
-    aiUndoTurn: (turnId) => {
-      const turn = get().aiTurns.find((t) => t.id === turnId);
-      // Only a turn that actually reached the canvas has a way back.
-      if (!turn || !turn.codeBefore) return;
-      const back = turn.codeBefore;
-      // The turn keeps its answer but gives up its way back: undoing the same
-      // exchange twice would restore a document that is no longer the one it
-      // came before.
-      set({
-        aiTurns: patchTurn(get().aiTurns, turnId, { codeBefore: null }),
-        aiHighlight: null,
-      });
-      void get()
-        .applyCode(back, { record: true, forceLayout: true })
-        .then(() => get().requestFit());
-    },
 
     requestFit: () => set({ fitSeq: get().fitSeq + 1 }),
 

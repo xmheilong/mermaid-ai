@@ -35,8 +35,8 @@ describe("two previews on screen at once", () => {
     expect(first).not.toBe(second);
   });
 
-  // The expanded preview opens over the panel's, and a read-only diagram
-  // fills the canvas beside the Preview tab. Both drew a blank white plate:
+  // Two read-only previews can be on screen together — the import dialog
+  // over a diagram the canvas cannot edit. Both drew a blank white plate:
   // the second render deleted the first one's SVG on its way in.
   it("leaves the one that was already drawn alone", async () => {
     render(<MermaidPreview code={CODE} className="one" />);

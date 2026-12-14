@@ -1,5 +1,9 @@
 import { create } from "zustand";
 import { en, type MessageKey, type Messages } from "./en";
+// Chinese is the default, so its catalogue is the one other than English that
+// belongs in the first paint. Loaded eagerly for that reason: the first frame
+// should not be English and then flip.
+import { messages as zh } from "./zh";
 
 export type Locale = "en" | "es" | "it" | "de" | "ar" | "zh" | "ja";
 
@@ -48,23 +52,34 @@ function isLocale(value: string | null): value is Locale {
 }
 
 /**
- * The locale to start in: a previous explicit choice, otherwise English.
+ * The locale to start in: a previous explicit choice, otherwise Chinese.
  *
  * Deliberately *not* derived from `navigator.languages`. Sniffing the browser
  * means the interface silently changes language the moment a new catalogue
  * ships — an Italian-configured machine switched from English to Italian
  * purely because Italian was added. The language is the user's choice to
  * make once, from the toolbar, and it is remembered from then on.
+ *
+ * An embedding host gets the same default: it does not send a language of its
+ * own, and the extension's window is the one place this matters most.
  */
 export function initialLocale(): Locale {
-  if (EMBEDDED) return "en";
+  // A link may name its language (`?lang=en`), which is how the browser
+  // suites ask for the English catalogue without changing what a person gets
+  // on a first visit.
+  try {
+    const asked = new URLSearchParams(location.search).get("lang");
+    if (isLocale(asked)) return asked;
+  } catch {
+    // No location (or no URLSearchParams): fall through.
+  }
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (isLocale(saved)) return saved;
   } catch {
     // Storage unavailable.
   }
-  return "en";
+  return "zh";
 }
 
 interface I18nState {
@@ -73,11 +88,16 @@ interface I18nState {
   setLocale: (locale: Locale) => Promise<void>;
 }
 
+// Read once, before the store is created: the store's first paint must be in
+// the same language `initI18n` is about to apply.
+const START_LOCALE = initialLocale();
+
 export const useI18n = create<I18nState>((set) => ({
-  // Start on English synchronously so the first paint has real text; the
-  // detected locale is applied by `initI18n` as soon as it resolves.
-  locale: "en",
-  messages: en,
+  // Start on the stored choice (or Chinese) synchronously, so the first paint
+  // has real text. Only the eagerly loaded catalogues can start this way;
+  // another saved locale is loaded by `initI18n` as soon as it resolves.
+  locale: START_LOCALE,
+  messages: START_LOCALE === "zh" ? zh : en,
   setLocale: async (locale) => {
     if (locale === "en") {
       set({ locale, messages: en });
@@ -102,9 +122,11 @@ function applyDocumentLocale(locale: Locale) {
 }
 
 export function initI18n(): void {
-  const locale = initialLocale();
+  const locale = useI18n.getState().locale;
   applyDocumentLocale(locale);
-  if (locale !== "en") void useI18n.getState().setLocale(locale);
+  // `en` and `zh` are already loaded; a saved catalogue among the others is
+  // fetched now.
+  if (locale !== "en" && locale !== "zh") void useI18n.getState().setLocale(locale);
 }
 
 /** Substitute `{name}` placeholders. Unknown placeholders are left alone. */

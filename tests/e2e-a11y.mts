@@ -74,10 +74,8 @@ await context.addInitScript(() => {
  */
 const SURFACES: Array<{
   label: string;
-  /** Toolbar button, by accessible name. */
+  /** Button, by accessible name. */
   open?: string;
-  /** Source-panel tab, by accessible name. */
-  tab?: string;
   /** Keyboard shortcut that opens the surface. */
   key?: string;
   /** A second button, for surfaces reached through a menu. */
@@ -93,7 +91,7 @@ const SURFACES: Array<{
 }> = [
   // The document tab strip is always on screen, so it is covered here.
   { label: "editor" },
-  { label: "outline", tab: "Outline", appears: "#panel-outline" },
+  { label: "preview dialog", open: "Expand", appears: ".preview-modal" },
   { label: "export dialog", open: "Export…", appears: ".modal" },
   // The wordmark is no longer a button; About lives in the overflow menu.
   { label: "about dialog", open: "More", then: "About Mermaid MCP Canvas", appears: ".modal" },
@@ -191,8 +189,7 @@ for (const theme of ["dark", "light"] as const) {
   await page.locator(".menu-popover").waitFor({ state: "hidden", timeout: 15000 });
   await page.waitForTimeout(TRANSITION_MS);
 
-  for (const { label, open, tab, key, then, click, appears, dismiss, force } of SURFACES) {
-    if (tab) await page.getByRole("tab", { name: tab }).click();
+  for (const { label, open, key, then, click, appears, dismiss, force } of SURFACES) {
     if (key) await page.keyboard.press(key);
     if (click) await page.locator(click).first().click({ force });
     if (open) await page.getByRole("button", { name: open }).click();

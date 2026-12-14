@@ -175,13 +175,15 @@ if ((await page.locator(".ai-server[open]").count()) > 0) {
   await page.getByRole("button", { name: "Back to the conversation" }).click();
 }
 await page.locator(".ai-composer textarea").fill("add a step from the server");
+const canvasBefore = await code();
 await page.getByRole("button", { name: "Send", exact: true }).click();
 await page.waitForSelector(".ai-assistant.done, .ai-assistant.error", { timeout: 30_000 });
 check(
-  "the answer streams in from the server and lands on the canvas",
-  (await code()).includes("From the server") &&
-    (await page.locator(".ai-assistant.done").count()) === 1,
-  (await code()).slice(0, 200),
+  "the answer streams in from the server, shown and not applied",
+  (await page.locator(".ai-assistant.done .ai-answer").count()) === 1 &&
+    (await page.locator(".ai-answer").innerText()).includes("From the server") &&
+    (await code()) === canvasBefore,
+  (await page.locator(".ai-answer").innerText()).slice(0, 200),
 );
 check(
   "the server was asked for the chosen model, streamed",

@@ -89,7 +89,7 @@ function show(text: string, tone: ToastTone) {
  * Show a transient message.
  *
  * Confirmations and failures used to land only inside the code panel, which
- * is hidden on the Preview tab and while working on the canvas — so a failed
+ * is hidden on the chat tab and while working on the canvas — so a failed
  * save or export produced no visible feedback at all.
  *
  * Errors stay up more than twice as long as confirmations, because they

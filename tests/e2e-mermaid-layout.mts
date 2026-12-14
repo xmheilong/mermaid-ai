@@ -153,17 +153,15 @@ try {
     points: Array<{ x: number; y: number }>;
   }>;
 
-  // The preview, drawn by Mermaid itself: the reference geometry.
-  await page
-    .getByRole("tab", { name: /Preview|预览/ })
-    .first()
-    .click();
-  await page.waitForSelector(".preview svg", { timeout: 15000 });
+  // The preview, drawn by Mermaid itself: the reference geometry. It opens
+  // over the source panel, since the Preview tab no longer exists.
+  await page.getByRole("button", { name: "Expand" }).click();
+  await page.waitForSelector(".preview-full svg", { timeout: 15000 });
   await page.waitForTimeout(500);
 
   const preview = (await page.evaluate(
     (known: string[]) => {
-      const svg = document.querySelector(".preview svg");
+      const svg = document.querySelector(".preview-full svg");
       if (!svg) return [];
       const out: Array<{ id: string; box: Box }> = [];
       const measure = (el: Element, id: string) => {
@@ -199,7 +197,7 @@ try {
   // The preview's own connection paths, and how big both sides letter a
   // connection's words.
   const previewPaths = (await page.evaluate(() =>
-    [...document.querySelectorAll(".preview svg g.edgePaths path")].map((p) => ({
+    [...document.querySelectorAll(".preview-full svg g.edgePaths path")].map((p) => ({
       dataId: p.getAttribute("data-id") ?? "",
       d: p.getAttribute("d") ?? "",
     })),
@@ -208,7 +206,7 @@ try {
   const fonts = (await page.evaluate(() => {
     const canvas = document.querySelector(".edge-label");
     const preview = document.querySelector(
-      ".preview svg g.edgeLabel .label div, .preview svg g.edgeLabel div",
+      ".preview-full svg g.edgeLabel .label div, .preview-full svg g.edgeLabel div",
     );
     return {
       canvas: canvas ? getComputedStyle(canvas).fontSize : null,

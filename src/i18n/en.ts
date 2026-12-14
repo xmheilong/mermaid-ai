@@ -94,10 +94,10 @@ export const en = {
   "toolbar.themeSystem": "System",
   "toolbar.language": "Language",
 
-  "panel.sourceAndInspector": "Source and inspector",
+  "panel.sourceAndInspector": "Side panel and inspector",
   "panel.mermaidSource": "Mermaid source",
-  "panel.sourceView": "Source view",
-  "panel.tabCode": "Mermaid",
+  "panel.sourceView": "Side panel view",
+  "panel.tabCode": "Mermaid diagram",
   "panel.tabPreview": "Preview",
   "panel.cannotRender": "Cannot render: {message}",
   "panel.expand": "Expand",
@@ -166,7 +166,7 @@ export const en = {
   "canvas.emptyTitle": "This diagram is empty",
   "canvas.emptyBody": "Write Mermaid in the side panel, or start from Templates.",
   "canvas.summary":
-    "{kind}. Nodes: {nodes}. Groups: {groups}. Connections: {edges}. This canvas is visual; the Outline tab lists every node and its connections as text.",
+    "{kind}. Nodes: {nodes}. Groups: {groups}. Connections: {edges}. This canvas is visual; the Mermaid diagram tab in the side panel holds the source.",
   "canvas.keyboardHelp":
     "Press Tab to move between nodes. Press C on a node to start a connection, then Enter on another node to complete it, or Escape to cancel. Press Delete to remove the selected node.",
   "canvas.connectStart": "Connecting from {name}. Move to another node and press Enter.",
@@ -503,7 +503,7 @@ export const en = {
   "palette.groupNew": "New diagram",
   "cmd.run": "Run",
 
-  "ai.tab": "Generate",
+  "ai.tab": "Chat",
   "ai.placeholder": "e.g. split the payment step and check the card before it",
   "ai.model": "Model",
   "ai.modelSmall": "Qwen2.5 Coder 0.5B — fast",
@@ -562,9 +562,29 @@ export const en = {
   "ai.codebuddyOtherWindow":
     "Answered by the most recently used CodeBuddy window, which does not have this folder open.",
   "ai.codebuddyReady":
-    "Answered by the CodeBuddy session you are signed in to. Each turn goes into this workspace's newest idle conversation.",
+    "Answered by the CodeBuddy session you are signed in to. Choose below which of its conversations receives the turn.",
   "ai.codebuddyNoWindow": "No CodeBuddy window is running — start CodeBuddy and it can answer.",
   "ai.codebuddyNoCli": "The CodeBuddy CLI (buddycn) was not found.",
+  "ai.conversation": "Conversation",
+  "ai.conversationAuto": "Follow the newest idle conversation",
+  "ai.conversationNew": "Start a new conversation",
+  "ai.conversationEmpty": "No conversations yet",
+  "ai.conversationUntitled": "Untitled conversation",
+  "ai.conversationRunning": "answering now",
+  "ai.conversationMissing": "no longer available — pick another",
+  "ai.conversationRefresh": "Refresh the list of conversations",
+  "ai.conversationBusy":
+    "That conversation is answering — wait for it to finish, or pick another one.",
+  "ai.codebuddySessionGone": "That CodeBuddy conversation is gone — pick another one.",
+  "ai.codebuddyWindowGone": "That CodeBuddy window is gone — pick another conversation.",
+  "ai.engineOpencode": "OpenCode session",
+  "ai.opencodeReady":
+    "Answered by OpenCode. Choose below which of its conversations receives the turn.",
+  "ai.opencodeNoCli": "The OpenCode CLI was not found.",
+  "ai.opencodeSessionGone": "That OpenCode conversation is gone — pick another one.",
+  "ai.opencodeFolderGone": "That project folder is gone — pick another conversation.",
+  "ai.opencodeAuth":
+    "OpenCode has no credentials for this conversation's model. Name a working model in the mermaid-mcp-canvas.opencodeModel setting, or sign in to OpenCode first.",
   "ai.remoteService": "Service",
   "ai.remoteNone": "No service yet. Add one to start.",
   "ai.remoteAdd": "Add service",

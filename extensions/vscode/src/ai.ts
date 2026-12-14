@@ -1,7 +1,30 @@
+import { existsSync } from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
-import { acpAvailability, acpGenerate, findCommand, promptOf } from "./acp";
-import { answerCall, type AcpLike, type AiHostLike, type Call } from "./aiCalls";
+import {
+  AcpGoneError,
+  acpAvailability,
+  acpGenerate,
+  acpListSessions,
+  findCommand,
+  liveFolders,
+  promptOf,
+  windowExists,
+} from "./acp";
+import {
+  answerCall,
+  type AcpEngine,
+  type AcpLike,
+  type AiHostLike,
+  type Call,
+} from "./aiCalls";
+import {
+  findOpencode,
+  groupByFolder,
+  opencodeAvailability,
+  opencodeGenerate,
+  opencodeListSessions,
+} from "./opencode";
 
 /**
  * The extension host's side of Generate.
@@ -90,59 +113,199 @@ function folderFor(document?: vscode.Uri): string {
   return first?.uri.fsPath ?? process.cwd();
 }
 
+/** The shape the panel reads; kept in step with `AcpSessions` in `src/ai/hostBridge.ts`. */
+interface AcpSessionInfo {
+  sessionId: string;
+  title: string;
+  updatedAt?: string;
+  running: boolean;
+  /** Chosen earlier, but no longer in the list. */
+  missing?: boolean;
+}
+
+interface AcpProjectInfo {
+  folder: string;
+  name: string;
+  sessions: AcpSessionInfo[];
+}
+
+interface AcpSessionsInfo {
+  projects: AcpProjectInfo[];
+  choice: { folder: string; sessionId?: string } | null;
+}
+
+/** Where a document's turn goes: one conversation, a fresh one, or the next idle one. */
+type AcpChoice = { folder: string; mode: "session" | "new"; sessionId?: string };
+
+/** A chosen conversation, remembered per document and engine, never synced. */
+function choiceKey(engine: AcpEngine, document: string): string {
+  return engine === "codebuddy"
+    ? `mermaid-mcp-canvas.acpChoice:${document}`
+    : `mermaid-mcp-canvas.acpChoice:${engine}:${document}`;
+}
+
+/** Two projects with the same folder name are shown by their full path. */
+function disambiguated(projects: AcpProjectInfo[]): AcpProjectInfo[] {
+  const counts = new Map<string, number>();
+  for (const project of projects) {
+    counts.set(project.name, (counts.get(project.name) ?? 0) + 1);
+  }
+  return projects.map((project) =>
+    (counts.get(project.name) ?? 0) > 1 ? { ...project, name: project.folder } : project,
+  );
+}
+
 /**
- * Generate answered by CodeBuddy itself.
+ * Generate answered by an agent that speaks ACP: CodeBuddy's window agent or
+ * OpenCode's own.
  *
- * The window publishes an endpoint for its workspace and the CLI speaks ACP
- * in front of it (`acp.ts`). One process per turn, aborted by killing it;
- * nothing is kept between turns, so the IDE remains the owner of the
- * conversation and of the login.
+ * One process per call, aborted by killing it; nothing of the conversation is
+ * kept here, so the IDE remains the owner of the conversation and of the
+ * login. What *is* kept is a choice: the panel may name the conversation a
+ * document writes into, and this remembers it per document and engine. Without
+ * a choice the turn joins the newest idle conversation CodeBuddy has, or the
+ * newest conversation of the folder in OpenCode.
  */
 class AcpTurns implements AcpLike {
   private readonly running = new Map<string, AbortController>();
 
-  constructor(private readonly folder: string) {}
+  constructor(
+    private readonly folder: string,
+    private readonly document: string,
+    private readonly state: vscode.Memento,
+  ) {}
 
-  status(): Promise<{ available: boolean; detail: string }> {
-    return Promise.resolve(acpAvailability(this.folder, this.configured()));
+  status(engine: AcpEngine): Promise<{ available: boolean; detail: string }> {
+    if (engine === "opencode") {
+      return Promise.resolve(opencodeAvailability(findOpencode(this.configured(engine))));
+    }
+    return Promise.resolve(acpAvailability(this.folder, this.configured(engine)));
+  }
+
+  async sessions(engine: AcpEngine): Promise<AcpSessionsInfo> {
+    const projects = disambiguated(
+      engine === "opencode" ? await this.opencodeProjects() : await this.codebuddyProjects(),
+    );
+    const choice = this.choice(engine);
+    if (choice) {
+      let project = projects.find((p) => p.folder === choice.folder);
+      if (!project) {
+        project = { folder: choice.folder, name: choice.folder, sessions: [] };
+        projects.push(project);
+      }
+      if (
+        choice.mode === "session" &&
+        choice.sessionId &&
+        !project.sessions.some((s) => s.sessionId === choice.sessionId)
+      ) {
+        // Still shown, so the person can see what this document was bound to
+        // and pick again, instead of the panel quietly choosing for them.
+        project.sessions.unshift({
+          sessionId: choice.sessionId,
+          title: "",
+          running: false,
+          missing: true,
+        });
+      }
+    }
+    return {
+      projects,
+      choice: choice
+        ? {
+            folder: choice.folder,
+            sessionId: choice.mode === "session" ? choice.sessionId : undefined,
+          }
+        : null,
+    };
+  }
+
+  async choose(engine: AcpEngine, value: unknown): Promise<void> {
+    if (value === "auto") return this.remember(engine, null);
+    if (value === "new") return this.remember(engine, { folder: this.folder, mode: "new" });
+    if (value && typeof value === "object") {
+      const chosen = value as { folder?: unknown; sessionId?: unknown };
+      if (
+        typeof chosen.folder === "string" &&
+        chosen.folder &&
+        typeof chosen.sessionId === "string" &&
+        chosen.sessionId
+      ) {
+        return this.remember(engine, {
+          folder: chosen.folder,
+          mode: "session",
+          sessionId: chosen.sessionId,
+        });
+      }
+    }
+    throw new Error("Unknown conversation choice.");
   }
 
   async chat(
+    engine: AcpEngine,
     requestId: string,
     messages: unknown[],
-    mode: "edit" | "read",
     emit: (event: unknown) => void,
   ): Promise<void> {
     const controller = new AbortController();
     this.running.set(requestId, controller);
     try {
-      const command = findCommand(this.configured());
-      if (!command) throw new Error("The CodeBuddy CLI (buddycn) was not found.");
-      const text = await acpGenerate({
-        command,
-        folder: this.folder,
-        prompt: promptOf(messages as Array<{ role: string; content: string }>, mode),
+      const command =
+        engine === "opencode"
+          ? findOpencode(this.configured(engine))
+          : findCommand(this.configured(engine));
+      if (!command) {
+        throw new Error(
+          engine === "opencode"
+            ? "The OpenCode CLI was not found."
+            : "The CodeBuddy CLI (buddycn) was not found.",
+        );
+      }
+      const choice = this.choice(engine);
+      const folder = choice?.folder ?? this.folder;
+      if (choice && !this.reachable(engine, folder)) {
+        // Sending anyway would let the CLI fall back to another window or
+        // project and write into a conversation this document never named.
+        emit({ type: "ai:error", requestId, reason: "folder-gone", detail: "" });
+        return;
+      }
+      let used: string | null = null;
+      const turn = {
+        folder,
+        prompt: promptOf(messages as Array<{ role: string; content: string }>),
         signal: controller.signal,
-        onText: (running) => emit({ type: "ai:chunk", requestId, text: running }),
-      });
+        sessionId: choice?.mode === "session" ? choice.sessionId : undefined,
+        newSession: choice?.mode === "new",
+        onSession: (id: string) => {
+          used = id;
+        },
+        onText: (running: string) => emit({ type: "ai:chunk", requestId, text: running }),
+      };
+      const text =
+        engine === "opencode"
+          ? await opencodeGenerate({ command, ...turn, model: this.opencodeModel() })
+          : await acpGenerate({ command, ...turn });
+      // The new conversation exists now: bind this document to it, so the
+      // next turn continues the thread instead of starting another.
+      if (choice?.mode === "new" && used) {
+        await this.remember(engine, { folder, mode: "session", sessionId: used });
+      }
       emit({ type: "ai:done", requestId, text });
     } catch (err) {
       if (controller.signal.aborted)
         emit({ type: "ai:error", requestId, reason: "aborted", detail: "" });
+      else if (err instanceof AcpGoneError)
+        emit({ type: "ai:error", requestId, reason: err.reason, detail: "" });
       else {
-        emit({
-          type: "ai:error",
-          requestId,
-          reason: "acp",
-          detail: err instanceof Error ? err.message : String(err),
-        });
+        const detail = err instanceof Error ? err.message : String(err);
+        const auth = engine === "opencode" && /authentication required/i.test(detail);
+        emit({ type: "ai:error", requestId, reason: auth ? "auth" : "acp", detail });
       }
     } finally {
       this.running.delete(requestId);
     }
   }
 
-  cancel(requestId: string): void {
+  cancel(_engine: AcpEngine, requestId: string): void {
     this.running.get(requestId)?.abort();
   }
 
@@ -151,17 +314,74 @@ class AcpTurns implements AcpLike {
     this.running.clear();
   }
 
-  private configured(): string | undefined {
+  /** Whether the project a chosen conversation belongs to is still there. */
+  private reachable(engine: AcpEngine, folder: string): boolean {
+    return engine === "opencode" ? existsSync(folder) : windowExists(folder);
+  }
+
+  /** CodeBuddy publishes one endpoint per window; each lists its own folder. */
+  private async codebuddyProjects(): Promise<AcpProjectInfo[]> {
+    const command = findCommand(this.configured("codebuddy"));
+    if (!command) throw new Error("The CodeBuddy CLI (buddycn) was not found.");
+    const projects: AcpProjectInfo[] = [];
+    for (const folder of liveFolders().slice(0, 8)) {
+      try {
+        const sessions = await acpListSessions({ command, folder });
+        projects.push({ folder, name: path.basename(folder) || folder, sessions });
+      } catch {
+        // A window that will not list is not a reason to hide the others.
+      }
+    }
+    return projects;
+  }
+
+  /** OpenCode keeps one global list, each conversation carrying its folder. */
+  private async opencodeProjects(): Promise<AcpProjectInfo[]> {
+    const command = findOpencode(this.configured("opencode"));
+    if (!command) throw new Error("The OpenCode CLI was not found.");
+    const sessions = await opencodeListSessions({ command, folder: this.folder });
+    return groupByFolder(sessions, this.folder).slice(0, 12);
+  }
+
+  private choice(engine: AcpEngine): AcpChoice | null {
+    const stored = this.state.get<unknown>(choiceKey(engine, this.document));
+    if (!stored || typeof stored !== "object") return null;
+    const value = stored as { folder?: unknown; mode?: unknown; sessionId?: unknown };
+    if (typeof value.folder !== "string" || !value.folder) return null;
+    if (value.mode === "new") return { folder: value.folder, mode: "new" };
+    if (value.mode === "session" && typeof value.sessionId === "string" && value.sessionId) {
+      return { folder: value.folder, mode: "session", sessionId: value.sessionId };
+    }
+    return null;
+  }
+
+  private async remember(engine: AcpEngine, choice: AcpChoice | null): Promise<void> {
+    await this.state.update(choiceKey(engine, this.document), choice ?? undefined);
+  }
+
+  /** The model new OpenCode conversations use, if the person named one. */
+  private opencodeModel(): string | undefined {
     const value = vscode.workspace
       .getConfiguration("mermaid-mcp-canvas")
-      .get<string>("codebuddyCommand");
+      .get<string>("opencodeModel");
+    return value?.trim() || undefined;
+  }
+
+  private configured(engine: AcpEngine): string | undefined {
+    const key = engine === "opencode" ? "opencodeCommand" : "codebuddyCommand";
+    const value = vscode.workspace.getConfiguration("mermaid-mcp-canvas").get<string>(key);
     return value?.trim() || undefined;
   }
 }
 
 /** Answer one webview's Generate calls; the dispatch itself is in aiCalls.ts. */
 export function attachAi(webview: vscode.Webview, document?: vscode.Uri): vscode.Disposable {
-  const acp = new AcpTurns(folderFor(document));
+  if (!context) throw new Error("The extension is not active.");
+  const acp = new AcpTurns(
+    folderFor(document),
+    document ? document.toString() : "untitled",
+    context.workspaceState,
+  );
   const received = webview.onDidReceiveMessage((msg: Call) =>
     answerCall(aiHost, msg, (message) => void webview.postMessage(message), acp),
   );

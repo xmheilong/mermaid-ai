@@ -78,20 +78,29 @@ describe("initialLocale()", () => {
     });
   });
 
-  it("starts in English when nothing has been chosen", () => {
-    expect(initialLocale()).toBe("en");
+  it("starts in Chinese when nothing has been chosen", () => {
+    expect(initialLocale()).toBe("zh");
+  });
+
+  it("honours a language named in the link", () => {
+    window.history.replaceState({}, "", "/?lang=en");
+    try {
+      expect(initialLocale()).toBe("en");
+    } finally {
+      window.history.replaceState({}, "", "/");
+    }
   });
 
   it("ignores the browser's preferred languages", () => {
     // Sniffing `navigator.languages` meant the UI changed language on its own
     // the moment a catalogue was added: an Italian-configured machine flipped
-    // from English to Italian just because Italian started existing.
+    // to Italian just because Italian started existing.
     const original = Object.getOwnPropertyDescriptor(navigator, "languages");
     Object.defineProperty(navigator, "languages", {
       value: ["it-IT", "it", "de"],
       configurable: true,
     });
-    expect(initialLocale()).toBe("en");
+    expect(initialLocale()).toBe("zh");
     if (original) Object.defineProperty(navigator, "languages", original);
   });
 
@@ -102,7 +111,7 @@ describe("initialLocale()", () => {
 
   it("ignores a stored value that is not a known locale", () => {
     store["graph:locale"] = "klingon";
-    expect(initialLocale()).toBe("en");
+    expect(initialLocale()).toBe("zh");
   });
 });
 

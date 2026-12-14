@@ -8,11 +8,10 @@
  * ACP handshake itself. So this is an ACP client, not a second bridge — the
  * protocol, the login and the conversation all stay CodeBuddy's.
  *
- * One turn is one process: initialize, attach to the newest idle conversation
- * of the window for this folder — or, when no window has it, of the most
- * recently used window — then prompt and read the agent's message chunks until
- * the turn ends. Nothing of the conversation is kept here, and the diagram
- * never leaves the machine.
+ * One turn is one process: initialize, open the conversation the panel chose
+ * (or the newest idle one of the window for this folder, or a fresh one), then
+ * prompt and read the agent's message chunks until the turn ends. Nothing of
+ * the conversation is kept here, and the diagram never leaves the machine.
  */
 import { spawn } from "node:child_process";
 import { accessSync, constants, readFileSync, readdirSync, realpathSync } from "node:fs";
@@ -34,6 +33,27 @@ export interface AcpAvailability {
   available: boolean;
   /** The reason, for the panel to show, when `available` is false. */
   detail: string;
+}
+
+/** One conversation the Generate panel can put a turn into. */
+export interface AcpSessionInfo {
+  sessionId: string;
+  title: string;
+  updatedAt?: string;
+  running: boolean;
+  /** OpenCode files every conversation under the folder it was started in. */
+  cwd?: string;
+}
+
+/** A conversation that could not be started because the window or thread is gone. */
+export class AcpGoneError extends Error {
+  constructor(
+    readonly reason: "session-gone" | "folder-gone",
+    message: string,
+  ) {
+    super(message);
+    this.name = "AcpGoneError";
+  }
 }
 
 /** How long a turn may take before it is treated as hung. */
@@ -149,7 +169,30 @@ export function newestWindow(): AcpEndpoint | null {
   return all[0] ?? null;
 }
 
-function executable(file: string): boolean {
+/**
+ * The folder each live window has open, most recently used first.
+ *
+ * A window without a folder publishes an empty `cwd`; it is left out, because
+ * there is no folder to name it by and no conversation to show under it.
+ */
+export function liveFolders(): string[] {
+  const seen = new Set<string>();
+  const folders: string[] = [];
+  for (const endpoint of readEndpoints().sort((a, b) => b.updatedAt - a.updatedAt)) {
+    if (!endpoint.cwd || seen.has(endpoint.cwd)) continue;
+    seen.add(endpoint.cwd);
+    folders.push(endpoint.cwd);
+  }
+  return folders;
+}
+
+/** Whether a window still has exactly this folder open. */
+export function windowExists(folder: string): boolean {
+  const target = resolved(folder);
+  return readEndpoints().some((endpoint) => endpoint.cwd === target);
+}
+
+export function isExecutable(file: string): boolean {
   try {
     accessSync(file, constants.X_OK);
     return true;
@@ -158,14 +201,14 @@ function executable(file: string): boolean {
   }
 }
 
-function onPath(name: string): string | null {
-  if (name.includes("/") || name.includes("\\")) return executable(name) ? name : null;
+export function onPath(name: string): string | null {
+  if (name.includes("/") || name.includes("\\")) return isExecutable(name) ? name : null;
   const extensions = process.platform === "win32" ? ["", ".exe", ".cmd", ".bat", ".ps1"] : [""];
   const dirs = (process.env.PATH ?? "").split(path.delimiter).filter(Boolean);
   for (const dir of dirs) {
     for (const extension of extensions) {
       const candidate = path.join(dir, name + extension);
-      if (executable(candidate)) return candidate;
+      if (isExecutable(candidate)) return candidate;
     }
   }
   return null;
@@ -190,7 +233,7 @@ export function findCommand(explicit?: string): string | null {
     path.join(beside, "bin", "buddycn"),
     path.join(beside, "..", "bin", "buddycn"),
   ]) {
-    if (executable(candidate)) return candidate;
+    if (isExecutable(candidate)) return candidate;
   }
   return null;
 }
@@ -222,6 +265,73 @@ export function acpAvailability(folder: string, explicit?: string): AcpAvailabil
  */
 export function attachArgs(folder: string): string[] {
   return findEndpoint(folder) ? ["--acp", resolved(folder)] : ["--acp"];
+}
+
+/** How long listing the conversations of a window may take. */
+const LIST_TIMEOUT_MS = 8_000;
+
+export interface AcpListRequest {
+  command: string;
+  /** The folder whose window is asked; the CLI attaches to it by name. */
+  folder: string;
+  env?: NodeJS.ProcessEnv;
+  timeoutMs?: number;
+  /** Overridden by the tests, which run a fake CLI under the same node. */
+  args?: string[];
+}
+
+function sessionInfo(raw: unknown): AcpSessionInfo | null {
+  if (!raw || typeof raw !== "object") return null;
+  const value = raw as {
+    sessionId?: unknown;
+    title?: unknown;
+    updatedAt?: unknown;
+    running?: unknown;
+    cwd?: unknown;
+  };
+  if (typeof value.sessionId !== "string" || !value.sessionId) return null;
+  return {
+    sessionId: value.sessionId,
+    title: typeof value.title === "string" ? value.title : "",
+    updatedAt: typeof value.updatedAt === "string" ? value.updatedAt : undefined,
+    running: value.running === true,
+    cwd: typeof value.cwd === "string" && value.cwd ? value.cwd : undefined,
+  };
+}
+
+/**
+ * The conversations of the window that has `folder` open.
+ *
+ * One process per listing, as for a turn: the CLI attaches to that window by
+ * folder, `session/list` reads its conversations and the process is closed.
+ * The list therefore belongs to one project — the window resolves the folder —
+ * which is exactly the grouping the Generate panel shows.
+ */
+export async function acpListSessions(request: AcpListRequest): Promise<AcpSessionInfo[]> {
+  const timeout = request.timeoutMs ?? LIST_TIMEOUT_MS;
+  const child = spawn(request.command, request.args ?? attachArgs(request.folder), {
+    cwd: request.folder,
+    stdio: ["pipe", "pipe", "pipe"],
+    windowsHide: true,
+    env: request.env ? { ...process.env, ...request.env } : process.env,
+  });
+  const connection = new Connection(child);
+  try {
+    await connection.request(
+      "initialize",
+      { protocolVersion: 1, clientCapabilities: {} },
+      timeout,
+    );
+    const listed = (await connection.request("session/list", {}, timeout)) as {
+      sessions?: unknown;
+    };
+    const sessions = Array.isArray(listed?.sessions) ? listed.sessions : [];
+    return sessions
+      .map(sessionInfo)
+      .filter((session): session is AcpSessionInfo => session !== null);
+  } finally {
+    connection.dispose();
+  }
 }
 
 type RpcParams = Record<string, unknown>;
@@ -395,24 +505,18 @@ class Connection {
 /**
  * Write the conversation Generate built as one ACP prompt.
  *
- * ACP's prompt is text, without roles, so the instructions, the worked
- * example and the ask are laid out in the open. The agent's own system prompt
- * still runs; this adds what a diagram editor needs on top of it.
+ * ACP's prompt is text, without roles, so the system message, any earlier
+ * answers and the ask are laid out in the open.
  *
- * An edit turn must come back as Mermaid; a read turn must not — it is shown
- * as prose next to the canvas, which stays as it is.
+ * The answering contract is not repeated here: it belongs to the chat that
+ * asks the question (`src/ai/explain.ts`), and saying it twice in different
+ * words only gave the agent two versions to reconcile. What is added is the
+ * one thing a borrowed agent needs and a plain model does not — it has tools
+ * and a workspace, and this turn is about the canvas, not the files.
  */
-export function promptOf(
-  messages: ReadonlyArray<{ role: string; content: string }>,
-  mode: "edit" | "read" = "edit",
-): string {
+export function promptOf(messages: ReadonlyArray<{ role: string; content: string }>): string {
   const parts: string[] = [
-    mode === "read"
-      ? "Answer in prose, in the language the question is asked in. " +
-        "Do not call tools, do not modify any files, and do not reply with a diagram: " +
-        "this answer is shown beside the canvas, which is not changed."
-      : "Answer with Mermaid code only: no prose, no code fences. " +
-        "Do not call tools and do not modify any files.",
+    "Do not call tools and do not modify any files: answer in this conversation, in words.",
   ];
   for (const message of messages) {
     if (message.role === "system") parts.push(message.content);
@@ -426,6 +530,8 @@ interface SessionSummary {
   sessionId: string;
   updatedAt?: string;
   running?: boolean;
+  /** Present in OpenCode's list; CodeBuddy scopes the list to one window. */
+  cwd?: string;
 }
 
 /** The newest conversation of this workspace that is not in the middle of a turn. */
@@ -448,6 +554,23 @@ export interface AcpTurn {
   signal?: AbortSignal;
   /** The running text, from empty up to what has arrived so far. */
   onText?: (text: string) => void;
+  /** The conversation to open, chosen in the panel. */
+  sessionId?: string;
+  /** Start a fresh conversation instead of joining one. */
+  newSession?: boolean;
+  /**
+   * Which conversation an unattended turn joins. The default is the newest
+   * idle one; OpenCode has no idle flag, so it picks the newest for the folder.
+   */
+  pick?: (sessions: readonly SessionSummary[]) => SessionSummary | null;
+  /**
+   * The model a conversation started by this turn uses (OpenCode's
+   * `session/set_config_option`). Only applied to a new one: a conversation
+   * opened by id keeps the model it already has.
+   */
+  model?: string;
+  /** The conversation the turn ran in, once one is established. */
+  onSession?: (sessionId: string) => void;
   /** Overridden by the tests, which run a fake CLI under the same node. */
   args?: string[];
   /** Extra environment for the CLI; the tests use it to script the fake. */
@@ -479,6 +602,7 @@ export async function acpGenerate(turn: AcpTurn): Promise<string> {
   });
   const connection = new Connection(child);
   let sessionId: string | null = null;
+  let fresh = false;
   let settled = false;
   let timedOut = false;
   let timer: NodeJS.Timeout | undefined;
@@ -500,25 +624,24 @@ export async function acpGenerate(turn: AcpTurn): Promise<string> {
       // canvas owns the document.
       clientCapabilities: {},
     });
-    const listed = (await connection.request("session/list", {})) as {
-      sessions?: SessionSummary[];
-    };
-    const idle = idleSession(Array.isArray(listed?.sessions) ? listed.sessions : []);
-    if (idle) {
+    if (turn.sessionId) {
+      // A conversation the person picked: open exactly that one. Failing is
+      // said plainly instead of falling back to another thread, because the
+      // fallback is what put answers in the wrong conversation before.
       try {
-        const opened = (await connection.request("session/load", {
-          sessionId: idle.sessionId,
+        await connection.request("session/load", {
+          sessionId: turn.sessionId,
           cwd: resolved(turn.folder),
           mcpServers: [],
-        })) as { sessionId?: unknown };
-        sessionId = typeof opened?.sessionId === "string" ? opened.sessionId : idle.sessionId;
+        });
+        sessionId = turn.sessionId;
       } catch {
-        // The conversation started a turn between the listing and the load;
-        // a new one is better than queueing behind it.
-        sessionId = null;
+        throw new AcpGoneError(
+          "session-gone",
+          "That CodeBuddy conversation is gone; pick another one.",
+        );
       }
-    }
-    if (!sessionId) {
+    } else if (turn.newSession) {
       const created = (await connection.request("session/new", {
         cwd: resolved(turn.folder),
         mcpServers: [],
@@ -527,8 +650,48 @@ export async function acpGenerate(turn: AcpTurn): Promise<string> {
         throw new Error("CodeBuddy did not start a conversation.");
       }
       sessionId = created.sessionId;
+      fresh = true;
+    } else {
+      const listed = (await connection.request("session/list", {})) as {
+        sessions?: SessionSummary[];
+      };
+      const pick = turn.pick ?? idleSession;
+      const idle = pick(Array.isArray(listed?.sessions) ? listed.sessions : []);
+      if (idle) {
+        try {
+          const opened = (await connection.request("session/load", {
+            sessionId: idle.sessionId,
+            cwd: resolved(turn.folder),
+            mcpServers: [],
+          })) as { sessionId?: unknown };
+          sessionId = typeof opened?.sessionId === "string" ? opened.sessionId : idle.sessionId;
+        } catch {
+          // The conversation started a turn between the listing and the load;
+          // a new one is better than queueing behind it.
+          sessionId = null;
+        }
+      }
+      if (!sessionId) {
+        const created = (await connection.request("session/new", {
+          cwd: resolved(turn.folder),
+          mcpServers: [],
+        })) as { sessionId?: unknown };
+        if (typeof created?.sessionId !== "string" || !created.sessionId) {
+          throw new Error("CodeBuddy did not start a conversation.");
+        }
+        sessionId = created.sessionId;
+        fresh = true;
+      }
     }
     const id = sessionId;
+    if (fresh && turn.model) {
+      await connection.request("session/set_config_option", {
+        sessionId: id,
+        configId: "model",
+        value: turn.model,
+      });
+    }
+    turn.onSession?.(id);
     let text = "";
     const off = connection.onNotification((method, params) => {
       if (method !== "session/update" || params.sessionId !== id) return;

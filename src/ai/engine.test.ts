@@ -28,6 +28,11 @@ describe("the engine a page starts with", () => {
     expect(initialEngine({ engine: "codebuddy" }, true, true, false)).toBe("browser");
   });
 
+  it("keeps the OpenCode session only where the host carries ACP", () => {
+    expect(initialEngine({ engine: "opencode" }, true, false, true, true)).toBe("opencode");
+    expect(initialEngine({ engine: "opencode" }, true, true, true, false)).toBe("browser");
+  });
+
   it("treats a stored value it does not know as the default", () => {
     expect(initialEngine({ engine: "cloud" as never }, true)).toBe("browser");
   });

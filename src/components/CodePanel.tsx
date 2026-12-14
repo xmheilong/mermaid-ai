@@ -4,13 +4,13 @@ import { CodeEditor } from "./CodeEditor";
 import { formatActiveEditor, revealLines } from "./editorCommands";
 import { codeLinesForSelection } from "../model/codeLines";
 import { MermaidPreview } from "./MermaidPreview";
-import { GraphOutline } from "./GraphOutline";
-// Generate, with its engines, services, vaults and their forms, is loaded when
+// The chat, with its engines, services, vaults and their forms, is loaded when
 // its tab is first opened: most sessions never open it, and the editor's
 // first load should not wait for it.
 const AiPanel = lazy(() => import("./AiPanel").then((m) => ({ default: m.AiPanel })));
 import { Modal } from "./Modal";
 import { MAX_EDITOR_FONT_SIZE, MIN_EDITOR_FONT_SIZE, usePrefs } from "../prefs";
+import { useLayoutStore } from "../layoutStore";
 import { useT } from "../i18n";
 
 /**
@@ -21,7 +21,7 @@ import { useT } from "../i18n";
  * the keyboard bindings for them (Shift+Alt+F, Ctrl+=) only fire while the
  * editor has focus, so this is where you look for them.
  */
-function EditorBar() {
+function EditorBar({ onExpand }: { onExpand: () => void }) {
   const fontSize = usePrefs((s) => s.editorFontSize);
   const nudge = usePrefs((s) => s.nudgeEditorFontSize);
   const reset = usePrefs((s) => s.resetEditorFontSize);
@@ -37,36 +37,50 @@ function EditorBar() {
       >
         {t("editor.format")}
       </button>
-      <div className="editor-zoom" role="group" aria-label={t("editor.fontSize")}>
+      <div className="editor-bar-right">
+        <div className="editor-zoom" role="group" aria-label={t("editor.fontSize")}>
+          <button
+            type="button"
+            className="editor-action"
+            title={t("editor.fontSmaller")}
+            aria-label={t("editor.fontSmaller")}
+            disabled={fontSize <= MIN_EDITOR_FONT_SIZE}
+            onClick={() => nudge(-1)}
+          >
+            <span aria-hidden="true">A−</span>
+          </button>
+          {/* Clicking the number puts it back, the way a zoom readout does. */}
+          <button
+            type="button"
+            className="editor-action editor-zoom-value"
+            title={t("editor.fontReset")}
+            aria-label={t("editor.fontReset")}
+            onClick={() => reset()}
+          >
+            {fontSize}px
+          </button>
+          <button
+            type="button"
+            className="editor-action"
+            title={t("editor.fontLarger")}
+            aria-label={t("editor.fontLarger")}
+            disabled={fontSize >= MAX_EDITOR_FONT_SIZE}
+            onClick={() => nudge(1)}
+          >
+            <span aria-hidden="true">A+</span>
+          </button>
+        </div>
+        {/* The Preview tab used to be the way to Mermaid's own rendering of a
+            wide diagram. The tab is gone; this opens the same rendering over
+            the column instead of spending a tab on it. */}
         <button
           type="button"
           className="editor-action"
-          title={t("editor.fontSmaller")}
-          aria-label={t("editor.fontSmaller")}
-          disabled={fontSize <= MIN_EDITOR_FONT_SIZE}
-          onClick={() => nudge(-1)}
+          title={t("panel.expandHint")}
+          aria-label={t("panel.expand")}
+          onClick={onExpand}
         >
-          <span aria-hidden="true">A−</span>
-        </button>
-        {/* Clicking the number puts it back, the way a zoom readout does. */}
-        <button
-          type="button"
-          className="editor-action editor-zoom-value"
-          title={t("editor.fontReset")}
-          aria-label={t("editor.fontReset")}
-          onClick={() => reset()}
-        >
-          {fontSize}px
-        </button>
-        <button
-          type="button"
-          className="editor-action"
-          title={t("editor.fontLarger")}
-          aria-label={t("editor.fontLarger")}
-          disabled={fontSize >= MAX_EDITOR_FONT_SIZE}
-          onClick={() => nudge(1)}
-        >
-          <span aria-hidden="true">A+</span>
+          <span aria-hidden="true">⤢</span>
         </button>
       </div>
     </div>
@@ -79,7 +93,11 @@ export function CodePanel() {
   const warning = useGraphStore((s) => s.warning);
   const aiOpen = useGraphStore((s) => s.aiOpen);
   const setCodeFromEditor = useGraphStore((s) => s.setCodeFromEditor);
-  const [tab, setTab] = useState<"code" | "preview" | "outline" | "generate">("code");
+  // Shared with the inspector below, which shows the diagram's own
+  // properties only under the Mermaid tab — the other tabs have their own
+  // subject and no use for it.
+  const tab = useLayoutStore((s) => s.sourceTab);
+  const setTab = useLayoutStore((s) => s.setSourceTab);
   const [expanded, setExpanded] = useState(false);
   const t = useT();
 
@@ -138,26 +156,6 @@ export function CodePanel() {
           {t("panel.tabCode")}
         </button>
         <button
-          className={tab === "preview" ? "tab active" : "tab"}
-          role="tab"
-          id="tab-preview"
-          aria-selected={tab === "preview"}
-          aria-controls="panel-preview"
-          onClick={() => setTab("preview")}
-        >
-          {t("panel.tabPreview")}
-        </button>
-        <button
-          className={tab === "outline" ? "tab active" : "tab"}
-          role="tab"
-          id="tab-outline"
-          aria-selected={tab === "outline"}
-          aria-controls="panel-outline"
-          onClick={() => setTab("outline")}
-        >
-          {t("panel.tabOutline")}
-        </button>
-        <button
           className={tab === "generate" ? "tab active" : "tab"}
           role="tab"
           id="tab-generate"
@@ -170,25 +168,16 @@ export function CodePanel() {
       </div>
       {tab === "code" ? (
         <div id="panel-code" role="tabpanel" aria-labelledby="tab-code" className="tabpanel">
-          <EditorBar />
+          <EditorBar onExpand={() => setExpanded(true)} />
           <CodeEditor value={code} onChange={setCodeFromEditor} />
           {/* Not a live region: these are only rendered on the code tab, so
               announcing from here would go silent whenever the user is on
-              Preview or working on the canvas. `StatusAnnouncer` in App.tsx
-              is always mounted and owns the announcement. */}
+              the chat tab or working on the canvas. `StatusAnnouncer` in
+              App.tsx is always mounted and owns the announcement. */}
           {parseError && <div className="parse-error">{parseError}</div>}
           {!parseError && warning && <div className="parse-warning">{warning}</div>}
         </div>
-      ) : tab === "outline" ? (
-        <div
-          id="panel-outline"
-          role="tabpanel"
-          aria-labelledby="tab-outline"
-          className="tabpanel outline-panel"
-        >
-          <GraphOutline />
-        </div>
-      ) : tab === "generate" ? (
+      ) : (
         <div
           id="panel-generate"
           role="tabpanel"
@@ -199,28 +188,6 @@ export function CodePanel() {
             <AiPanel />
           </Suspense>
         </div>
-      ) : (
-        <div
-          id="panel-preview"
-          role="tabpanel"
-          aria-labelledby="tab-preview"
-          className="tabpanel"
-        >
-          {/* The panel is as narrow as the editor beside it, and Mermaid draws
-              at whatever size the diagram comes out — so a wide graph lands
-              here too small to read. This is the way out of the column. */}
-          <div className="editor-bar preview-bar">
-            <button
-              type="button"
-              className="editor-action"
-              title={t("panel.expandHint")}
-              onClick={() => setExpanded(true)}
-            >
-              <span aria-hidden="true">⤢</span> {t("panel.expand")}
-            </button>
-          </div>
-          <MermaidPreview code={code} className="preview" />
-        </div>
       )}
       {expanded && (
         <Modal
@@ -228,8 +195,8 @@ export function CodePanel() {
           className="preview-modal"
           onClose={() => setExpanded(false)}
         >
-          {/* Drawn again rather than moved: the SVG in the panel is sized for
-              the panel, and this copy is sized to fill the dialog. */}
+          {/* Drawn rather than moved: the canvas is already the picture, and
+              this copy is sized to fill the dialog. */}
           <MermaidPreview code={code} className="preview-full" />
           <div className="modal-actions">
             <button onClick={() => setExpanded(false)}>{t("common.close")}</button>
