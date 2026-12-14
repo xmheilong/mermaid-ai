@@ -110,6 +110,7 @@ writeFileSync(
     "workbench.startupEditor": "none",
     "security.workspace.trust.enabled": false,
     "extensions.autoUpdate": false,
+    "update.mode": "none",
     "telemetry.telemetryLevel": "off",
   }),
 );
