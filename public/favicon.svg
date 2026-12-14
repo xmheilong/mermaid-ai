@@ -1,46 +1,95 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Mermaid MCP Canvas favicon">
-  <title>Mermaid MCP Canvas (small)</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Mermaid MCP Canvas">
+  <title>Mermaid MCP Canvas</title>
   <defs>
-    <linearGradient id="chipBlue" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#37A6EE"/>
-      <stop offset="1" stop-color="#1F86D6"/>
+    <linearGradient id="skinBlue" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#45a8e6"/>
+      <stop offset="0.55" stop-color="#2b8ccf"/>
+      <stop offset="1" stop-color="#1e6fb2"/>
     </linearGradient>
-    <!-- white sticker halo, thicker radius so it survives down to 16px -->
-    <filter id="halo" x="-10%" y="-10%" width="120%" height="120%">
-      <feMorphology operator="dilate" radius="14" in="SourceAlpha" result="fat"/>
-      <feGaussianBlur in="fat" stdDeviation="2" result="soft"/>
-      <feFlood flood-color="#FFFFFF" result="white"/>
-      <feComposite in="white" in2="soft" operator="in" result="ring"/>
-      <feMerge>
-        <feMergeNode in="ring"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
-    </filter>
+    <linearGradient id="teal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#49c1b8"/>
+      <stop offset="1" stop-color="#2b9a97"/>
+    </linearGradient>
+    <linearGradient id="chipBlue" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#3ba7e8"/>
+      <stop offset="0.6" stop-color="#2188d2"/>
+      <stop offset="1" stop-color="#1a72b4"/>
+    </linearGradient>
   </defs>
 
-  <!-- transparent background; AI chip only, scaled to fill the canvas -->
-  <g filter="url(#halo)">
-    <g transform="translate(-383 -670) scale(1.55)">
-      <!-- pins -->
-      <g stroke="#16305C" stroke-width="16" stroke-linecap="round">
-        <line x1="348" y1="470" x2="348" y2="492"/><line x1="380" y1="470" x2="380" y2="492"/>
-        <line x1="412" y1="470" x2="412" y2="492"/><line x1="444" y1="470" x2="444" y2="492"/>
-        <line x1="476" y1="470" x2="476" y2="492"/>
-        <line x1="348" y1="703" x2="348" y2="725"/><line x1="380" y1="703" x2="380" y2="725"/>
-        <line x1="412" y1="703" x2="412" y2="725"/><line x1="444" y1="703" x2="444" y2="725"/>
-        <line x1="476" y1="703" x2="476" y2="725"/>
-        <line x1="285" y1="535" x2="307" y2="535"/><line x1="285" y1="567" x2="307" y2="567"/>
-        <line x1="285" y1="599" x2="307" y2="599"/><line x1="285" y1="631" x2="307" y2="631"/>
-        <line x1="285" y1="663" x2="307" y2="663"/>
-        <line x1="518" y1="535" x2="540" y2="535"/><line x1="518" y1="567" x2="540" y2="567"/>
-        <line x1="518" y1="599" x2="540" y2="599"/><line x1="518" y1="631" x2="540" y2="631"/>
-        <line x1="518" y1="663" x2="540" y2="663"/>
-      </g>
-      <!-- chip body: navy -> white -> blue -->
-      <rect x="300" y="485" width="225" height="225" rx="42" fill="#16305C"/>
-      <rect x="318" y="503" width="189" height="189" rx="30" fill="#FFFFFF"/>
-      <rect x="332" y="517" width="161" height="161" rx="24" fill="url(#chipBlue)"/>
-      <text x="412" y="628" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="100" font-weight="800" fill="#FFFFFF" stroke="#16305C" stroke-width="10" paint-order="stroke">AI</text>
+  <!-- ============ 人（左）：中心 x=115 ============ -->
+  <g>
+    <!-- 腿 -->
+    <g stroke-linecap="round">
+      <path d="M98 205L90 262" stroke="#fbfaf5" stroke-width="40"/>
+      <path d="M132 205L140 262" stroke="#fbfaf5" stroke-width="40"/>
+      <path d="M98 205L90 262" stroke="#0d2b4e" stroke-width="31"/>
+      <path d="M132 205L140 262" stroke="#0d2b4e" stroke-width="31"/>
+      <path d="M98 205L90 262" stroke="url(#skinBlue)" stroke-width="21"/>
+      <path d="M132 205L140 262" stroke="url(#skinBlue)" stroke-width="21"/>
     </g>
+    <!-- 躯干 -->
+    <path d="M115 140C88 140 71 153 69 178L63 214C62 227 69 236 83 236H147C161 236 168 227 167 214L161 178C159 153 142 140 115 140Z"
+          fill="url(#skinBlue)" stroke="#fbfaf5" stroke-width="14" paint-order="stroke"/>
+    <path d="M115 140C88 140 71 153 69 178L63 214C62 227 69 236 83 236H147C161 236 168 227 167 214L161 178C159 153 142 140 115 140Z"
+          fill="none" stroke="#0d2b4e" stroke-width="4.5"/>
+    <!-- 手臂 -->
+    <g stroke-linecap="round">
+      <path d="M88 168L74 224" stroke="#fbfaf5" stroke-width="34"/>
+      <path d="M142 168L156 224" stroke="#fbfaf5" stroke-width="34"/>
+      <path d="M88 168L74 224" stroke="#0d2b4e" stroke-width="25"/>
+      <path d="M142 168L156 224" stroke="#0d2b4e" stroke-width="25"/>
+      <path d="M88 168L74 224" stroke="url(#teal)" stroke-width="15"/>
+      <path d="M142 168L156 224" stroke="url(#teal)" stroke-width="15"/>
+    </g>
+    <!-- 头 -->
+    <circle cx="115" cy="96" r="44" fill="url(#skinBlue)" stroke="#fbfaf5" stroke-width="14" paint-order="stroke"/>
+    <circle cx="115" cy="96" r="41" fill="none" stroke="#0d2b4e" stroke-width="4.5"/>
   </g>
+
+  <!-- ============ AI 芯片（右）：body 中心 y=155，与人对齐 ============ -->
+  <g>
+    <g fill="#0d2b4e" stroke="#fbfaf5" stroke-width="9" paint-order="stroke">
+      <rect x="330" y="58" width="14" height="30" rx="4"/>
+      <rect x="375" y="58" width="14" height="30" rx="4"/>
+      <rect x="420" y="58" width="14" height="30" rx="4"/>
+      <rect x="330" y="224" width="14" height="30" rx="4"/>
+      <rect x="375" y="224" width="14" height="30" rx="4"/>
+      <rect x="420" y="224" width="14" height="30" rx="4"/>
+      <rect x="288" y="103" width="30" height="14" rx="4"/>
+      <rect x="288" y="148" width="30" height="14" rx="4"/>
+      <rect x="288" y="193" width="30" height="14" rx="4"/>
+      <rect x="458" y="103" width="30" height="14" rx="4"/>
+      <rect x="458" y="148" width="30" height="14" rx="4"/>
+      <rect x="458" y="193" width="30" height="14" rx="4"/>
+    </g>
+    <rect x="308" y="83" width="134" height="134" rx="30" fill="#0d2b4e"
+          stroke="#fbfaf5" stroke-width="15" paint-order="stroke"/>
+    <text x="375" y="155" text-anchor="middle" dominant-baseline="middle"
+          font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif"
+          font-size="136" font-weight="800" fill="#ffffff">AI</text>
+  </g>
+
+  <!-- 人 ↔ AI：上根指右、下根指左 -->
+  <g stroke="#e02020" stroke-width="9" stroke-linecap="round">
+    <path d="M202 120H258"/>
+    <path d="M258 190H202"/>
+  </g>
+  <g fill="#e02020">
+    <path d="M275 120L252 108L252 132Z"/>
+    <path d="M185 190L208 178L208 202Z"/>
+  </g>
+
+  <!-- ============ mermaid 卡片（下，铺满宽度，三色块） ============ -->
+  <rect x="40" y="300" width="432" height="184" rx="24" fill="#ffffff"
+        stroke="#fbfaf5" stroke-width="20" paint-order="stroke"/>
+  <rect x="40" y="300" width="432" height="184" rx="24" fill="none" stroke="#0d2b4e" stroke-width="5"/>
+  <line x1="44" y1="342" x2="468" y2="342" stroke="#d7e2f2" stroke-width="3"/>
+  <circle cx="70" cy="322" r="9" fill="#ff9f1c"/>
+  <circle cx="96" cy="322" r="9" fill="#8ade6a"/>
+  <circle cx="122" cy="322" r="9" fill="#8b6fd8"/>
+
+  <rect x="70" y="372" width="120" height="46" rx="12" fill="#fbc9d7" stroke="#f4739f" stroke-width="4"/>
+  <rect x="322" y="372" width="120" height="46" rx="12" fill="#d8f6cf" stroke="#78d650" stroke-width="4"/>
+  <rect x="196" y="428" width="120" height="46" rx="12" fill="#fbc4c4" stroke="#ef5151" stroke-width="4"/>
 </svg>
