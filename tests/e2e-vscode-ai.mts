@@ -111,7 +111,6 @@ writeFileSync(
     "security.workspace.trust.enabled": false,
     "extensions.autoUpdate": false,
     "update.mode": "none",
-    "notifications.autoHideTime": 1000,
     "telemetry.telemetryLevel": "off",
   }),
 );
@@ -125,7 +124,6 @@ const app = await electron.launch({
     `--extensionDevelopmentPath=${extension}`,
     `--user-data-dir=${userData}`,
     `--extensions-dir=${join(root, "extensions")}`,
-    "--disable-extensions",
     "--skip-welcome",
     "--skip-release-notes",
     "--disable-workspace-trust",
@@ -229,31 +227,6 @@ if ((await page.locator(".ai-server[open]").count()) > 0) {
   await page.getByRole("button", { name: "Back to the conversation" }).click();
 }
 await page.locator(".ai-composer textarea").fill("add a step from VS Code");
-// The workbench keeps its own toast stack in the bottom-right corner,
-// exactly where the panel's Send button sits, and a notification there
-// steals the click for as long as it stays up. A person would just close
-// it; its text is logged first, so a notification that reappears says
-// what triggered it.
-const workbenchToasts = window.locator(".notifications-toasts .notification-list-item");
-for (
-  let count = await workbenchToasts.count();
-  count > 0 && count < 5;
-  count = await workbenchToasts.count()
-) {
-  console.log(
-    `workbench notification: ${(await workbenchToasts.first().innerText())
-      .replace(/\s+/g, " ")
-      .slice(0, 300)}`,
-  );
-  const close = workbenchToasts.first().locator(".codicon-notify-close");
-  if ((await close.count()) === 0) break;
-  await close.first().click();
-  await window
-    .locator(".notifications-toasts .notification-list-item")
-    .first()
-    .waitFor({ state: "hidden", timeout: 5_000 })
-    .catch(() => {});
-}
 await page.getByRole("button", { name: "Send", exact: true }).click();
 await page.waitForSelector(".ai-assistant.done, .ai-assistant.error", { timeout: 60_000 });
 const chat = seen.filter((s) => s.url.endsWith("/chat/completions")).at(-1);
