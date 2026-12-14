@@ -61,7 +61,7 @@ const seen: Array<{ url: string; key?: string }> = [];
 
 function documentOf(text: string): string {
   const start = text.lastIndexOf("It looks like this:\n\n");
-  const end = text.lastIndexOf("\n\nChange it so that:");
+  const end = text.lastIndexOf("\n\nQuestion:");
   return text.slice(start + "It looks like this:\n\n".length, end).trim();
 }
 

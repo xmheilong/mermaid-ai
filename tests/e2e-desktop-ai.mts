@@ -36,10 +36,10 @@ function check(label: string, ok: boolean, detail: string): void {
 const SECRET = "s3cr3t-e2e-7f41";
 const seen: Array<{ url: string; key?: string; tenant?: string }> = [];
 
-/** The user's document, out of the envelope prompt.ts wraps it in. */
+/** The user's document, out of the chat `src/ai/explain.ts` wraps it in. */
 function documentOf(text: string): string {
   const start = text.lastIndexOf("It looks like this:\n\n");
-  const end = text.lastIndexOf("\n\nChange it so that:");
+  const end = text.lastIndexOf("\n\nQuestion:");
   return text.slice(start + "It looks like this:\n\n".length, end).trim();
 }
 
