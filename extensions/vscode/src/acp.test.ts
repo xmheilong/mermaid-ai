@@ -219,13 +219,21 @@ describe("promptOf", () => {
 });
 
 describe("which CodeBuddy window answers", () => {
-  // `~/.codebuddy` is read through the user's home, so the test moves HOME to
-  // a folder of its own rather than depending on what is installed.
+  // `~/.codebuddy` is read through the user's home, so the test moves home to
+  // a folder of its own rather than depending on what is installed. Windows
+  // reads USERPROFILE, POSIX reads HOME; both are set so the same test runs on
+  // either.
   const home = mkdtempSync(path.join(tmpdir(), "acp-home-"));
   const endpoints = path.join(home, ".codebuddy", "ide-acp");
   mkdirSync(endpoints, { recursive: true });
-  const saved = process.env.HOME;
+  const alpha = path.join(home, "alpha");
+  const deep = path.join(alpha, "deep");
+  const beta = path.join(home, "beta");
+  mkdirSync(deep, { recursive: true });
+  mkdirSync(beta, { recursive: true });
+  const saved = { home: process.env.HOME, profile: process.env.USERPROFILE };
   process.env.HOME = home;
+  process.env.USERPROFILE = home;
 
   const publish = (name: string, cwd: string, updatedAt: number) =>
     writeFileSync(
@@ -233,37 +241,38 @@ describe("which CodeBuddy window answers", () => {
       JSON.stringify({ socket: "/tmp/s.sock", token: "t", cwd, pid: process.pid, updatedAt }),
     );
   const clear = () => {
-    for (const name of ["a", "b"]) rmSync(path.join(endpoints, `${name}.json`), { force: true });
+    for (const name of ["a", "b"])
+      rmSync(path.join(endpoints, `${name}.json`), { force: true });
   };
 
   afterAll(() => {
-    process.env.HOME = saved;
+    if (saved.home === undefined) delete process.env.HOME;
+    else process.env.HOME = saved.home;
+    if (saved.profile === undefined) delete process.env.USERPROFILE;
+    else process.env.USERPROFILE = saved.profile;
     rmSync(home, { recursive: true, force: true });
   });
 
   it("names the window that has this folder open", () => {
-    publish("a", "/work/alpha", 1);
-    publish("b", "/work/beta", 2);
-    expect(acpAvailability("/work/alpha/deep", process.execPath)).toEqual({
-      available: true,
-      detail: "",
-    });
+    publish("a", alpha, 1);
+    publish("b", beta, 2);
+    expect(acpAvailability(deep, process.execPath)).toEqual({ available: true, detail: "" });
     // The folder asked for is what the CLI is given; it resolves the window.
-    expect(attachArgs("/work/alpha/deep")).toEqual(["--acp", "/work/alpha/deep"]);
+    expect(attachArgs(deep)).toEqual(["--acp", deep]);
   });
 
   it("falls back to the most recently used window when none has it", () => {
-    expect(acpAvailability("/somewhere/else", process.execPath)).toEqual({
+    expect(acpAvailability(path.join(home, "elsewhere"), process.execPath)).toEqual({
       available: true,
       detail: "other-window",
     });
     // No folder on the command line is what makes the CLI pick that window.
-    expect(attachArgs("/somewhere/else")).toEqual(["--acp"]);
+    expect(attachArgs(path.join(home, "elsewhere"))).toEqual(["--acp"]);
   });
 
   it("is unavailable only when no CodeBuddy window is running", () => {
     clear();
-    expect(acpAvailability("/somewhere/else", process.execPath)).toEqual({
+    expect(acpAvailability(path.join(home, "elsewhere"), process.execPath)).toEqual({
       available: false,
       detail: "no-window",
     });

@@ -552,8 +552,10 @@ export const messages: Messages = {
   "ai.engineCodebuddy": "CodeBuddy セッション",
   "ai.codebuddyReady":
     "サインイン済みの CodeBuddy セッションが回答します。各ターンはこのワークスペースの最新の待機中会話に書き込まれます。",
-"ai.codebuddyOtherWindow": "最後に使用した CodeBuddy ウィンドウが回答します（このフォルダーは開いていません）。",
-  "ai.codebuddyNoWindow": "実行中の CodeBuddy ウィンドウがありません。CodeBuddy を起動すると回答できます。",
+  "ai.codebuddyOtherWindow":
+    "最後に使用した CodeBuddy ウィンドウが回答します（このフォルダーは開いていません）。",
+  "ai.codebuddyNoWindow":
+    "実行中の CodeBuddy ウィンドウがありません。CodeBuddy を起動すると回答できます。",
   "ai.codebuddyNoCli": "CodeBuddy CLI（buddycn）が見つかりません。",
   "ai.remoteService": "サービス",
   "ai.remoteNone": "サービスがまだありません。追加して始めてください。",

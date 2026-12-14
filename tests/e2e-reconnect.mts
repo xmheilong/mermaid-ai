@@ -16,6 +16,7 @@ const FLOW = `flowchart LR
   a["Alpha"] --> b["Beta"]
   c["Gamma"]
 %% graph:positions {"a":{"x":0,"y":0},"b":{"x":360,"y":0},"c":{"x":360,"y":300}}
+%% graph:arranged
 `;
 
 const ARCH = `architecture-beta
@@ -23,6 +24,7 @@ const ARCH = `architecture-beta
   service b(server)[B]
   a:R --> L:b
 %% graph:positions {"a":{"x":0,"y":0},"b":{"x":400,"y":0}}
+%% graph:arranged
 `;
 
 let failed = false;

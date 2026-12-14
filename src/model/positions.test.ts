@@ -24,11 +24,21 @@ describe("the positions comment", () => {
   });
 
   it("removes the line when there is no arrangement to write", () => {
-    const written = patchArranged(patchPositions(BASE, { a: { x: 1, y: 2, w: 120, h: 40 } }), true);
+    const written = patchArranged(
+      patchPositions(BASE, { a: { x: 1, y: 2, w: 120, h: 40 } }),
+      true,
+    );
     const code = patchPositions(written, {});
     expect(readPositions(code)).toBeNull();
     expect(isArranged(code)).toBe(false);
     expect(code).toBe(BASE);
+  });
+
+  it("keeps the marker inside the same comment run, so one fold covers both", () => {
+    const code = patchArranged(patchPositions(BASE, { a: { x: 0, y: 0 } }), true);
+    expect(code).toMatch(/%% graph:positions \{[^\n]*\}\n%% graph:arranged\n$/);
+    // After the diagram itself there is the usual blank line.
+    expect(patchArranged(BASE, true)).toMatch(/Two"\]\n\n%% graph:arranged\n$/);
   });
 
   it("marks an arrangement, once", () => {
@@ -42,7 +52,9 @@ describe("the positions comment", () => {
 
   it("keeps the document valid mermaid either way", () => {
     const code = patchPositions(patchArranged(BASE, true), { a: { x: 0, y: 0 } });
-    expect(code).toBe('flowchart TD\n  a["One"] --> b["Two"]\n\n%% graph:positions {"a":{"x":0,"y":0}}\n%% graph:arranged\n');
+    expect(code).toBe(
+      'flowchart TD\n  a["One"] --> b["Two"]\n\n%% graph:positions {"a":{"x":0,"y":0}}\n%% graph:arranged\n',
+    );
   });
 
   it("leaves a document without a comment alone when there is nothing to write", () => {

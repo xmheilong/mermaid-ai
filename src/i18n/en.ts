@@ -559,12 +559,11 @@ export const en = {
   "ai.remoteSummary": "Remote service: {model}",
   "ai.engineRemote": "Remote service",
   "ai.engineCodebuddy": "CodeBuddy session",
-"ai.codebuddyOtherWindow":
+  "ai.codebuddyOtherWindow":
     "Answered by the most recently used CodeBuddy window, which does not have this folder open.",
   "ai.codebuddyReady":
     "Answered by the CodeBuddy session you are signed in to. Each turn goes into this workspace's newest idle conversation.",
-  "ai.codebuddyNoWindow":
-    "No CodeBuddy window is running — start CodeBuddy and it can answer.",
+  "ai.codebuddyNoWindow": "No CodeBuddy window is running — start CodeBuddy and it can answer.",
   "ai.codebuddyNoCli": "The CodeBuddy CLI (buddycn) was not found.",
   "ai.remoteService": "Service",
   "ai.remoteNone": "No service yet. Add one to start.",

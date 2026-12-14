@@ -103,7 +103,12 @@ import {
   serializeDiagram,
   UnsupportedDiagramError,
 } from "./model/diagram";
-import { patchArranged, patchPositions, stripPositions, type PositionMap } from "./model/positions";
+import {
+  patchArranged,
+  patchPositions,
+  stripPositions,
+  type PositionMap,
+} from "./model/positions";
 import {
   patchWaypoints,
   waypointKeys,
@@ -1286,7 +1291,10 @@ export const useGraphStore = create<GraphState>((set, get) => {
         // came from the file keeps its own routes (or none), and lending it
         // corners drawn for a layout it does not have would send every line
         // off to where the preview put the boxes.
-        const routed = withDerivedPoints(looked.edges, layoutAuthored ? undefined : derived?.edgePoints);
+        const routed = withDerivedPoints(
+          looked.edges,
+          layoutAuthored ? undefined : derived?.edgePoints,
+        );
 
         set({
           iconLibrary: carried,

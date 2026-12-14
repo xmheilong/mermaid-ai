@@ -176,9 +176,7 @@ export function storedLayout(
   const positions = readPositions(code);
   if (!positions) return { positions: null, stale: false };
   if (kind !== "flowchart") return { positions, stale: false };
-  return isArranged(code)
-    ? { positions, stale: false }
-    : { positions: null, stale: true };
+  return isArranged(code) ? { positions, stale: false } : { positions: null, stale: true };
 }
 
 /**

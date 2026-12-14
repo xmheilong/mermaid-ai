@@ -131,7 +131,9 @@ export function findEndpoint(folder: string): AcpEndpoint | null {
   const target = resolved(folder);
   const found = readEndpoints().filter((e) => {
     if (!e.cwd) return false;
-    return e.cwd === target || target.startsWith(e.cwd.endsWith(path.sep) ? e.cwd : e.cwd + path.sep);
+    return (
+      e.cwd === target || target.startsWith(e.cwd.endsWith(path.sep) ? e.cwd : e.cwd + path.sep)
+    );
   });
   found.sort((a, b) => b.cwd.length - a.cwd.length || b.updatedAt - a.updatedAt);
   return found[0] ?? null;

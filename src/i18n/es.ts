@@ -557,8 +557,10 @@ export const messages: Messages = {
   "ai.engineCodebuddy": "Sesión de CodeBuddy",
   "ai.codebuddyReady":
     "Responde la sesión de CodeBuddy en la que ya has iniciado sesión. Cada turno va a la conversación libre más reciente de este espacio de trabajo.",
-"ai.codebuddyOtherWindow": "Responde la ventana de CodeBuddy usada más recientemente, que no tiene esta carpeta abierta.",
-  "ai.codebuddyNoWindow": "No hay ninguna ventana de CodeBuddy en ejecución: inicia CodeBuddy y podrá responder.",
+  "ai.codebuddyOtherWindow":
+    "Responde la ventana de CodeBuddy usada más recientemente, que no tiene esta carpeta abierta.",
+  "ai.codebuddyNoWindow":
+    "No hay ninguna ventana de CodeBuddy en ejecución: inicia CodeBuddy y podrá responder.",
   "ai.codebuddyNoCli": "No se encontró la CLI de CodeBuddy (buddycn).",
   "ai.remoteService": "Servicio",
   "ai.remoteNone": "Aún no hay servicios. Añade uno para empezar.",

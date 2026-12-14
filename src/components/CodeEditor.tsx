@@ -10,6 +10,7 @@ import { useGraphStore } from "../store";
 import { lightHighlight } from "./editorHighlight";
 import { mermaidFallback } from "./mermaidStream";
 import { formatDocument, registerEditorView } from "./editorCommands";
+import type { AnyNode, FlowEdge } from "../model/types";
 import { selectionLinesField } from "./codeHighlightField";
 import { applyMetaFold, metaFold } from "./metaFold";
 import { elementsAtLine } from "../model/codeLines";
@@ -85,11 +86,33 @@ const zoomKeymap = [
  * copy — typing runs ahead of the debounced parse, and the answer has to
  * agree with the text on screen.
  */
-function selectLineUnderCaret(state: EditorState): void {
+function selectLineUnderCaret(state: EditorState): string {
   const line = state.doc.lineAt(state.selection.main.head).number - 1;
   const { nodes, edges } = useGraphStore.getState();
   const elements = elementsAtLine(state.doc.toString(), line, nodes, edges);
   useGraphStore.getState().selectFromCode(elements.nodes, elements.edges);
+  return selectionKeyOfSome(elements.nodes, elements.edges);
+}
+
+/**
+ * What a selection holds, as one comparable string.
+ *
+ * Two ways of selecting meet here: the caret (which names the elements of one
+ * statement) and the canvas (a click, a paste, a new node). The subscription
+ * below refreshes the first kind after a re-parse, and must leave the second
+ * alone — a paste selects the picture it just added, and the caret sitting on
+ * some other line would otherwise clear it.
+ */
+function selectionKey(state: { nodes: AnyNode[]; edges: FlowEdge[] }): string {
+  return selectionKeyOfSome(
+    state.nodes.filter((n) => n.selected).map((n) => n.id),
+    state.edges.filter((e) => e.selected).map((e) => e.id),
+  );
+}
+
+function selectionKeyOfSome(nodeIds: string[], edgeIds: string[]): string {
+  const sorted = (ids: string[]) => [...ids].sort().join("\u0000");
+  return `n:${sorted(nodeIds)}|e:${sorted(edgeIds)}`;
 }
 
 /**
@@ -131,6 +154,11 @@ export function CodeEditor({
 
   useEffect(() => {
     if (!hostRef.current) return;
+    // The selection the caret last made, so the refresh below can tell its own
+    // from one the canvas made. Nothing selected counts as the caret's too: a
+    // document swap arrives with an empty selection and the caret has to be
+    // able to claim it.
+    let caretSelection = selectionKey(useGraphStore.getState());
     const view = new EditorView({
       parent: hostRef.current,
       state: EditorState.create({
@@ -185,7 +213,8 @@ export function CodeEditor({
             // canvas — but text pushed in from the store is not a caret move:
             // a drag that rewrites positions must not re-point the selection
             // at whatever line the caret happens to sit on.
-            if (update.selectionSet && !echoed) selectLineUnderCaret(update.state);
+            if (update.selectionSet && !echoed)
+              caretSelection = selectLineUnderCaret(update.state);
           }),
         ],
       }),
@@ -203,9 +232,10 @@ export function CodeEditor({
       if (ids === lastIds) return;
       lastIds = ids;
       const current = viewRef.current;
-      if (current && current.state.doc.toString() === state.code) {
-        selectLineUnderCaret(current.state);
-      }
+      if (!current || current.state.doc.toString() !== state.code) return;
+      const selected = selectionKey(state);
+      if (selected !== caretSelection && selected !== selectionKeyOfSome([], [])) return;
+      caretSelection = selectLineUnderCaret(current.state);
     });
     return () => {
       unsubscribe();

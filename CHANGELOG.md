@@ -29,7 +29,7 @@ CSS class names and internal store shape are _not_ public API.
 ### Fixed
 
 - **The CodeBuddy engine answers from any running CodeBuddy window.** It used
-  to need a window with *this* folder open, so working in another project meant
+  to need a window with _this_ folder open, so working in another project meant
   the engine was missing or silent. `buddycn --acp` already defaults to the
   most recently used window when no folder is named, so that is the fallback
   now: the folder is passed only when a window has it, and the panel says which

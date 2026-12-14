@@ -25,6 +25,7 @@ const CODE = `flowchart TD
   b["Beta"]
   c["Gamma"]
 %% graph:positions {"a":{"x":100,"y":0},"b":{"x":400,"y":0},"c":{"x":0,"y":250}}
+%% graph:arranged
 `;
 
 let failed = false;

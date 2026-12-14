@@ -538,7 +538,7 @@ export const messages: Messages = {
   "ai.remoteSummary": "远程服务：{model}",
   "ai.engineRemote": "远程服务",
   "ai.engineCodebuddy": "CodeBuddy 会话",
-"ai.codebuddyOtherWindow": "由最近使用的 CodeBuddy 窗口回答（它没有打开这个文件夹）。",
+  "ai.codebuddyOtherWindow": "由最近使用的 CodeBuddy 窗口回答（它没有打开这个文件夹）。",
   "ai.codebuddyReady": "由已登录的 CodeBuddy 会话回答。这一轮会写进当前工作区最近的空闲会话。",
   "ai.codebuddyNoWindow": "没有正在运行的 CodeBuddy 窗口 —— 启动 CodeBuddy 即可。",
   "ai.codebuddyNoCli": "没有找到 CodeBuddy CLI（buddycn）。",

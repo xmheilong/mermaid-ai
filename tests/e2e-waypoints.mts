@@ -16,6 +16,7 @@ import { CHANNEL, codeUrl } from "./env.mts";
 const CODE = `flowchart TD
   a["Alpha"] --> b["Beta"]
 %% graph:positions {"a":{"x":0,"y":0},"b":{"x":0,"y":300}}
+%% graph:arranged
 `;
 
 let failed = false;

@@ -47,14 +47,13 @@ interface Measured {
 }
 
 const CORPUS: Record<string, string> = {
-  // This line carries positions of its own, and deliberately no sizes. A
-  // document that has been arranged by hand is the one path where a flowchart
-  // is still lettered by this app: the default path hands the boxes to
-  // Mermaid (`src/layout/derive.ts`), whose padding `measureNode` has no say
-  // over, so every node there comes out "sized" and there would be nothing
-  // left to compare. With stored x/y and no w/h the nodes fall back to the
-  // stylesheet, which is the claim this test exists to guard — and the same
-  // path a legacy document or a failed Mermaid render takes.
+  // This page is loaded with Mermaid's SVG measurement switched off, so the
+  // canvas falls back to ELK (`src/layout/derive.ts`). That is the one path
+  // where a flowchart is still lettered by this app: the default path takes
+  // every box's size from Mermaid, whose padding `measureNode` has no say
+  // over, so every node there comes out "sized" and there would be nothing to
+  // compare. The fallback is also what a document gets where Mermaid cannot
+  // render, which is exactly when these constants have to be right.
   flowchart: `flowchart TD
   a["Start"]
   b["A rather longer label, to make the box grow"]
@@ -142,19 +141,37 @@ function check(label: string, ok: boolean, detail: string): void {
 const browser = await chromium.launch({ channel: CHANNEL, headless: true });
 const page: Page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
 
-async function measure(code: string): Promise<Measured[]> {
-  await page.goto(codeUrl(code));
-  await page.waitForFunction(
+async function measure(
+  code: string,
+  opts: { unmeasurableSvg?: boolean } = {},
+): Promise<Measured[]> {
+  // A page that cannot read Mermaid's SVG has to be its own: `addInitScript`
+  // applies to every navigation of the page it was added to, and the other
+  // families still want Mermaid's geometry.
+  const target = opts.unmeasurableSvg
+    ? await browser.newPage({ viewport: { width: 1400, height: 900 } })
+    : page;
+  if (opts.unmeasurableSvg) {
+    await target.addInitScript(() => {
+      SVGGraphicsElement.prototype.getBBox = () => {
+        throw new Error("unmeasurable SVG");
+      };
+    });
+  }
+  await target.goto(codeUrl(code));
+  await target.waitForFunction(
     () => (window as unknown as { __graphTest?: { ready(): boolean } }).__graphTest?.ready(),
     undefined,
     { timeout: 30000 },
   );
   // `ready()` waits for every node to have been measured; layout still moves
   // them once afterwards, and a node re-measured mid-read would be read twice.
-  await page.waitForTimeout(800);
-  return page.evaluate(() =>
+  await target.waitForTimeout(800);
+  const measured = await target.evaluate(() =>
     (window as unknown as { __graphTest: { measured(): Measured[] } }).__graphTest.measured(),
   );
+  if (target !== page) await target.close();
+  return measured;
 }
 
 /** Whether this node's height is the node's own business — see the header. */
@@ -186,7 +203,7 @@ function worst(nodes: Measured[]) {
 }
 
 for (const [family, code] of Object.entries(CORPUS)) {
-  const all = await measure(code);
+  const all = await measure(code, family === "flowchart" ? { unmeasurableSvg: true } : {});
   const nodes = all.filter((n) => !n.sized && n.type !== "group");
 
   if (nodes.length === 0) {

@@ -51,10 +51,19 @@ export function isArranged(code: string): boolean {
 export function patchArranged(code: string, arranged: boolean): string {
   if (!arranged) {
     if (!ARRANGED_RE.test(code)) return code;
-    return code.replace(ARRANGED_RE, "").replace(/\n{3,}/g, "\n\n").replace(/\n+$/, "\n");
+    return code
+      .replace(ARRANGED_RE, "")
+      .replace(/\n{3,}/g, "\n\n")
+      .replace(/\n+$/, "\n");
   }
   if (ARRANGED_RE.test(code)) return code;
-  return `${code.replace(/\n+$/, "")}\n\n${ARRANGED_LINE}\n`;
+  // Directly under the last comment line, never after a blank one: the editor
+  // folds a *contiguous* run of `%% graph:` lines into one placeholder, and a
+  // blank line would make the marker its own section. After the diagram
+  // itself, the usual blank line separates the document from its metadata.
+  const trimmed = code.replace(/\n+$/, "");
+  const afterMeta = /%%\s*graph:[A-Za-z]+[^\n]*$/.test(trimmed);
+  return `${trimmed}${afterMeta ? "\n" : "\n\n"}${ARRANGED_LINE}\n`;
 }
 
 export function readPositions(code: string): PositionMap | null {
