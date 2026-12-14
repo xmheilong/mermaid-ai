@@ -84,7 +84,14 @@ chmodSync(fake, 0o755);
 let seq = 0;
 
 afterAll(() => {
-  rmSync(directory, { recursive: true, force: true });
+  // Windows can hold the fake CLI open for a moment after the last turn, and
+  // an EBUSY here would fail the suite after every assertion passed. Retry,
+  // then leave the directory to the OS's temp cleanup rather than the test.
+  try {
+    rmSync(directory, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  } catch {
+    // The temp directory is disposable; the assertions are what mattered.
+  }
 });
 
 function turn(env: Record<string, string>, extra: Record<string, unknown> = {}) {

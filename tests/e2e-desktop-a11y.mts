@@ -208,10 +208,7 @@ for (const theme of ["dark", "light"] as const) {
 
   // The overflow menu is also where Generate lives.
   await page.getByRole("button", { name: "More" }).click();
-  await page
-    .getByRole("group", { name: "More" })
-    .getByRole("button", { name: "Generate" })
-    .click();
+  await page.getByRole("group", { name: "More" }).getByRole("button", { name: "Chat" }).click();
   await page.waitForSelector("#panel-generate");
   await select("Engine").selectOption("remote");
   // A fresh service for each theme, so every variant starts from the defaults.

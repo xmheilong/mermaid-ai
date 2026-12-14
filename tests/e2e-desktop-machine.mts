@@ -77,10 +77,7 @@ const choose = async (label: string, file: string) => {
 const page = await app.firstWindow();
 await page.waitForSelector(".app", { timeout: 60_000 });
 await page.getByRole("button", { name: "More" }).click();
-await page
-  .getByRole("group", { name: "More" })
-  .getByRole("button", { name: "Generate" })
-  .click();
+await page.getByRole("group", { name: "More" }).getByRole("button", { name: "Chat" }).click();
 await page.waitForSelector("#panel-generate");
 await page.getByRole("combobox", { name: "Engine" }).selectOption("remote");
 await page.getByRole("button", { name: "Add service" }).click();

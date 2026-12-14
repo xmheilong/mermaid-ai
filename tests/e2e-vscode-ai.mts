@@ -168,10 +168,7 @@ const page = await mcpCanvasFrame();
 check("the .mmd opens in the Mermaid MCP Canvas webview", true, "");
 
 await page.getByRole("button", { name: "More" }).click();
-await page
-  .getByRole("group", { name: "More" })
-  .getByRole("button", { name: "Generate" })
-  .click();
+await page.getByRole("group", { name: "More" }).getByRole("button", { name: "Chat" }).click();
 await page.waitForSelector("#panel-generate");
 // The panel itself loads when its tab is first opened.
 await page.getByRole("combobox", { name: "Engine" }).waitFor();

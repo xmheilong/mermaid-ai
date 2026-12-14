@@ -85,10 +85,7 @@ await page.waitForSelector(".app", { timeout: 60_000 });
 
 const openGenerate = async () => {
   await page.getByRole("button", { name: "More" }).click();
-  await page
-    .getByRole("group", { name: "More" })
-    .getByRole("button", { name: "Generate" })
-    .click();
+  await page.getByRole("group", { name: "More" }).getByRole("button", { name: "Chat" }).click();
   await page.waitForSelector("#panel-generate");
 };
 await openGenerate();

@@ -92,10 +92,7 @@ await page.goto(codeUrl(START), { timeout: 60_000 });
 await page.waitForSelector(".app", { timeout: 60_000 });
 
 await page.getByRole("button", { name: "More" }).click();
-await page
-  .getByRole("group", { name: "More" })
-  .getByRole("button", { name: "Generate" })
-  .click();
+await page.getByRole("group", { name: "More" }).getByRole("button", { name: "Chat" }).click();
 await page.waitForSelector("#panel-generate", { timeout: 30_000 });
 
 const composerVisible = await page.locator(".ai-composer textarea.ai-request").isVisible();

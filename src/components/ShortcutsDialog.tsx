@@ -63,7 +63,15 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
   const t = useT();
   return (
     <Modal title={t("shortcuts.title")} onClose={onClose} className="shortcuts">
-      <div className="modal-body shortcuts-body">
+      {/* Tab stop because the list scrolls: on a short window the last rows
+          are otherwise unreachable by keyboard (WCAG 2.1.1). The group role
+          with a name is what makes a focusable scroll region legitimate. */}
+      <div
+        className="modal-body shortcuts-body"
+        tabIndex={0}
+        role="group"
+        aria-label={t("shortcuts.title")}
+      >
         {GROUPS.map((group) => (
           <section key={group.title}>
             <h3 className="panel-title">{t(group.title)}</h3>

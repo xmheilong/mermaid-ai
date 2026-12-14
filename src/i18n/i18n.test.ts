@@ -91,6 +91,16 @@ describe("initialLocale()", () => {
     }
   });
 
+  it("keeps the choice made from the toolbar over the link", () => {
+    store["graph:locale"] = "it";
+    window.history.replaceState({}, "", "/?lang=en");
+    try {
+      expect(initialLocale()).toBe("it");
+    } finally {
+      window.history.replaceState({}, "", "/");
+    }
+  });
+
   it("ignores the browser's preferred languages", () => {
     // Sniffing `navigator.languages` meant the UI changed language on its own
     // the moment a catalogue was added: an Italian-configured machine flipped

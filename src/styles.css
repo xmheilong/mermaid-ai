@@ -1463,12 +1463,24 @@ body.resizing-side {
   background: var(--panel);
 }
 
-/* Type size and the way out of the column, kept together on the trailing
-   edge — the corner an expand affordance is looked for in. */
-.editor-bar-right {
+/* Format and the way out of the column, kept together on the leading edge:
+   the trailing edge is already full of the type-size controls, and a glyph
+   there was clipped by the panel's edge. */
+.editor-bar-left {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+/* The expand control is a single glyph, so it has to state its own hit area:
+   at the strip's usual padding it measured 22×24 and failed the 24px target. */
+.editor-expand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
 }
 
 .editor-zoom {
@@ -1485,6 +1497,7 @@ body.resizing-side {
   font-family: inherit;
   font-size: 11px;
   padding: 3px 7px;
+  min-height: 24px;
   cursor: pointer;
 }
 

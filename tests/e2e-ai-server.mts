@@ -112,10 +112,7 @@ const code = () =>
 await page.goto(BASE);
 await ready();
 await page.getByRole("button", { name: "More" }).click();
-await page
-  .getByRole("group", { name: "More" })
-  .getByRole("button", { name: "Generate" })
-  .click();
+await page.getByRole("group", { name: "More" }).getByRole("button", { name: "Chat" }).click();
 await page.waitForSelector("#panel-generate");
 
 await page.getByRole("combobox", { name: "Engine" }).selectOption("server");
@@ -196,10 +193,7 @@ check(
 await page.reload();
 await ready();
 await page.getByRole("button", { name: "More" }).click();
-await page
-  .getByRole("group", { name: "More" })
-  .getByRole("button", { name: "Generate" })
-  .click();
+await page.getByRole("group", { name: "More" }).getByRole("button", { name: "Chat" }).click();
 await page.waitForSelector("#panel-generate");
 check(
   "after a reload the engine is still the local server, with its model",

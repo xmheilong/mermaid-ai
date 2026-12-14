@@ -29,58 +29,58 @@ function EditorBar({ onExpand }: { onExpand: () => void }) {
 
   return (
     <div className="editor-bar">
-      <button
-        type="button"
-        className="editor-action"
-        title={t("editor.formatHint")}
-        onClick={() => formatActiveEditor()}
-      >
-        {t("editor.format")}
-      </button>
-      <div className="editor-bar-right">
-        <div className="editor-zoom" role="group" aria-label={t("editor.fontSize")}>
-          <button
-            type="button"
-            className="editor-action"
-            title={t("editor.fontSmaller")}
-            aria-label={t("editor.fontSmaller")}
-            disabled={fontSize <= MIN_EDITOR_FONT_SIZE}
-            onClick={() => nudge(-1)}
-          >
-            <span aria-hidden="true">A−</span>
-          </button>
-          {/* Clicking the number puts it back, the way a zoom readout does. */}
-          <button
-            type="button"
-            className="editor-action editor-zoom-value"
-            title={t("editor.fontReset")}
-            aria-label={t("editor.fontReset")}
-            onClick={() => reset()}
-          >
-            {fontSize}px
-          </button>
-          <button
-            type="button"
-            className="editor-action"
-            title={t("editor.fontLarger")}
-            aria-label={t("editor.fontLarger")}
-            disabled={fontSize >= MAX_EDITOR_FONT_SIZE}
-            onClick={() => nudge(1)}
-          >
-            <span aria-hidden="true">A+</span>
-          </button>
-        </div>
+      <div className="editor-bar-left">
+        <button
+          type="button"
+          className="editor-action"
+          title={t("editor.formatHint")}
+          onClick={() => formatActiveEditor()}
+        >
+          {t("editor.format")}
+        </button>
         {/* The Preview tab used to be the way to Mermaid's own rendering of a
             wide diagram. The tab is gone; this opens the same rendering over
             the column instead of spending a tab on it. */}
         <button
           type="button"
-          className="editor-action"
+          className="editor-action editor-expand"
           title={t("panel.expandHint")}
           aria-label={t("panel.expand")}
           onClick={onExpand}
         >
           <span aria-hidden="true">⤢</span>
+        </button>
+      </div>
+      <div className="editor-zoom" role="group" aria-label={t("editor.fontSize")}>
+        <button
+          type="button"
+          className="editor-action"
+          title={t("editor.fontSmaller")}
+          aria-label={t("editor.fontSmaller")}
+          disabled={fontSize <= MIN_EDITOR_FONT_SIZE}
+          onClick={() => nudge(-1)}
+        >
+          <span aria-hidden="true">A−</span>
+        </button>
+        {/* Clicking the number puts it back, the way a zoom readout does. */}
+        <button
+          type="button"
+          className="editor-action editor-zoom-value"
+          title={t("editor.fontReset")}
+          aria-label={t("editor.fontReset")}
+          onClick={() => reset()}
+        >
+          {fontSize}px
+        </button>
+        <button
+          type="button"
+          className="editor-action"
+          title={t("editor.fontLarger")}
+          aria-label={t("editor.fontLarger")}
+          disabled={fontSize >= MAX_EDITOR_FONT_SIZE}
+          onClick={() => nudge(1)}
+        >
+          <span aria-hidden="true">A+</span>
         </button>
       </div>
     </div>

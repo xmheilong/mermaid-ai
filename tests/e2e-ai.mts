@@ -66,10 +66,7 @@ const last = (s: StoreView) => s.aiTurns[s.aiTurns.length - 1];
 
 const openGenerateTab = async () => {
   await page.getByRole("button", { name: "More" }).click();
-  await page
-    .getByRole("group", { name: "More" })
-    .getByRole("button", { name: "Generate" })
-    .click();
+  await page.getByRole("group", { name: "More" }).getByRole("button", { name: "Chat" }).click();
   await page.waitForSelector("#panel-generate");
   // The panel itself loads when its tab is first opened.
   await page.waitForSelector("#panel-generate .ai-panel");

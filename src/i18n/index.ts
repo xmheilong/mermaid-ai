@@ -64,20 +64,22 @@ function isLocale(value: string | null): value is Locale {
  * own, and the extension's window is the one place this matters most.
  */
 export function initialLocale(): Locale {
-  // A link may name its language (`?lang=en`), which is how the browser
-  // suites ask for the English catalogue without changing what a person gets
-  // on a first visit.
-  try {
-    const asked = new URLSearchParams(location.search).get("lang");
-    if (isLocale(asked)) return asked;
-  } catch {
-    // No location (or no URLSearchParams): fall through.
-  }
+  // A choice made from the toolbar wins over a link: it is the person's own
+  // answer, and a shared `?lang=…` should not undo it.
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (isLocale(saved)) return saved;
   } catch {
     // Storage unavailable.
+  }
+  // With no choice stored, a link may name its language (`?lang=en`), which
+  // is how the browser suites ask for the English catalogue without changing
+  // what a person gets on a first visit.
+  try {
+    const asked = new URLSearchParams(location.search).get("lang");
+    if (isLocale(asked)) return asked;
+  } catch {
+    // No location (or no URLSearchParams): fall through.
   }
   return "zh";
 }

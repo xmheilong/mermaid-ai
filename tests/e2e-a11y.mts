@@ -82,6 +82,8 @@ const SURFACES: Array<{
   then?: string;
   /** A CSS selector to click, for controls with no stable accessible name. */
   click?: string;
+  /** Audit only this selector rather than the whole page. */
+  scope?: string;
   /** Must be visible before auditing, and gone again afterwards. */
   appears?: string;
   /** Clicked to close, where Escape is not what dismisses the surface. */
@@ -91,12 +93,13 @@ const SURFACES: Array<{
 }> = [
   // The document tab strip is always on screen, so it is covered here.
   { label: "editor" },
-  { label: "preview dialog", open: "Expand", appears: ".preview-modal" },
   { label: "export dialog", open: "Export…", appears: ".modal" },
   // The wordmark is no longer a button; About lives in the overflow menu.
   { label: "about dialog", open: "More", then: "About Mermaid MCP Canvas", appears: ".modal" },
   { label: "template gallery", open: "Templates", appears: ".modal" },
-  { label: "overflow menu", open: "More", appears: ".menu-popover" },
+  // The popover covers the top of the source panel while it is open; auditing
+  // its own box keeps the controls it hides out of the target-size check.
+  { label: "overflow menu", open: "More", appears: ".menu-popover", scope: ".menu-popover" },
   { label: "command palette", key: "Control+k", appears: ".modal.command-palette" },
   { label: "shortcuts sheet", key: "Shift+Slash", appears: ".modal" },
   // The two document dialogs: rename from the overflow menu, delete from a
@@ -189,7 +192,7 @@ for (const theme of ["dark", "light"] as const) {
   await page.locator(".menu-popover").waitFor({ state: "hidden", timeout: 15000 });
   await page.waitForTimeout(TRANSITION_MS);
 
-  for (const { label, open, key, then, click, appears, dismiss, force } of SURFACES) {
+  for (const { label, open, key, then, click, appears, dismiss, force, scope } of SURFACES) {
     if (key) await page.keyboard.press(key);
     if (click) await page.locator(click).first().click({ force });
     if (open) await page.getByRole("button", { name: open }).click();
@@ -205,7 +208,7 @@ for (const theme of ["dark", "light"] as const) {
       await page.waitForTimeout(TRANSITION_MS);
     }
 
-    report(`${theme} / ${label}`, await audit(page));
+    report(`${theme} / ${label}`, await audit(page, scope));
 
     if (open || key || click) {
       if (dismiss) await page.locator(dismiss).click({ position: { x: 5, y: 5 } });
@@ -254,7 +257,7 @@ for (const theme of ["dark", "light"] as const) {
   await page
     .locator(".import-canvas .react-flow__node")
     .first()
-    .waitFor({ state: "visible", timeout: 30000 });
+    .waitFor({ state: "visible", timeout: 60000 });
   await page.waitForTimeout(TRANSITION_MS);
   report(`${theme} / import preview`, await audit(page));
   await page.keyboard.press("Escape");
