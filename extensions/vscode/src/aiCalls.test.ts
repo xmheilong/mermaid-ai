@@ -160,7 +160,9 @@ describe("acp calls", () => {
   });
 
   it("passes the document bucket with a chat turn", async () => {
-    expect(await call("acpChat", "opencode", "r1", [], "doc:three")).toMatchObject({ ok: true });
+    expect(await call("acpChat", "opencode", "r1", [], "doc:three")).toMatchObject({
+      ok: true,
+    });
     expect(chatDocs).toEqual(["doc:three"]);
   });
 
