@@ -1,10 +1,11 @@
 ## Downloads
 
-| Platform | File                                                                                        |
-| -------- | ------------------------------------------------------------------------------------------- |
-| Windows  | `mermaid-mcp-canvas-Setup-<version>.exe`                                                    |
-| macOS    | `mermaid-mcp-canvas-<version>-arm64.dmg` (Apple Silicon) or `-x64.dmg` (Intel)              |
-| Linux    | `mermaid-mcp-canvas-<version>-x86_64.AppImage`, or `mermaid-mcp-canvas-<version>-amd64.deb` |
+| Platform          | File                                                                                                                                                        |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Windows           | `mermaid-mcp-canvas-Setup-<version>.exe`                                                                                                                    |
+| macOS             | `mermaid-mcp-canvas-<version>-arm64.dmg` (Apple Silicon) or `-x64.dmg` (Intel)                                                                              |
+| Linux             | `mermaid-mcp-canvas-<version>-x86_64.AppImage`, or `mermaid-mcp-canvas-<version>-amd64.deb`                                                                 |
+| VS Code extension | `mermaid-mcp-canvas-<version>.vsix` (the extension's own version, e.g. `1.10.19` — no prerelease suffix); install via _Extensions → … → Install from VSIX…_ |
 
 Or run it without installing anything:
 

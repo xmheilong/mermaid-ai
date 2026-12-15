@@ -147,6 +147,66 @@ jobs:
           printf 'uploading %s\n' "${files[@]}"
           gh release upload "$TAG" "${files[@]}" --clobber
 
+  # The .vsix belongs on the release page for the same reason the installers
+  # do — it is another way to run the same build, and a download here needs no
+  # marketplace account. Publishing it to the registries stays in
+  # `publish-extension.yml`: those fail differently (an inactive Open VSX
+  # listing turns that run red without meaning the package is unusable), and
+  # a registry rejection should not withhold the release or vice versa.
+  extension:
+    name: VS Code extension package
+    needs: draft
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Install the extension's own dependencies
+        run: npm ci
+        working-directory: extensions/vscode
+      # The same guard `publish-extension.yml` runs before packaging: a
+      # release that bumped the app and forgot the extension must not attach a
+      # .vsix carrying the previous version.
+      - name: Version follows the app
+        run: npm run version:check
+        working-directory: extensions/vscode
+      - name: Build the extension
+        run: npm run build
+        working-directory: extensions/vscode
+      # Same channel rule as `publish-extension.yml`: the Marketplace rejects
+      # a prerelease suffix in the version string, so the app's prerelease
+      # state is carried by the package flag instead.
+      - name: Decide the channel
+        id: channel
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [[ "$version" == *-* ]]; then
+            echo "flag=--pre-release" >> "$GITHUB_OUTPUT"
+          else
+            echo "flag=" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Package
+        run: npx vsce package ${{ steps.channel.outputs.flag }} --out mermaid-mcp-canvas.vsix
+        working-directory: extensions/vscode
+      - name: Attach the extension to the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Named like the installers, with the extension's own version — the
+          # prerelease suffix is dropped from it, so the tag cannot be used.
+          version="$(node -p "require('./extensions/vscode/package.json').version")"
+          asset="mermaid-mcp-canvas-${version}.vsix"
+          mv extensions/vscode/mermaid-mcp-canvas.vsix "$asset"
+          printf 'uploading %s\n' "$asset"
+          gh release upload "$TAG" "$asset" --clobber
+
   npm:
     name: Publish to npm
     needs: verify
