@@ -18,9 +18,7 @@ import { AcpHost, type AcpChoiceStore } from "./acpHost";
  * somewhere else.
  */
 
-const FAKE =
-  `#!${process.execPath}\n` +
-  String.raw`
+const FAKE = String.raw`
 import { appendFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 
@@ -80,8 +78,13 @@ createInterface({ input: process.stdin }).on("line", (line) => {
 `;
 
 const directory = realpathSync(mkdtempSync(path.join(tmpdir(), "acp-host-test-")));
+// OpenCode is launched as `node acp` inside the project folder, which works
+// on every platform; CodeBuddy's `--acp` cannot reach a shebang-free node run,
+// so that one uses an executable script where the platform honours shebangs.
+// Node executes a file named `acp` in the cwd for `node acp`.
+writeFileSync(path.join(directory, "acp"), FAKE);
 const fake = path.join(directory, "fake-cli.mjs");
-writeFileSync(fake, FAKE);
+writeFileSync(fake, `#!${process.execPath}\n${FAKE}`);
 chmodSync(fake, 0o755);
 const savedEnv = { ...process.env };
 
@@ -125,7 +128,7 @@ function host(overrides: { folder?: string; document?: string; store?: TestStore
     folder: () => folder,
     document: () => overrides.document ?? "file:///tmp/diagram.mmd",
     store,
-    command: () => fake,
+    command: (engine) => (engine === "opencode" ? process.execPath : fake),
   });
   return { acp: created, store };
 }
@@ -140,7 +143,7 @@ describe("AcpHost", () => {
       folder: () => directory,
       document: () => "doc-new",
       store,
-      command: () => fake,
+      command: () => process.execPath,
       opencodeModel: () => "agnes/agnes-3.0-flash",
     });
 
@@ -211,18 +214,21 @@ describe("AcpHost", () => {
     ]);
   });
 
-  it("answers through CodeBuddy's CLI when no conversation is chosen", async () => {
-    process.env.FAKE_SESSIONS = "[]";
-    process.env.FAKE_ANSWER = "flowchart LR\n  x --> y";
-    const { acp } = host({ document: "doc-codebuddy" });
+  it.skipIf(process.platform === "win32")(
+    "answers through CodeBuddy's CLI when no conversation is chosen",
+    async () => {
+      process.env.FAKE_SESSIONS = "[]";
+      process.env.FAKE_ANSWER = "flowchart LR\n  x --> y";
+      const { acp } = host({ document: "doc-codebuddy" });
 
-    const events: unknown[] = [];
-    await acp.chat("codebuddy", "r3", [{ role: "user", content: "add a node" }], (e) =>
-      events.push(e),
-    );
-    expect(events).toEqual([
-      { type: "ai:chunk", requestId: "r3", text: "flowchart LR\n  x --> y" },
-      { type: "ai:done", requestId: "r3", text: "flowchart LR\n  x --> y" },
-    ]);
-  });
+      const events: unknown[] = [];
+      await acp.chat("codebuddy", "r3", [{ role: "user", content: "add a node" }], (e) =>
+        events.push(e),
+      );
+      expect(events).toEqual([
+        { type: "ai:chunk", requestId: "r3", text: "flowchart LR\n  x --> y" },
+        { type: "ai:done", requestId: "r3", text: "flowchart LR\n  x --> y" },
+      ]);
+    },
+  );
 });
