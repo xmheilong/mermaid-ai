@@ -42,6 +42,7 @@ const context = await browser.newContext({ viewport: { width: 1500, height: 900 
 await context.addInitScript(() => {
   try {
     localStorage.setItem("graph:locale", "en");
+    localStorage.setItem("graph:prefs", JSON.stringify({ showInspector: true }));
   } catch {
     // Storage unavailable; the default is English anyway.
   }

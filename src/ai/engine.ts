@@ -26,9 +26,10 @@ import type { VaultKind } from "./host/vault";
  *     only, because only a host can keep a secret (AUTH.local.md).
  *   - `codebuddy`, `opencode`: an agent already signed in, reached over ACP.
  *     No key and no model to choose: the agent is already signed in, and the
- *     turn goes into the conversation this document picked — the newest idle
- *     one until a pick is made. The desktop app and the VS Code extension
- *     carry the pipes (`src/ai/acpHost.ts`, built into `dist-host/ai-host.cjs`).
+ *     turn goes into the conversation this document picked — until a pick is
+ *     made the panel asks for one instead of guessing. The desktop app and the
+ *     VS Code extension carry the pipes (`src/ai/acpHost.ts`, built into
+ *     `dist-host/ai-host.cjs`).
  *
  * Vaults are listed beside the services: places a service's secrets can be
  * read from instead of being kept on this computer (AUTH.local.md, phase 5).

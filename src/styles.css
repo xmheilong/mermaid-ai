@@ -154,9 +154,29 @@ body,
 }
 
 /* The toolbar's pair of panel toggles, at every width: they open the drawers
-   below the breakpoint and take the two columns away above it. */
+   below the breakpoint and take the two columns away above it. Each draws the
+   panel it governs — sidebar side filled while shown, outline while hidden. */
 .drawer-toggle {
   display: inline-flex;
+}
+
+.panel-icon {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.panel-icon .panel-outline {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.panel-icon .panel-fill {
+  fill: currentColor;
+  stroke: none;
 }
 
 .tb-compact {
@@ -1408,48 +1428,71 @@ body.resizing-side {
   stroke: none;
 }
 
-/* ---------- code panel ---------- */
+/* ---------- code dock (bottom of the canvas column) ---------- */
 .code-panel {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: clamp(150px, 32vh, 380px);
+  border-top: 1px solid var(--border);
+  background: var(--panel);
+}
+
+.code-panel.collapsed {
+  height: auto;
+}
+
+.code-panel.collapsed .editor-bar {
+  border-bottom: none;
+}
+
+.code-body {
   flex: 1;
   display: flex;
   flex-direction: column;
   min-height: 0;
-  border-bottom: 1px solid var(--border);
 }
 
-.tabs {
+/* The drag handle on the dock's top edge: same hairline as the side
+   resizer, padded out to a usable hit area. */
+.code-resizer {
+  position: absolute;
+  top: -4px;
+  left: 0;
+  right: 0;
+  height: 8px;
   display: flex;
-  border-bottom: 1px solid var(--border);
+  align-items: center;
+  z-index: 6;
+  cursor: row-resize;
+  touch-action: none;
+  user-select: none;
 }
 
-.tab {
-  flex: 1;
-  background: none;
-  border: none;
-  color: var(--text-dim);
-  padding: 9px;
-  font-size: 12px;
-  cursor: pointer;
-  border-bottom: 2px solid transparent;
+.code-resizer::after {
+  content: "";
+  width: 100%;
+  height: 3px;
+  background-color: transparent;
+  transition: background-color 120ms ease;
 }
 
-.tab.active {
-  color: var(--text);
-  border-bottom-color: var(--accent);
+.code-resizer:hover::after,
+.code-resizer.dragging::after,
+.code-resizer:focus-visible::after {
+  background-color: var(--accent);
 }
 
-/* All three tabpanels pass the panel's height through to their content
-   rather than becoming a fixed-height box, or growing to fit it.
+.code-resizer:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
 
-   The preview was missing this class, so it was a plain block that grew to
-   whatever the rendered SVG needed — spilling out of the panel and over the
-   inspector below, then snapping back on the way to another tab. That is
-   what the resizing flicker was. */
-.code-panel .tabpanel {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
+body.resizing-code {
+  cursor: row-resize;
+  user-select: none;
 }
 
 /* The editor's own strip: format on one side, type size on the other. */
@@ -1457,10 +1500,29 @@ body.resizing-side {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  row-gap: 4px;
   gap: 8px;
   padding: 4px 8px;
   border-bottom: 1px solid var(--border);
   background: var(--panel);
+}
+
+.code-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.code-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
 }
 
 /* Format and the way out of the column, kept together on the leading edge:
@@ -1470,6 +1532,91 @@ body.resizing-side {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+/* The trailing edge: the find/replace strip beside the type-size controls. */
+.editor-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  min-width: 0;
+}
+
+.editor-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* Replace lives under its toggle instead of widening the strip: the strip is
+   already sharing its row with the format buttons and the type size. */
+.editor-replace-row {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  white-space: nowrap;
+}
+
+.editor-search-input {
+  width: 150px;
+  min-width: 80px;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  background: var(--panel-2);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 11px;
+}
+
+.editor-search-input::placeholder {
+  color: var(--text-dim);
+}
+
+.editor-search-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.editor-replace-input {
+  width: 120px;
+}
+
+.editor-search-count {
+  min-width: 30px;
+  text-align: center;
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.editor-search-next,
+.editor-search-toggle,
+.editor-search-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  padding: 3px 5px;
+}
+
+.editor-search-toggle.active {
+  color: var(--accent);
+  background: var(--panel-2);
 }
 
 /* The expand control is a single glyph, so it has to state its own hit area:
@@ -1499,6 +1646,8 @@ body.resizing-side {
   padding: 3px 7px;
   min-height: 24px;
   cursor: pointer;
+  white-space: nowrap;
+  flex: none;
 }
 
 .editor-action:hover:not(:disabled) {
@@ -1509,6 +1658,13 @@ body.resizing-side {
 .editor-action:disabled {
   opacity: 0.4;
   cursor: default;
+}
+
+/* The one action that changes the canvas from the source: the accent marks
+   it as the thing to press once the text is ready. */
+.editor-check {
+  color: var(--accent);
+  font-weight: 600;
 }
 
 /* Tabular so the strip does not twitch sideways as the number changes. */
@@ -1807,6 +1963,35 @@ body.resizing-side {
   .react-flow__node.ai-changed {
     animation: none;
   }
+}
+
+/* Hits of the code dock's find box, on the canvas: the same wash-and-ring
+   language as the editor's match marks, so both views say the same thing.
+   The ring is drawn on the React Flow wrapper so it works for every diagram
+   family, and stays distinct from selection and the AI glow. */
+.react-flow__node.search-match {
+  outline: 2px solid color-mix(in srgb, var(--guide) 55%, transparent);
+  outline-offset: 3px;
+  border-radius: var(--r);
+}
+
+.react-flow__node.search-match-current {
+  outline: 2px solid var(--guide);
+  outline-offset: 4px;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--guide) 26%, transparent);
+}
+
+.react-flow__edge.search-match .react-flow__edge-path {
+  stroke: color-mix(in srgb, var(--guide) 65%, var(--edge)) !important;
+  /* !important: the edges set their width inline, as with ai-changed. */
+  stroke-width: 2.5px !important;
+  filter: drop-shadow(0 0 2px color-mix(in srgb, var(--guide) 55%, transparent));
+}
+
+.react-flow__edge.search-match-current .react-flow__edge-path {
+  stroke: var(--guide) !important;
+  stroke-width: 3px !important;
+  filter: drop-shadow(0 0 4px var(--guide));
 }
 
 .ai-spinner {
@@ -2385,8 +2570,8 @@ body.resizing-composer {
   cursor: default;
 }
 
-/* The prompt tab: the system prompt as an editable text that fills the panel,
-   with the "Default" button back to the built-in words underneath. */
+/* The prompt editor: the system prompt with the "Default" button back to the
+   built-in words underneath. Lives in the settings dialog. */
 .prompt-panel {
   flex: 1;
   min-height: 0;
@@ -2563,6 +2748,18 @@ body.resizing-composer {
 
 :root[data-theme="light"] .code-editor-cm .cm-selected-line {
   background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+/* Hits of the code dock's find box: every match a light wash, the one the
+   arrows point at a solid ring so it reads apart from the canvas selection. */
+.code-editor-cm .cm-search-match {
+  background: color-mix(in srgb, var(--guide) 26%, transparent);
+  border-radius: 2px;
+}
+
+.code-editor-cm .cm-search-match-current {
+  background: color-mix(in srgb, var(--guide) 48%, transparent);
+  box-shadow: 0 0 0 1px var(--guide);
 }
 
 /* architecture diagrams */
@@ -2821,8 +3018,7 @@ body.resizing-composer {
 .react-flow__node:focus-visible,
 .palette-item:focus-visible,
 .icon-cell .icon-add:focus-visible,
-.context-item:focus-visible,
-.tab:focus-visible {
+.context-item:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -2924,9 +3120,8 @@ body.resizing-composer {
   justify-content: center;
   padding: 24px;
   overflow: auto;
-  /* As `.preview`: a white plate for mermaid's artwork, scrollbar included. */
-  color-scheme: light;
-  background: #fff;
+  /* Mermaid draws for the app's current theme, so the plate follows it. */
+  background: var(--panel);
 }
 
 /* ---------- right-to-left ----------
@@ -3102,8 +3297,9 @@ body.resizing-composer {
     right: 6px;
   }
 
-  /* Room for it, so it never sits on top of the last tab. */
-  .side .tabs {
+  /* Room for the drawer's close button, so it never sits on top of the
+     chat's header controls. */
+  .side .ai-header {
     padding-inline-end: 40px;
   }
 
@@ -3158,8 +3354,7 @@ body.resizing-composer {
 @media (pointer: coarse) {
   .toolbar button,
   .toolbar select,
-  .drawer-toggle,
-  .tab {
+  .drawer-toggle {
     min-height: 38px;
   }
   .palette-item {
@@ -3201,6 +3396,64 @@ body.resizing-composer {
   padding: 16px 18px;
   min-height: 0;
   flex: 1;
+}
+
+/* Settings: a modest dialog that gives the prompt editor the room it needs. */
+.modal.settings-modal {
+  width: min(680px, 92vw);
+  height: min(640px, 82vh);
+}
+
+.settings-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.settings-option {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  align-items: start;
+  column-gap: 10px;
+  row-gap: 3px;
+  padding: 14px 18px 12px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.settings-option input[type="checkbox"] {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  width: 16px;
+  height: 16px;
+  margin: 1px 0 0;
+  accent-color: var(--accent);
+}
+
+.settings-option-title,
+.settings-option-hint {
+  grid-column: 2;
+}
+
+.settings-option-title {
+  color: var(--text);
+}
+
+.settings-option-hint {
+  color: var(--text-dim);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.settings-modal .prompt-panel {
+  padding: 14px 18px 0;
+}
+
+.settings-modal .prompt-actions {
+  padding-bottom: 12px;
 }
 
 .export-opts {
@@ -3724,11 +3977,8 @@ body.resizing-composer {
      sideways as it lands. Reserving the gutter means nothing moves. */
   scrollbar-gutter: stable;
   padding: 12px;
-  /* mermaid renders its own dark-on-white artwork, so this plate stays white
-     in both themes — and says so, or the dark theme's scrollbar would be
-     drawn on it. */
-  color-scheme: light;
-  background: #fff;
+  /* Mermaid draws for the app's current theme, so the plate follows it. */
+  background: var(--panel);
 }
 
 .preview-error {
@@ -3749,9 +3999,8 @@ body.resizing-composer {
      be told to fit a box that is itself sized by the SVG. */
   min-height: 0;
   padding: 16px;
-  /* As `.preview`: mermaid's artwork is dark on white in both themes. */
-  color-scheme: light;
-  background: #fff;
+  /* As `.preview`: the plate follows the theme mermaid draws for. */
+  background: var(--panel);
   overflow: hidden;
 }
 
@@ -3771,6 +4020,7 @@ body.resizing-composer {
   padding-bottom: 12px;
   max-height: 40%;
   overflow-y: auto;
+  border-top: 1px solid var(--border);
 }
 
 /* Below the drawer breakpoint the code panel and the inspector share one
@@ -5184,12 +5434,12 @@ body.resizing-composer {
 /* Block rather than flex: a centred flex item that overflows its container
    cannot be scrolled back to, so zooming in walked the picture off the edge.
    An auto margin centres it while it fits and collapses once it does not. */
-/* Mermaid renders with its own light theme and, for some families, draws no
-   background at all — so on the dark panel its labels came out grey on grey.
-   The pane provides the page that rendering expects. */
+/* Mermaid renders for the app's current theme and, for some families, draws
+   no background at all — so the pane provides the page that rendering
+   expects, in the same theme. */
 .import-render {
   position: relative;
-  background: #fbfbfd;
+  background: var(--panel);
   width: 100%;
   height: 66vh;
   min-height: 340px;

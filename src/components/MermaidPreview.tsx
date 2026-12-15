@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { renderWithMermaid } from "../model/mermaidRender";
+import { useThemeStore } from "../theme";
 import { t } from "../i18n";
 
 /**
@@ -27,6 +28,7 @@ let previews = 0;
 export function MermaidPreview({ code, className = "" }: { code: string; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const seqRef = useRef(0);
+  const resolved = useThemeStore((s) => s.resolved);
   // State rather than a ref: this is read while rendering, and it is only
   // ever set once — the initialiser runs on mount and never again.
   const [instance] = useState(() => ++previews);
@@ -36,7 +38,7 @@ export function MermaidPreview({ code, className = "" }: { code: string; classNa
     if (!host) return;
     // Renders are async and racy; only the newest one may write to the DOM.
     const seq = ++seqRef.current;
-    renderWithMermaid(`preview-${instance}-${seq}`, code)
+    renderWithMermaid(`preview-${instance}-${seq}`, code, resolved)
       .then(({ svg }) => {
         if (seq === seqRef.current && ref.current) ref.current.innerHTML = svg;
       })
@@ -50,7 +52,7 @@ export function MermaidPreview({ code, className = "" }: { code: string; classNa
         ref.current.appendChild(div);
       });
     // `instance` never changes; it is listed because the effect reads it.
-  }, [code, instance]);
+  }, [code, instance, resolved]);
 
   return <div className={className} ref={ref} />;
 }

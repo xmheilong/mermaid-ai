@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { act, cleanup, render } from "@testing-library/react";
+import { cleanup, render } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useGraphStore } from "../store";
 import { useLayoutStore } from "../layoutStore";
+import { usePrefs } from "../prefs";
 import type { AnyNode } from "../model/types";
 import { Inspector } from "./Inspector";
+import { revealInspector } from "./inspectorReveal";
 
 afterEach(cleanup);
 
@@ -17,46 +19,48 @@ const shapeNode = {
 } as unknown as AnyNode;
 
 beforeEach(() => {
+  usePrefs.setState({ showInspector: true });
+  useLayoutStore.setState({ inspectorPeek: null });
   useGraphStore.setState({
     kind: "flowchart",
     nodes: [shapeNode],
     edges: [],
     code: 'flowchart TD\n  a["Start"]\n',
   });
-  useLayoutStore.setState({ sourceTab: "code" });
 });
 
 /**
- * Element fields belong to the Mermaid diagram tab. They used to sit under
- * whichever tab was open, and the empty diagram-properties form sat under
- * the Mermaid tab even with nothing selected.
+ * The inspector sits under the chat in the side panel now, so it has no tabs
+ * to hide behind: whatever is selected on the canvas shows its fields there.
  */
-describe("the inspector's tab", () => {
+describe("the inspector's column", () => {
   it("renders nothing when no element is selected", () => {
     useGraphStore.setState({ nodes: [], edges: [] });
     const { container } = render(<Inspector />);
     expect(container.firstChild).toBeNull();
   });
 
-  it("leaves the column to the chat tab even with a selection", () => {
-    useLayoutStore.setState({ sourceTab: "generate" });
+  it("shows the selected element's fields beside the chat", () => {
     const { container } = render(<Inspector />);
-    expect(container.firstChild).toBeNull();
-  });
-
-  it("leaves the column to the prompt tab even with a selection", () => {
-    useLayoutStore.setState({ sourceTab: "prompt" });
-    const { container } = render(<Inspector />);
-    expect(container.firstChild).toBeNull();
-  });
-
-  it("shows the selection again after switching back to the Mermaid tab", () => {
-    useLayoutStore.setState({ sourceTab: "generate" });
-    const { container } = render(<Inspector />);
-    expect(container.firstChild).toBeNull();
-    act(() => useLayoutStore.setState({ sourceTab: "code" }));
+    expect(container.firstChild).not.toBeNull();
     expect(document.getElementById("inspector-label")).not.toBeNull();
     expect(useGraphStore.getState().nodes[0].selected).toBe(true);
+  });
+
+  it("stays hidden by default even when an element is selected", () => {
+    usePrefs.setState({ showInspector: false });
+    const { container } = render(<Inspector />);
+    expect(container.firstChild).toBeNull();
+  });
+
+  it("opens for an explicit rename even when the setting is off", () => {
+    usePrefs.setState({ showInspector: false });
+    revealInspector("a", "node");
+    const { container } = render(<Inspector />);
+    expect(container.firstChild).not.toBeNull();
+    expect((document.getElementById("inspector-label") as HTMLInputElement).value).toBe(
+      "Start",
+    );
   });
 });
 

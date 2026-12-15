@@ -23,6 +23,8 @@ import { suggestions } from "../ai/suggest";
 import { splitAnswer } from "../ai/answer";
 import { createDocFromCode } from "../documents";
 import { CanvasPreview } from "./CanvasPreview";
+import { useLayoutStore } from "../layoutStore";
+import { useCodeSearch } from "./codeSearch";
 import { AiRemoteSettings } from "./AiRemoteSettings";
 import {
   isLocalUrl,
@@ -77,7 +79,13 @@ export function AiPanel() {
   const setEngine = useAiEngine((s) => s.setEngine);
   const server = useAiEngine((s) => s.server);
   const remote = useAiEngine((s) => s.connections.find((c) => c.id === s.connectionId) ?? null);
-  const [request, setRequest] = useState("");
+  // The half-typed request lives in the store, not in component state: the
+  // Generate tab is mounted only while shown, so a `useState` here would
+  // forget what was typed the moment the Mermaid tab took the panel's place.
+  // In the store the draft survives the round trip, and it follows the
+  // document the way the thread does.
+  const request = useGraphStore((s) => s.aiDraft);
+  const setRequest = useGraphStore((s) => s.setAiDraft);
   const t = useT();
   // Whether this window can borrow an agent over ACP. A property of the
   // window rather than of the diagram, but not a fixed one: the folder can be
@@ -87,6 +95,11 @@ export function AiPanel() {
   const onAcp = engine === "codebuddy" || engine === "opencode";
   const acpEngine: AcpEngine = engine === "opencode" ? "opencode" : "codebuddy";
   const [acp, setAcp] = useState<{ available: boolean; detail: string } | null>(null);
+  const [selectionMenu, setSelectionMenu] = useState<{
+    x: number;
+    y: number;
+    text: string;
+  } | null>(null);
   useEffect(() => {
     setAcp(null);
     const ai = hostAi();
@@ -109,7 +122,7 @@ export function AiPanel() {
   const workspace = useWorkspace((s) => s);
   const docKey = workspace.activeId ? conversationDocumentKey() : undefined;
   const [sessions, setSessions] = useState<AcpSessions | null>(null);
-  const [choice, setChoice] = useState<string>("auto");
+  const [choice, setChoice] = useState<string>("");
   const [listing, setListing] = useState(false);
   const loadSeq = useRef(0);
   const loadSessions = useCallback(async () => {
@@ -121,7 +134,7 @@ export function AiPanel() {
       const listed = await ai.acpSessions(acpEngine, docKey);
       if (seq !== loadSeq.current) return;
       setSessions(listed);
-      setChoice(listed.choice ? (listed.choice.sessionId ?? "new") : "auto");
+      setChoice(listed.choice ? (listed.choice.sessionId ?? "new") : "");
     } catch {
       // The line above the picker already says why nothing can answer.
     } finally {
@@ -137,7 +150,7 @@ export function AiPanel() {
   const conversations: AcpConversation[] =
     sessions?.projects.flatMap((project) => project.sessions) ?? [];
   const chosen =
-    choice === "auto" || choice === "new"
+    choice === "" || choice === "new"
       ? null
       : (conversations.find((s) => s.sessionId === choice) ?? null);
   // A conversation someone else is answering cannot take this turn: the CLI
@@ -150,7 +163,7 @@ export function AiPanel() {
   useEffect(() => {
     loadSeq.current++;
     setSessions(null);
-    setChoice("auto");
+    setChoice("");
   }, [engine, docKey]);
   useEffect(() => {
     if (!onAcp || acp?.available !== true) return;
@@ -170,10 +183,11 @@ export function AiPanel() {
   }, [working, onAcp, loadSessions]);
 
   const pick = (value: string) => {
+    if (!value) return;
     setChoice(value);
     const ai = hostAi();
     if (!ai?.acpChoose) return;
-    if (value === "auto" || value === "new") {
+    if (value === "new") {
       void ai.acpChoose(value, acpEngine, docKey);
       return;
     }
@@ -202,6 +216,7 @@ export function AiPanel() {
         return t(engine === "opencode" ? "ai.opencodeSessionGone" : "ai.codebuddySessionGone");
       if (turn.reason === "folder-gone")
         return t(engine === "opencode" ? "ai.opencodeFolderGone" : "ai.codebuddyWindowGone");
+      if (turn.reason === "no-session") return t("ai.conversationPickHint");
       if (turn.reason === "auth") return t("ai.opencodeAuth");
       return t("ai.failed", { error: turn.error ?? "" });
     }
@@ -218,7 +233,7 @@ export function AiPanel() {
   // composer waits for one instead. CodeBuddy brings its own model; what it
   // needs is a window to answer, and a conversation that is free.
   const ready = onAcp
-    ? acp?.available !== false && !chosenRunning
+    ? acp?.available !== false && choice !== "" && !chosenRunning
     : onServer
       ? server.model !== ""
       : onRemote
@@ -388,7 +403,30 @@ export function AiPanel() {
   };
 
   return (
-    <div className="ai-panel ai-chat" ref={panel}>
+    <div
+      className="ai-panel ai-chat"
+      ref={panel}
+      onContextMenu={(event) => {
+        const target = event.target as HTMLElement;
+        // The composer keeps its native menu (paste, spell-check). Only a
+        // standing text selection in the conversation gets the extra item.
+        if (target.closest("input, textarea, .context-menu")) return;
+        const selection = window.getSelection();
+        if (!selection || selection.isCollapsed) return;
+        const text = selection.toString();
+        if (!text) return;
+        const host = panel.current;
+        if (
+          !host ||
+          !host.contains(selection.anchorNode) ||
+          !host.contains(selection.focusNode)
+        ) {
+          return;
+        }
+        event.preventDefault();
+        setSelectionMenu({ x: event.clientX, y: event.clientY, text });
+      }}
+    >
       <div className="ai-header">
         <button
           type="button"
@@ -406,11 +444,7 @@ export function AiPanel() {
           {acp?.available
             ? engine === "opencode"
               ? t("ai.opencodeReady")
-              : t(
-                  acp.detail === "other-window"
-                    ? "ai.codebuddyOtherWindow"
-                    : "ai.codebuddyReady",
-                )
+              : t("ai.codebuddyReady")
             : acpUnavailable()}
         </p>
       )}
@@ -557,7 +591,11 @@ export function AiPanel() {
               : chosenRunning
                 ? t("ai.conversationBusy")
                 : onAcp
-                  ? acpUnavailable()
+                  ? acp?.available === false
+                    ? acpUnavailable()
+                    : choice === ""
+                      ? t("ai.conversationPickHint")
+                      : acpUnavailable()
                   : onRemote
                     ? t("ai.remoteNeedsModel")
                     : t("ai.serverNeedsModel")
@@ -622,7 +660,9 @@ export function AiPanel() {
                   disabled={working || listing}
                   onChange={(e) => pick(e.target.value)}
                 >
-                  <option value="auto">{t("ai.conversationAuto")}</option>
+                  <option value="" disabled>
+                    {t("ai.conversationPick")}
+                  </option>
                   {(sessions?.projects ?? []).map((project) => (
                     <optgroup key={project.folder} label={project.name}>
                       {project.sessions.length === 0 ? (
@@ -681,6 +721,21 @@ export function AiPanel() {
           </div>
         </div>
       </div>
+      {selectionMenu && (
+        <SelectionMenu
+          menu={selectionMenu}
+          onClose={() => setSelectionMenu(null)}
+          onSelectAll={() => {
+            const host = panel.current;
+            if (!host) return;
+            const range = document.createRange();
+            range.selectNodeContents(host);
+            const selection = window.getSelection();
+            selection?.removeAllRanges();
+            selection?.addRange(range);
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -726,6 +781,141 @@ function AnswerBody({ text }: { text: string }) {
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+/**
+ * The context menu shown over a selection in the AI panel.
+ *
+ * Browsers do not let a page append to the native context menu, so the two
+ * actions that matter from it stay here — copy and select all — with the new
+ * search action beside them.
+ */
+function SelectionMenu({
+  menu,
+  onClose,
+  onSelectAll,
+}: {
+  menu: { x: number; y: number; text: string };
+  onClose: () => void;
+  onSelectAll: () => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const firstRef = useRef<HTMLButtonElement>(null);
+  const t = useT();
+
+  useEffect(() => {
+    const restoreTo = document.activeElement as HTMLElement | null;
+    firstRef.current?.focus();
+    return () => restoreTo?.focus?.();
+  }, []);
+
+  useEffect(() => {
+    const onDown = (event: Event) => {
+      if (ref.current?.contains(event.target as Node)) return;
+      onClose();
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener("mousedown", onDown, true);
+    window.addEventListener("wheel", onDown, true);
+    window.addEventListener("keydown", onKey, true);
+    return () => {
+      window.removeEventListener("mousedown", onDown, true);
+      window.removeEventListener("wheel", onDown, true);
+      window.removeEventListener("keydown", onKey, true);
+    };
+  }, [onClose]);
+
+  const copyText = () => {
+    if (navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(menu.text).catch(() => {
+        try {
+          document.execCommand("copy");
+        } catch {
+          // Clipboard permissions may be withheld; the search still works.
+        }
+      });
+    } else {
+      try {
+        document.execCommand("copy");
+      } catch {
+        // See above.
+      }
+    }
+  };
+
+  const copyAndClose = () => {
+    copyText();
+    onClose();
+  };
+
+  // Copy the words, fill the Mermaid code search box with them unchanged,
+  // open the dock if it was collapsed, and search.
+  const searchSource = () => {
+    copyText();
+    useLayoutStore.getState().setCodeOpen(true);
+    useCodeSearch.getState().setQuery(menu.text);
+    useCodeSearch.getState().requestFocus();
+    onClose();
+  };
+
+  const items: Array<{ label: string; action: () => void }> = [
+    { label: t("menu.copy"), action: copyAndClose },
+    {
+      label: t("shortcuts.selectAll"),
+      action: () => {
+        onSelectAll();
+        onClose();
+      },
+    },
+    { label: t("menu.searchMermaid"), action: searchSource },
+  ];
+
+  return (
+    <div
+      ref={ref}
+      className="context-menu"
+      style={{
+        left: Math.max(0, Math.min(menu.x, window.innerWidth - 200)),
+        top: Math.max(0, Math.min(menu.y, window.innerHeight - 120)),
+      }}
+      role="menu"
+      aria-label={t("menu.selectionActions")}
+      tabIndex={-1}
+      onKeyDown={(event) => {
+        if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+        event.preventDefault();
+        const buttons = [...(ref.current?.querySelectorAll<HTMLButtonElement>("button") ?? [])];
+        if (buttons.length === 0) return;
+        const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
+        const next =
+          event.key === "Home"
+            ? 0
+            : event.key === "End"
+              ? buttons.length - 1
+              : event.key === "ArrowDown"
+                ? (at + 1) % buttons.length
+                : (at - 1 + buttons.length) % buttons.length;
+        buttons[next].focus();
+      }}
+    >
+      {items.map((item, index) => (
+        <button
+          key={item.label}
+          className="context-item"
+          role="menuitem"
+          ref={index === 0 ? firstRef : undefined}
+          onClick={item.action}
+        >
+          {item.label}
+        </button>
+      ))}
     </div>
   );
 }

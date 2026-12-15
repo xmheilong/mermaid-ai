@@ -1,4 +1,5 @@
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -15,8 +16,9 @@ import {
   acpListSessions,
   acpAvailability,
   attachArgs,
-  idleSession,
   promptOf,
+  sweepStale,
+  SWEEP_INTERVAL_MS,
   type AcpTurn,
 } from "./acp";
 
@@ -147,40 +149,29 @@ async function turn(env: Record<string, string>, extra: Partial<AcpTurn> = {}) {
 }
 
 describe("acpGenerate", () => {
-  it("opens the newest idle conversation and streams the answer", async () => {
-    const answer = "flowchart TD\n  a --> b";
-    const { text, chunks, log } = await turn({
-      FAKE_ANSWER: answer,
-      FAKE_SESSIONS: JSON.stringify([
-        { sessionId: "busy", running: true, updatedAt: "2026-01-03T00:00:00.000Z" },
-        { sessionId: "old", updatedAt: "2026-01-01T00:00:00.000Z" },
-        { sessionId: "new", updatedAt: "2026-01-02T00:00:00.000Z" },
-      ]),
-    });
-    expect(text).toBe(answer);
-    expect(chunks[chunks.length - 1]).toBe(answer);
-    expect(chunks.length).toBeGreaterThan(1);
-    expect(log.split("\n")[0]).toBe("load new");
-    expect(log).toContain("prompt new");
-  });
-
-  it("starts a conversation when every one of them is running", async () => {
-    const { log } = await turn({
-      FAKE_ANSWER: "flowchart TD\n  x --> y",
-      FAKE_SESSIONS: JSON.stringify([
-        { sessionId: "busy", running: true, updatedAt: "2026-01-03T00:00:00.000Z" },
-      ]),
-    });
-    expect(log).toContain("new");
-    expect(log).toContain("prompt fresh");
+  it("refuses a turn with no conversation chosen and starts no process", async () => {
+    const log = path.join(directory, `log-${++seq}.txt`);
+    await expect(
+      acpGenerate({
+        command: process.execPath,
+        args: [fake],
+        folder: directory,
+        prompt: "add a retry after payment fails",
+        env: { FAKE_LOG: log },
+      }),
+    ).rejects.toThrow("No conversation was chosen.");
+    expect(existsSync(log)).toBe(false);
   });
 
   it("declines a permission card instead of hanging on it", async () => {
-    const { text, log } = await turn({
-      FAKE_ANSWER: "flowchart LR\n  a --> b",
-      FAKE_PERMISSION: "1",
-      FAKE_SESSIONS: "[]",
-    });
+    const { text, log } = await turn(
+      {
+        FAKE_ANSWER: "flowchart LR\n  a --> b",
+        FAKE_PERMISSION: "1",
+        FAKE_SESSIONS: "[]",
+      },
+      { newSession: true },
+    );
     expect(text).toBe("flowchart LR\n  a --> b");
     expect(log).toContain('permission {"outcome":{"outcome":"cancelled"}}');
   });
@@ -214,7 +205,7 @@ describe("acpListSessions", () => {
 });
 
 describe("a conversation chosen in the panel", () => {
-  it("opens exactly that one, not the newest idle one", async () => {
+  it("opens exactly the one chosen", async () => {
     const { log } = await turn(
       {
         FAKE_ANSWER: "flowchart TD\n  a --> b",
@@ -256,22 +247,6 @@ describe("a conversation chosen in the panel", () => {
         { sessionId: "gone" },
       ),
     ).rejects.toBeInstanceOf(AcpGoneError);
-  });
-});
-
-describe("idleSession", () => {
-  it("prefers the newest one that is not in the middle of a turn", () => {
-    expect(
-      idleSession([
-        { sessionId: "a", updatedAt: "2026-01-01T00:00:00.000Z" },
-        { sessionId: "b", updatedAt: "2026-01-02T00:00:00.000Z", running: true },
-        { sessionId: "c", updatedAt: "not a date" },
-      ])?.sessionId,
-    ).toBe("a");
-  });
-
-  it("has nothing to attach to when all are running", () => {
-    expect(idleSession([{ sessionId: "a", running: true }])).toBeNull();
   });
 });
 
@@ -353,18 +328,19 @@ describe("which CodeBuddy window answers", () => {
     expect(attachArgs(beta)).toEqual(["--acp", beta]);
   });
 
-  it("falls back to the most recently used window when none covers it", () => {
+  it("reports no-window when no live window has this folder, and attaches to nothing", () => {
     clear();
     publish("a", alpha, 1);
     publish("b", beta, 2);
     const elsewhere = path.join(home, "elsewhere");
+    // A live window exists, but none has `elsewhere` open. Attaching to the
+    // most recently used one would make the CLI open a window the person did
+    // not ask for, so the engine is unavailable and nothing is spawned.
     expect(acpAvailability(elsewhere, process.execPath)).toEqual({
-      available: true,
-      detail: "other-window",
+      available: false,
+      detail: "no-window",
     });
-    // No folder on the command line is what makes the CLI pick that window,
-    // and with a live window to pick it attaches instead of launching one.
-    expect(attachArgs(elsewhere)).toEqual(["--acp"]);
+    expect(attachArgs(elsewhere)).toBeNull();
   });
 
   it("is unavailable and never spawns the CLI when no CodeBuddy window is running", async () => {
@@ -382,6 +358,7 @@ describe("which CodeBuddy window answers", () => {
         command: path.join(home, "not-a-real-cli"),
         folder: elsewhere,
         prompt: "hello",
+        newSession: true,
       }),
     ).rejects.toMatchObject({ name: "AcpGoneError", reason: "folder-gone" });
     await expect(
@@ -390,5 +367,55 @@ describe("which CodeBuddy window answers", () => {
         folder: elsewhere,
       }),
     ).rejects.toMatchObject({ name: "AcpGoneError", reason: "folder-gone" });
+  });
+});
+
+describe("sweepStale", () => {
+  // A pid nobody is likely to run: kill(0) on it is an ESRCH, not a race.
+  const deadPid = 2_147_483_000;
+  const sweepDir = path.join(tmpdir(), "acp-sweep-");
+  const dir = mkdtempSync(sweepDir);
+  const names = (d: string) => readdirSync(d).filter((n) => n.endsWith(".json"));
+
+  afterAll(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("deletes only the files whose pid is dead, and nothing it would not dare", () => {
+    const d = path.join(dir, "one");
+    mkdirSync(d);
+    const files: Record<string, string> = {
+      "dead.json": JSON.stringify({ socket: "/s", token: "t", cwd: "", pid: deadPid, updatedAt: 1 }),
+      "live.json": JSON.stringify({ socket: "/s", token: "t", cwd: "", pid: process.pid, updatedAt: 1 }),
+      "broken.json": "{ not json",
+      "no-pid.json": JSON.stringify({ socket: "/s", token: "t", cwd: "" }),
+      "other.txt": "not an endpoint",
+    };
+    for (const [name, body] of Object.entries(files)) writeFileSync(path.join(d, name), body);
+
+    // Far in the future, so the throttle can be in no state that would skip.
+    expect(sweepStale(d, names(d), Date.now() + SWEEP_INTERVAL_MS * 2)).toBe(1);
+    expect(names(d)).toEqual(["broken.json", "live.json", "no-pid.json"]);
+  });
+
+  it("sweeps at most once per interval, and the directory is clean after", () => {
+    const d = path.join(dir, "two");
+    mkdirSync(d);
+    writeFileSync(
+      path.join(d, "dead.json"),
+      JSON.stringify({ socket: "/s", token: "t", cwd: "", pid: deadPid, updatedAt: 1 }),
+    );
+    const t0 = Date.now() + SWEEP_INTERVAL_MS * 4;
+    expect(sweepStale(d, names(d), t0)).toBe(1);
+    writeFileSync(
+      path.join(d, "dead2.json"),
+      JSON.stringify({ socket: "/s", token: "t", cwd: "", pid: deadPid, updatedAt: 1 }),
+    );
+    // Inside the throttle window: nothing is touched.
+    expect(sweepStale(d, names(d), t0 + SWEEP_INTERVAL_MS - 1)).toBe(0);
+    expect(names(d)).toEqual(["dead2.json"]);
+    // Past the window: it is swept.
+    expect(sweepStale(d, names(d), t0 + SWEEP_INTERVAL_MS)).toBe(1);
+    expect(names(d)).toEqual([]);
   });
 });

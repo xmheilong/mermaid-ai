@@ -1,5 +1,6 @@
 import {
   chmodSync,
+  existsSync,
   mkdtempSync,
   readFileSync,
   realpathSync,
@@ -13,8 +14,8 @@ import { findOpencode, groupByFolder, opencodeGenerate } from "./opencode";
 
 /**
  * The OpenCode side of Generate against a CLI that speaks ACP, so what is
- * asserted is the conversation OpenCode would see: which one is opened when
- * none is chosen, and that the chosen or fresh one is used as asked.
+ * asserted is the conversation OpenCode would see: the chosen or fresh one is
+ * used as asked, and a turn with no choice starts no process.
  */
 
 const FAKE = String.raw`
@@ -172,11 +173,18 @@ describe("opencodeGenerate", () => {
     },
   ]);
 
-  it("joins the newest conversation of this folder", async () => {
-    const { text, log } = await turn({ FAKE_SESSIONS: sessions, FAKE_ANSWER: "because x" });
-    expect(text).toBe("because x");
-    expect(log).toContain("load newer");
-    expect(log).toContain("prompt newer");
+  it("refuses a turn with no conversation chosen and starts no process", async () => {
+    const log = path.join(directory, `log-${++seq}.txt`);
+    await expect(
+      opencodeGenerate({
+        command: process.execPath,
+        args: [fake],
+        folder: directory,
+        prompt: "why does this loop?",
+        env: { FAKE_LOG: log },
+      }),
+    ).rejects.toThrow("No conversation was chosen.");
+    expect(existsSync(log)).toBe(false);
   });
 
   it("opens the conversation the panel chose, even another project's", async () => {

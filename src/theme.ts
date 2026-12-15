@@ -7,7 +7,26 @@ type Resolved = "dark" | "light";
 
 const KEY = "graph:theme";
 
+/**
+ * The host's theme, when the host announces it on the document body — VS Code
+ * puts `vscode-light` / `vscode-dark` there for every webview and swaps them
+ * as the editor's theme changes.
+ */
+export function hostTheme(): Resolved | null {
+  if (typeof document === "undefined" || !document.body) return null;
+  const classes = document.body.classList;
+  if (classes.contains("vscode-light") || classes.contains("vscode-high-contrast-light")) {
+    return "light";
+  }
+  if (classes.contains("vscode-dark") || classes.contains("vscode-high-contrast")) {
+    return "dark";
+  }
+  return null;
+}
+
 function systemTheme(): Resolved {
+  const host = inWebview() ? hostTheme() : null;
+  if (host) return host;
   try {
     return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
   } catch {
@@ -29,11 +48,12 @@ interface ThemeState {
 
 /**
  * The theme to start from. A saved choice wins. Without one Mermaid-AI starts
- * dark, except when a page embeds it in an iframe (`?embed=1`): there it starts
- * from "system", because inside an iframe `prefers-color-scheme` answers with
- * the framing page's `color-scheme`, not the OS's. "System" then follows the
- * host's theme, light or dark, and changes with it while the editor is open.
- * A VS Code webview keeps the old default.
+ * dark, except when a page embeds it in an iframe (`?embed=1`) or inside a VS
+ * Code webview: there it starts from "system", because inside an iframe
+ * `prefers-color-scheme` answers with the framing page's `color-scheme`, not
+ * the OS's, and a webview announces its editor theme on `document.body`.
+ * "System" then follows the host's theme, light or dark, and changes with it
+ * while the editor is open.
  */
 export function initialChoice(stored: string | null, framed: boolean): ThemeChoice {
   if (stored === "light" || stored === "dark" || stored === "system") return stored;
@@ -41,7 +61,7 @@ export function initialChoice(stored: string | null, framed: boolean): ThemeChoi
 }
 
 function loadChoice(): ThemeChoice {
-  const framed = isEmbedded() && !inWebview();
+  const framed = isEmbedded();
   try {
     return initialChoice(localStorage.getItem(KEY), framed);
   } catch {

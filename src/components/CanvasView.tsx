@@ -15,6 +15,8 @@ import {
 import { useRef } from "react";
 import { useGraphStore } from "../store";
 import type { AnyNode, DiagramKind, FlowEdge, NodeSeed } from "../model/types";
+import { elementsForMatches } from "../model/codeLines";
+import { findMatches, useCodeSearch } from "./codeSearch";
 import { GroupNodeView, ShapeNodeView } from "./ShapeNode";
 import {
   ClassNodeView,
@@ -36,6 +38,7 @@ import { GuideLines } from "./GuideLines";
 import { GRID } from "../guides";
 import { MermaidPreview } from "./MermaidPreview";
 import { useT } from "../i18n";
+import { revealInspector } from "./inspectorReveal";
 import type { EdgeTypes } from "@xyflow/react";
 import { isGroup } from "../model/types";
 import { pasteFrom } from "../clipboard";
@@ -262,31 +265,51 @@ export function CanvasView() {
   // it landed.
   const aiHighlight = useGraphStore((s) => s.aiHighlight);
   const clearAiHighlight = useGraphStore((s) => s.clearAiHighlight);
+  // The code dock's find box lights the diagram's corresponding elements,
+  // with the current hit picked out the way the editor picks out its match.
+  const searchQuery = useCodeSearch((s) => s.query);
+  const searchCurrent = useCodeSearch((s) => s.current);
+  const searchMatches = useMemo(() => findMatches(code, searchQuery), [code, searchQuery]);
+  const searchHighlight = useMemo(
+    () => elementsForMatches(code, searchMatches, searchCurrent, nodes, edges),
+    [code, searchMatches, searchCurrent, nodes, edges],
+  );
   // Boxes and connections drawn over the containers they are not in, as well
   // as the ones they are: see `stacking.ts`.
   const layered = useMemo(() => stacked(nodes, edges), [nodes, edges]);
   const flowNodes = useMemo(() => {
     const changed = new Set(aiHighlight?.nodes ?? []);
-    if (!connect.source && changed.size === 0) return layered.nodes;
+    const matched = new Set(searchHighlight.nodes);
+    const current = new Set(searchHighlight.currentNodes);
+    if (!connect.source && changed.size === 0 && matched.size === 0) return layered.nodes;
     return layered.nodes.map((n) => {
       const extra = [
         n.id === connect.source ? "connect-source" : "",
         changed.has(n.id) ? "ai-changed" : "",
+        matched.has(n.id) ? "search-match" : "",
+        current.has(n.id) ? "search-match-current" : "",
       ]
         .filter(Boolean)
         .join(" ");
       return extra ? { ...n, className: `${n.className ?? ""} ${extra}`.trim() } : n;
     });
-  }, [layered, connect.source, aiHighlight]);
+  }, [layered, connect.source, aiHighlight, searchHighlight]);
   const flowEdges = useMemo(() => {
     const changed = new Set((aiHighlight?.edges ?? []).map(([a, b]) => `${a}\u0000${b}`));
-    if (changed.size === 0) return layered.edges;
-    return layered.edges.map((e) =>
-      changed.has(`${e.source}\u0000${e.target}`)
-        ? { ...e, className: `${e.className ?? ""} ai-changed`.trim() }
-        : e,
-    );
-  }, [layered, aiHighlight]);
+    const matched = new Set(searchHighlight.edges);
+    const current = new Set(searchHighlight.currentEdges);
+    if (changed.size === 0 && matched.size === 0) return layered.edges;
+    return layered.edges.map((e) => {
+      const extra = [
+        changed.has(`${e.source}\u0000${e.target}`) ? "ai-changed" : "",
+        matched.has(e.id) ? "search-match" : "",
+        current.has(e.id) ? "search-match-current" : "",
+      ]
+        .filter(Boolean)
+        .join(" ");
+      return extra ? { ...e, className: `${e.className ?? ""} ${extra}`.trim() } : e;
+    });
+  }, [layered, aiHighlight, searchHighlight]);
 
   if (unsupported) {
     // Valid Mermaid we cannot edit visually. Render it rather than refusing
@@ -372,12 +395,11 @@ export function CanvasView() {
           }
         }}
         onEdgeDoubleClick={(_, edge) => {
-          void edge;
-          requestAnimationFrame(() => document.getElementById("inspector-label")?.focus());
+          revealInspector(edge.id, "edge");
         }}
         onNodeDoubleClick={(_, node) => {
           if (node.type === "shape") return; // shape nodes edit inline
-          requestAnimationFrame(() => document.getElementById("inspector-label")?.focus());
+          revealInspector(node.id, "node");
         }}
         onNodeContextMenu={(e, node) => {
           e.preventDefault();

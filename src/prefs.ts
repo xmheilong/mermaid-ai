@@ -26,6 +26,11 @@ import { create } from "zustand";
  * why every editor has this control; it is stored rather than derived from
  * the browser's zoom because zooming the page also zooms the canvas, and the
  * whole point is to read the code without shrinking the diagram.
+ *
+ * The fourth says whether selecting an element opens the properties
+ * (inspector) panel under the chat. It used to do so unconditionally; the
+ * panel is useful when you are editing by pointer and in the way when you
+ * are not, so it stays closed unless someone asks for it.
  */
 const STORAGE_KEY = "graph:prefs";
 
@@ -39,6 +44,7 @@ interface Stored {
   singleKeyShortcuts?: boolean;
   editorFontSize?: number;
   metaFolded?: boolean;
+  showInspector?: boolean;
 }
 
 interface Prefs {
@@ -48,8 +54,11 @@ interface Prefs {
   editorFontSize: number;
   /** Whether the `%% graph:…` metadata sections start folded. */
   metaFolded: boolean;
+  /** Whether selecting a node or connection shows the properties panel. */
+  showInspector: boolean;
   setSingleKeyShortcuts: (on: boolean) => void;
   setMetaFolded: (folded: boolean) => void;
+  setShowInspector: (on: boolean) => void;
   /** Absolute size; clamped to the readable range. */
   setEditorFontSize: (px: number) => void;
   /** Relative step, for Ctrl+= / Ctrl+- and Ctrl+wheel. */
@@ -79,11 +88,11 @@ const stored = load();
 
 export const usePrefs = create<Prefs>((set, get) => {
   const persist = () => {
-    const { singleKeyShortcuts, editorFontSize, metaFolded } = get();
+    const { singleKeyShortcuts, editorFontSize, metaFolded, showInspector } = get();
     try {
       localStorage.setItem(
         STORAGE_KEY,
-        JSON.stringify({ singleKeyShortcuts, editorFontSize, metaFolded }),
+        JSON.stringify({ singleKeyShortcuts, editorFontSize, metaFolded, showInspector }),
       );
     } catch {
       // Storage unavailable; the choice still holds for this session.
@@ -94,6 +103,7 @@ export const usePrefs = create<Prefs>((set, get) => {
     singleKeyShortcuts: stored.singleKeyShortcuts !== false,
     editorFontSize: clampFontSize(stored.editorFontSize ?? DEFAULT_EDITOR_FONT_SIZE),
     metaFolded: stored.metaFolded !== false,
+    showInspector: stored.showInspector === true,
     setSingleKeyShortcuts: (on) => {
       set({ singleKeyShortcuts: on });
       persist();
@@ -101,6 +111,11 @@ export const usePrefs = create<Prefs>((set, get) => {
     setMetaFolded: (folded) => {
       if (get().metaFolded === folded) return;
       set({ metaFolded: folded });
+      persist();
+    },
+    setShowInspector: (on) => {
+      if (get().showInspector === on) return;
+      set({ showInspector: on });
       persist();
     },
     setEditorFontSize: (px) => {

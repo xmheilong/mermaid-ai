@@ -145,6 +145,34 @@ await page.keyboard.press("Shift+Alt+F");
 await page.waitForTimeout(200);
 check("so does Shift+Alt+F", (await source()) === TIDY, JSON.stringify(await source()));
 
+/* ---------- checking ---------- */
+
+await page.goto(codeUrl(MESSY));
+await page.waitForSelector(".cm-content");
+await page.waitForTimeout(1200);
+await page.locator(".cm-content").click();
+await page.keyboard.press("Control+End");
+await page.keyboard.type("\n  b -->");
+const beforeCheck = await page.locator(".cm-line").count();
+check(
+  "typing does not report an error before checking",
+  (await page.locator(".parse-error").count()) === 0,
+  "an error appeared while typing",
+);
+await page.keyboard.press("Control+Shift+Enter");
+await page.waitForSelector(".parse-error");
+const afterCheck = await page.locator(".cm-line").count();
+check(
+  "Ctrl+Shift+Enter checks the code",
+  (await page.locator(".parse-error").count()) === 1,
+  "no error after Ctrl+Shift+Enter",
+);
+check(
+  "and does not insert a blank line",
+  afterCheck === beforeCheck,
+  `${beforeCheck} lines became ${afterCheck}`,
+);
+
 /* ---------- the metadata section ---------- */
 
 // A diagram carrying the comments the app writes for itself.

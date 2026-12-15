@@ -357,8 +357,9 @@ access to the canvas is yours alone.
   diagram it suggests
   (read-only preview). Copy the code and change what you like. The picker above
   the composer lists the conversations by project; the one you choose is
-  remembered for this document, and you can also start a new one or follow the
-  newest idle thread.
+  remembered for this document, and you can also start a new one. Without a
+  choice nothing is sent: the panel asks you to pick a conversation instead of
+  joining the newest idle thread.
 - **One known OpenCode gap:** a turn sent over ACP is written into the chosen
   conversation — the agent sees it and can answer from it — but the OpenCode
   window does not display turns written by that other process, even after
@@ -370,8 +371,9 @@ access to the canvas is yours alone.
   carries what is on the canvas right now (without the coordinates comment).
 
 No service sits in the background listening on a port, so no second IDE can
-fight for one. The turn goes into the conversation you picked — the newest idle
-one only until you pick — and the panel says which project it landed in.
+fight for one. The turn goes into the conversation you picked; without a pick
+the panel asks you to choose instead of joining one on its own, and it says
+which project the chosen thread belongs to.
 
 ## How it works
 

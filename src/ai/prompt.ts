@@ -31,6 +31,13 @@ function load(): string {
 interface PromptState {
   /** The edited system prompt; equals the default until the person changes it. */
   prompt: string;
+  /**
+   * The text in the editor before "Save". In the store, not component state:
+   * the Prompt tab is mounted only while shown, so a `useState` here would
+   * forget a half-typed prompt on every switch to another tab and back.
+   */
+  draft: string;
+  setDraft: (text: string) => void;
   setPrompt: (prompt: string) => void;
   /** Put the built-in prompt back and stop persisting an override. */
   resetPrompt: () => void;
@@ -40,6 +47,8 @@ interface PromptState {
 
 export const useAiPrompt = create<PromptState>((set, get) => ({
   prompt: load(),
+  draft: load(),
+  setDraft: (draft) => set({ draft }),
   setPrompt: (prompt) => {
     set({ prompt });
     try {

@@ -196,4 +196,18 @@ describe("the Generate conversation slice", () => {
     useGraphStore.getState().swapHistory("doc-same", "doc-same");
     expect(useGraphStore.getState().aiTurns).toHaveLength(1);
   });
+
+  it("each document keeps its own composer draft", () => {
+    useGraphStore.getState().setAiDraft("half-typed request for the first");
+    // Another document comes on screen: its composer starts empty, and the
+    // half-typed text waits under the document that left the screen.
+    useGraphStore.getState().swapHistory("doc-a", "doc-b");
+    expect(useGraphStore.getState().aiDraft).toBe("");
+    useGraphStore.getState().setAiDraft("for the second one");
+    // And back: the first document's draft comes back with it, the way its
+    // thread does — the Generate tab unmounts on every tab switch, so this
+    // is what keeps typed text from vanishing.
+    useGraphStore.getState().swapHistory("doc-b", "doc-a");
+    expect(useGraphStore.getState().aiDraft).toBe("half-typed request for the first");
+  });
 });

@@ -49,6 +49,7 @@ function loadAi() {
   }));
 }
 import { IMG_SIZE, isFrameless, isGroup } from "./model/types";
+import { codeLinesForSelection } from "./model/codeLines";
 
 /** `.shape-label.with-image`'s padding, left plus right. */
 const PICTURE_PAD_X = 16;
@@ -451,6 +452,13 @@ export interface GraphState {
    */
   aiTurns: AiTurn[];
   /**
+   * The half-typed request in the Generate composer. The tab is mounted only
+   * while shown, so component state would forget what was typed the moment
+   * the Mermaid tab took the panel's place; in the store the draft survives
+   * the round trip, and it follows the document the way the thread does.
+   */
+  aiDraft: string;
+  /**
    * What the last answer added or renamed, marked on the canvas until the
    * next thing the person does there — so the change is seen where it is.
    * Connections are named by their two ends.
@@ -475,6 +483,8 @@ export interface GraphState {
   setAiOpen: (open: boolean) => void;
   setAiModel: (model: AiModel) => void;
   setAiModelStatus: (status: LocalStatus) => void;
+  /** Keep the composer's half-typed request; "" empties it after a send. */
+  setAiDraft: (text: string) => void;
   /**
    * Append the request as a new turn and run the local model on it. The
    * open document is what the model edits, so a follow-up changes that same
@@ -496,6 +506,14 @@ export interface GraphState {
   aiClear: () => void;
 
   setCodeFromEditor: (code: string) => void;
+  /**
+   * Parse the text in the editor and update the canvas (or report the error).
+   *
+   * Typing does not parse on its own: the diagnostics and the canvas wait
+   * until this is called, so half-typed lines neither flash errors nor
+   * replace the editor's text under the caret.
+   */
+  checkCode: () => Promise<void>;
   applyCode: (
     code: string,
     opts?: {
@@ -528,6 +546,13 @@ export interface GraphState {
    * Mermaid that draws just that.
    */
   copiedPart: () => { nodes: AnyNode[]; edges: FlowEdge[]; code: string };
+  /**
+   * The text behind "Copy as text": the exact source statements of the
+   * selected elements, without the diagram header or the `%% graph:` layout
+   * comments — the lines the person can see and selected. With nothing
+   * selected, the document's own source, unchanged.
+   */
+  copiedText: () => string;
   /**
    * Put a picture on the canvas, centred on `at`. Only a flowchart can hold
    * one — Mermaid's image shape is a flowchart's — so false elsewhere.
@@ -732,8 +757,6 @@ export interface GraphState {
   removeFromGroup: (id: string) => void;
 }
 
-let parseTimer: ReturnType<typeof setTimeout> | undefined;
-
 /**
  * The document whose source the store holds — not always the active one.
  *
@@ -877,6 +900,12 @@ export const useGraphStore = create<GraphState>((set, get) => {
    * now waits under the document it belongs to and comes back with it.
    */
   const aiThreads = new Map<string, AiTurn[]>();
+  /**
+   * The composer's draft, stashed under the same key as the thread: the tab
+   * unmounts on every switch to the Mermaid tab, and component state would
+   * drop what was typed, but a document coming back brings its draft with it.
+   */
+  const aiDrafts = new Map<string, string>();
 
   const record = (oldCode: string) => {
     if (!oldCode || past[past.length - 1] === oldCode) return;
@@ -1153,6 +1182,7 @@ export const useGraphStore = create<GraphState>((set, get) => {
     aiOpen: false,
     aiModel: DEFAULT_AI_MODEL,
     aiTurns: [],
+    aiDraft: "",
     aiHighlight: null,
     aiDocId: null,
     aiModelStatus: { state: "idle" },
@@ -1177,19 +1207,13 @@ export const useGraphStore = create<GraphState>((set, get) => {
       const now = Date.now();
       if (now - lastEditorEdit > 900) record(get().code);
       lastEditorEdit = now;
-      set({ code });
+      // A previous check's verdict describes the text that was there before
+      // this keystroke; leaving it up would make an old error look live.
+      set({ code, parseError: null, warning: null });
       persist(code);
-      clearTimeout(parseTimer);
-      // Read back for the document it was typed in, and only while that one
-      // is still on screen. Switching within the pause used to let it run
-      // anyway, for whichever document was active by then: it overtook that
-      // document's own load and saved the text typed in the other into it.
-      const doc = loadedDoc;
-      parseTimer = setTimeout(() => {
-        if (doc !== loadedDoc || doc !== (useWorkspace.getState().activeId || null)) return;
-        void get().applyCode(code, { editing: true });
-      }, 400);
     },
+
+    checkCode: () => get().applyCode(get().code, { editing: true }),
 
     applyCode: async (code, opts) => {
       if (opts?.record) record(get().code);
@@ -1197,17 +1221,25 @@ export const useGraphStore = create<GraphState>((set, get) => {
       // starts. Not when it ends — by then another may have been opened.
       const doc = useWorkspace.getState().activeId || null;
       const seq = ++applySeq;
-      // Overtaken by a later load — another document opened, or more typed —
-      // while this one was being parsed or laid out. Its result is stale and
-      // would land on the wrong document, so it is dropped.
-      const overtaken = () => seq !== applySeq;
+      // What the editor held when this run began. An `editing` parse is a
+      // check of text on screen; if that text changed while mermaid was
+      // parsing, this result describes a document that is gone. Applying it
+      // used to overwrite the newer characters with the older snapshot and
+      // send the caret to the start of the document.
+      const startCode = get().code;
+      // Overtaken by a later load — another document opened, or another
+      // parse started — while this one was being parsed or laid out. Its
+      // result is stale and would land on the wrong document, so it is
+      // dropped.
+      const stale = () =>
+        seq !== applySeq || (opts?.editing === true && get().code !== startCode);
       // This is a replacement only when it is not a re-parse of a half-typed
       // line. A fresh document has not been rearranged, whatever the previous
       // one was — see the note on `lastArranged`.
       if (!opts?.editing) set({ lastArranged: null });
       try {
         const parsed = await parseDiagram(code);
-        if (overtaken()) return;
+        if (stale()) return;
         const layout: { positions: PositionMap | null; stale: boolean } = opts?.forceLayout
           ? { positions: null, stale: false }
           : storedLayout(code, parsed.kind);
@@ -1231,7 +1263,7 @@ export const useGraphStore = create<GraphState>((set, get) => {
             parsed.direction,
             parsed.kind,
           );
-          if (overtaken()) return;
+          if (stale()) return;
           if (positions) {
             const sized = withDerivedSizes(positions, derived.positions);
             if (sized !== positions) {
@@ -1246,12 +1278,10 @@ export const useGraphStore = create<GraphState>((set, get) => {
         // Carry the selection across the re-parse.
         //
         // Re-parsing rebuilds every node and edge from the text, and the
-        // rebuilt ones arrived unselected. Any position-only edit rewrites the
-        // positions comment, which schedules a re-parse 400ms later — so
-        // moving a node with the arrow keys deselected it a moment afterwards
-        // and the next press did nothing. Aligning a selection had the same
-        // fate, and made it obvious. A node that is still there keeps its
-        // selection; one that the edit removed cannot.
+        // rebuilt ones arrived unselected. A check after a canvas edit, an
+        // undo, or a write from the VS Code host would otherwise drop the
+        // selection — so a node that is still there keeps it, while one the
+        // edit removed cannot.
         //
         // Edges need it just as much: selecting a connection commits its
         // corners (`RoutedEdge`'s settle), which rewrites the text, and the
@@ -1318,7 +1348,7 @@ export const useGraphStore = create<GraphState>((set, get) => {
         loadedDoc = doc;
         persist(code, doc);
       } catch (err) {
-        if (overtaken()) return;
+        if (stale()) return;
         if (err instanceof UnsupportedDiagramError) {
           // Not an error from the user's point of view: the file is fine, we
           // just can't offer visual editing for it. Drop the stale graph so
@@ -2054,10 +2084,14 @@ export const useGraphStore = create<GraphState>((set, get) => {
       const leaving = outgoingId || get().aiDocId;
       if (leaving !== incomingId) {
         aiRun?.abort();
-        if (leaving) aiThreads.set(leaving, get().aiTurns);
+        if (leaving) {
+          aiThreads.set(leaving, get().aiTurns);
+          aiDrafts.set(leaving, get().aiDraft);
+        }
         set({
           aiDocId: incomingId,
           aiTurns: aiThreads.get(incomingId) ?? [],
+          aiDraft: aiDrafts.get(incomingId) ?? "",
           aiHighlight: null,
         });
       } else if (!get().aiDocId && incomingId) {
@@ -2090,6 +2124,7 @@ export const useGraphStore = create<GraphState>((set, get) => {
     // The real engine reports its download through this; stub builds never
     // call it, so the status line stays quiet there.
     setAiModelStatus: (status) => set({ aiModelStatus: status }),
+    setAiDraft: (text) => set({ aiDraft: text }),
 
     aiGenerate: async (request) => {
       aiRun?.abort();
@@ -2282,6 +2317,18 @@ export const useGraphStore = create<GraphState>((set, get) => {
         );
       const edges = allEdges.filter((e) => keep.has(e.source) && keep.has(e.target));
       return { nodes, edges, code: codeFor(nodes, edges) };
+    },
+
+    copiedText: () => {
+      const { code, nodes, edges } = get();
+      const selectedNodes = nodes.filter((n) => n.selected);
+      const selectedEdges = edges.filter((e) => e.selected);
+      if (selectedNodes.length === 0 && selectedEdges.length === 0) return code;
+      const lines = code.split("\n");
+      return codeLinesForSelection(code, selectedNodes, selectedEdges)
+        .map((line) => lines[line]?.trim() ?? "")
+        .filter((line) => line !== "")
+        .join("\n");
     },
 
     pasteImage: (picture, at) => {

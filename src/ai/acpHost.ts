@@ -4,10 +4,10 @@
  *
  * One process per call, aborted by killing it; nothing of the conversation is
  * kept here, so the IDE or app remains the owner of the conversation and of the
- * login. What *is* kept is a choice: the panel may name the conversation a
+ * login. What *is* kept is a choice: the panel names the conversation a
  * document writes into, and the host remembers it per document and engine.
- * Without a choice the turn joins the newest idle conversation CodeBuddy has,
- * or the newest conversation of the folder in OpenCode.
+ * A turn with no choice is refused — the panel asks for one instead of joining
+ * an idle conversation or starting a new one.
  *
  * The ACP client itself lives beside the VS Code extension
  * (`extensions/vscode/src/acp.ts`, `opencode.ts`) and is bundled into
@@ -57,12 +57,12 @@ export interface AcpProjectInfo {
 /** What the conversation picker shows, and what this document is bound to. */
 export interface AcpSessionsInfo {
   projects: AcpProjectInfo[];
-  /** Null follows the newest idle conversation, as the engine always did. */
+  /** Null means no conversation is chosen yet; the panel asks the person to pick one. */
   choice: { folder: string; sessionId?: string } | null;
 }
 
-/** "auto" forgets the choice; "new" starts a fresh conversation on the next turn. */
-export type AcpChoice = "auto" | "new" | { folder: string; sessionId: string };
+/** "new" starts a fresh conversation on the next turn; an object names an existing one. */
+export type AcpChoice = "new" | { folder: string; sessionId: string };
 
 /** A stored choice before it is shown back to the panel. */
 type StoredChoice = { folder: string; mode: "session" | "new"; sessionId?: string };
@@ -155,7 +155,6 @@ export class AcpHost {
   }
 
   async choose(engine: AcpEngine, value: unknown, document?: string): Promise<void> {
-    if (value === "auto") return this.remember(engine, null, document);
     if (value === "new") {
       return this.remember(engine, { folder: this.env.folder(), mode: "new" }, document);
     }
@@ -191,6 +190,13 @@ export class AcpHost {
     const controller = new AbortController();
     this.running.set(requestId, controller);
     try {
+      const choice = await this.choice(engine, document);
+      if (!choice) {
+        // No conversation was picked for this document: refuse before
+        // discovering or starting a CLI, so nothing is opened or created.
+        emit({ type: "ai:error", requestId, reason: "no-session", detail: "" });
+        return;
+      }
       const command =
         engine === "opencode"
           ? findOpencode(this.configured(engine))
@@ -202,9 +208,8 @@ export class AcpHost {
             : "The CodeBuddy CLI (buddycn) was not found.",
         );
       }
-      const choice = await this.choice(engine, document);
-      const folder = choice?.folder ?? this.env.folder();
-      if (choice && !this.reachable(engine, folder)) {
+      const folder = choice.folder;
+      if (!this.reachable(engine, folder)) {
         // Sending anyway would let the CLI fall back to another window or
         // project and write into a conversation this document never named.
         emit({ type: "ai:error", requestId, reason: "folder-gone", detail: "" });
@@ -215,8 +220,8 @@ export class AcpHost {
         folder,
         prompt: promptOf(messages as Array<{ role: string; content: string }>),
         signal: controller.signal,
-        sessionId: choice?.mode === "session" ? choice.sessionId : undefined,
-        newSession: choice?.mode === "new",
+        sessionId: choice.mode === "session" ? choice.sessionId : undefined,
+        newSession: choice.mode === "new",
         onSession: (id: string) => {
           used = id;
         },
@@ -228,7 +233,7 @@ export class AcpHost {
           : await acpGenerate({ command, ...turn });
       // The new conversation exists now: bind this document to it, so the
       // next turn continues the thread instead of starting another.
-      if (choice?.mode === "new" && used) {
+      if (choice.mode === "new" && used) {
         await this.remember(engine, { folder, mode: "session", sessionId: used }, document);
       }
       emit({ type: "ai:done", requestId, text });

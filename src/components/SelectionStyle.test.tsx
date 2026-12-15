@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { en } from "../i18n/en";
 import { useGraphStore } from "../store";
+import { usePrefs } from "../prefs";
 import type { AnyNode } from "../model/types";
 import { Inspector } from "./Inspector";
 import { CommandPalette } from "./CommandPalette";
@@ -30,6 +31,7 @@ const stylesOf = (id: string) =>
     .styles;
 
 beforeEach(() => {
+  usePrefs.setState({ showInspector: true });
   useGraphStore.setState({ kind: "flowchart", edges: [], code: "flowchart TD\n" });
 });
 

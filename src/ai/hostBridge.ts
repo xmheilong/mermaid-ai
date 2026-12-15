@@ -36,12 +36,12 @@ export interface AcpProject {
 /** What the conversation picker shows, and what this document is bound to. */
 export interface AcpSessions {
   projects: AcpProject[];
-  /** Null follows the newest idle conversation, as the engine always did. */
+  /** Null means no conversation is chosen yet; the panel asks the person to pick one. */
   choice: { folder: string; sessionId?: string } | null;
 }
 
-/** "auto" forgets the choice; "new" starts a fresh conversation on the next turn. */
-export type AcpChoice = "auto" | "new" | { folder: string; sessionId: string };
+/** "new" starts a fresh conversation on the next turn; an object names an existing one. */
+export type AcpChoice = "new" | { folder: string; sessionId: string };
 
 /** The agents the extension can borrow, all over ACP. */
 export type AcpEngine = "codebuddy" | "opencode";
@@ -74,7 +74,7 @@ export interface HostAi {
   acpStatus?(engine?: AcpEngine): Promise<{ available: boolean; detail: string }>;
   /** The conversations the picker can offer, grouped by the project that owns them. */
   acpSessions?(engine?: AcpEngine, document?: string): Promise<AcpSessions>;
-  /** Remember which conversation this document writes into ("auto" forgets it). */
+  /** Remember which conversation this document writes into. */
   acpChoose?(choice: AcpChoice, engine?: AcpEngine, document?: string): Promise<void>;
   acpChat?(
     requestId: string,
@@ -267,8 +267,8 @@ export function hostProvider(
  *
  * There is no connection and no model to choose: the IDE is already signed
  * in, and the conversation carries its own model. The turn lands in the
- * conversation the panel picked for this document — or, until one is picked,
- * in the workspace's newest idle one.
+ * conversation the panel picked for this document; without a pick the host
+ * refuses the turn and the panel asks for one.
  */
 export function acpProvider(
   ai: HostAi,

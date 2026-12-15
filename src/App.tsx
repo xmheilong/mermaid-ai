@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
 import { ReactFlowProvider } from "@xyflow/react";
 import { Toolbar } from "./components/Toolbar";
 import { DocumentTabs } from "./components/DocumentTabs";
@@ -30,6 +30,13 @@ import { useT } from "./i18n";
 import { singleKeyShortcutsEnabled } from "./prefs";
 import { watchDisk } from "./diskWatch";
 import { copyNow } from "./clipboard";
+
+// The chat, with its engines, services, vaults and their forms, loads once the
+// side panel is first shown: most sessions never open it, and the editor's
+// first load should not wait for it.
+const AiPanel = lazy(() =>
+  import("./components/AiPanel").then((m) => ({ default: m.AiPanel })),
+);
 
 export default function App() {
   const applyCode = useGraphStore((s) => s.applyCode);
@@ -92,9 +99,16 @@ export default function App() {
     const mq = window.matchMedia("(prefers-color-scheme: light)");
     const onChange = () => useThemeStore.getState().sync();
     mq.addEventListener("change", onChange);
+    // A VS Code webview signals a theme switch by swapping `vscode-light` /
+    // `vscode-dark` on the body rather than by changing the media query.
+    const bodyObserver = new MutationObserver(onChange);
+    if (document.body) {
+      bodyObserver.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    }
     return () => {
       unsub();
       mq.removeEventListener("change", onChange);
+      bodyObserver.disconnect();
     };
   }, []);
 
@@ -282,10 +296,13 @@ export default function App() {
                 only the file's own document is mirrored back (see `embed.ts`);
                 a second document opened from an answer stays on the canvas. */}
             <DocumentTabs />
+            <CodePanel />
           </div>
           <SideResizer targetRef={sideRef} />
           <aside ref={sideRef} className="side" aria-label={t("panel.sourceAndInspector")}>
-            <CodePanel />
+            <Suspense fallback={<p className="palette-hint">{t("ai.loading")}</p>}>
+              <AiPanel />
+            </Suspense>
             <Inspector />
           </aside>
           {/* Rendered while a panel is open, and only reachable at the

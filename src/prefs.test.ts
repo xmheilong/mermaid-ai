@@ -17,6 +17,7 @@ beforeEach(() => {
     singleKeyShortcuts: true,
     editorFontSize: DEFAULT_EDITOR_FONT_SIZE,
     metaFolded: true,
+    showInspector: false,
   });
 });
 
@@ -65,6 +66,7 @@ describe("editor type size", () => {
       singleKeyShortcuts: false,
       editorFontSize: 18,
       metaFolded: true,
+      showInspector: false,
     });
   });
 
@@ -87,5 +89,20 @@ describe("the metadata section", () => {
       (JSON.parse(localStorage.getItem("graph:prefs") ?? "{}") as { metaFolded?: boolean })
         .metaFolded,
     ).toBe(false);
+  });
+});
+
+describe("the element properties panel", () => {
+  it("stays closed until someone turns it on", () => {
+    expect(usePrefs.getState().showInspector).toBe(false);
+  });
+
+  it("remembers being turned on", () => {
+    usePrefs.getState().setShowInspector(true);
+    expect(usePrefs.getState().showInspector).toBe(true);
+    expect(
+      (JSON.parse(localStorage.getItem("graph:prefs") ?? "{}") as { showInspector?: boolean })
+        .showInspector,
+    ).toBe(true);
   });
 });

@@ -155,6 +155,27 @@ await page.waitForFunction(
 );
 check("the conversation list comes from OpenCode", true, "");
 
+const pickerOptions = await picker.locator("option").allTextContents();
+check(
+  "the conversation picker has no auto-idle option",
+  !pickerOptions.some((text) => /newest idle|自动/i.test(text)),
+  pickerOptions.join(", "),
+);
+check(
+  "no conversation is chosen by default",
+  (await picker.inputValue()) === "" && pickerOptions.includes("Choose a conversation"),
+  `${await picker.inputValue()} / ${pickerOptions.join(", ")}`,
+);
+const emptyComposer = page.locator(".ai-composer textarea");
+check(
+  "the composer asks for a conversation before sending",
+  (await emptyComposer.isDisabled()) &&
+    /Choose a conversation below before sending/.test(
+      (await emptyComposer.getAttribute("placeholder")) ?? "",
+    ),
+  `${await emptyComposer.isDisabled()} / ${await emptyComposer.getAttribute("placeholder")}`,
+);
+
 await picker.selectOption("existing");
 await page.waitForFunction(
   () => document.querySelector(".ai-composer textarea") !== null,

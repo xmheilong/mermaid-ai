@@ -25,8 +25,9 @@ download into a browser answered reliably enough.
 
 With the CodeBuddy session engine, the Generate panel lists the conversations
 of every running CodeBuddy window, grouped by project, and the one you pick is
-remembered for that document. Without a pick the turn joins the newest idle
-conversation; a conversation that is mid-answer cannot be chosen.
+remembered for that document. Without a pick nothing is sent — the panel asks
+you to choose a conversation instead of joining the newest idle one or starting
+a new one; a conversation that is mid-answer cannot be chosen.
 
 The OpenCode engine reads the conversations of your OpenCode store the same way,
 grouped by the folder each was started in. A conversation you pick keeps its own

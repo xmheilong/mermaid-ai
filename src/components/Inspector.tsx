@@ -16,9 +16,10 @@ import type { RouteStyle } from "../model/edgeStyle";
 import type { NodeLook } from "../model/nodeStyle";
 import { useIconPrefs } from "../iconPrefs";
 import { useLayoutStore } from "../layoutStore";
+import { usePrefs } from "../prefs";
 import { labelToText, textToLabel } from "../model/label";
 import { readableOn } from "../model/importShared";
-import { useId, type ReactNode } from "react";
+import { useEffect, useId, type ReactNode } from "react";
 import {
   C4_SHAPES,
   CLASS_MARKERS,
@@ -1277,16 +1278,22 @@ export function Inspector() {
   const t = useT();
   const nodes = useGraphStore((s) => s.nodes);
   const edges = useGraphStore((s) => s.edges);
-  const tab = useLayoutStore((s) => s.sourceTab);
-
-  // Element fields belong to the diagram, so the chat and prompt tabs leave
-  // the column to their own panels. The selection stays in the store: coming
-  // back to the Mermaid tab shows its fields again.
-  if (tab !== "code") return null;
+  const showInspector = usePrefs((s) => s.showInspector);
+  const peek = useLayoutStore((s) => s.inspectorPeek);
+  const setPeek = useLayoutStore((s) => s.setInspectorPeek);
 
   const node = nodes.find((n) => n.selected);
   const edge = edges.find((e) => e.selected);
   const selectedCount = nodes.filter((n) => n.selected).length;
+  const elementId = node?.id ?? edge?.id ?? null;
+
+  // A peek belongs to the element it was granted for; another selection (or
+  // none at all) puts the panel back behind the preference.
+  useEffect(() => {
+    if (peek !== null && peek !== elementId) setPeek(null);
+  }, [peek, elementId, setPeek]);
+
+  if (!showInspector && !(peek !== null && peek === elementId)) return null;
 
   // With several nodes selected the panel used to show the fields of
   // whichever happened to be first, which is misleading — editing them

@@ -76,3 +76,54 @@ export function applySelectionLines(
   }
   view.dispatch({ effects });
 }
+
+/* ---------- code search matches ---------- */
+
+export const setSearchMarks = StateEffect.define<{
+  matches: ReadonlyArray<{ from: number; to: number }>;
+  current: number;
+}>();
+
+const searchMatch = Decoration.mark({ class: "cm-search-match" });
+const searchCurrent = Decoration.mark({
+  class: "cm-search-match cm-search-match-current",
+});
+
+function searchDecorations(
+  matches: ReadonlyArray<{ from: number; to: number }>,
+  current: number,
+  length: number,
+): DecorationSet {
+  const built: Array<Range<Decoration>> = [];
+  for (let i = 0; i < matches.length; i += 1) {
+    const { from, to } = matches[i];
+    if (from < 0 || to > length || from >= to) continue;
+    built.push((i === current ? searchCurrent : searchMatch).range(from, to));
+  }
+  return built.length > 0 ? Decoration.set(built, true) : Decoration.none;
+}
+
+export const searchMarksField = StateField.define<DecorationSet>({
+  create: () => Decoration.none,
+  update(value, tr) {
+    for (const effect of tr.effects) {
+      if (effect.is(setSearchMarks)) {
+        return searchDecorations(
+          effect.value.matches,
+          effect.value.current,
+          tr.state.doc.length,
+        );
+      }
+    }
+    return tr.docChanged ? value.map(tr.changes) : value;
+  },
+  provide: (field) => EditorView.decorations.from(field),
+});
+
+export function applySearchMarks(
+  view: EditorView,
+  matches: ReadonlyArray<{ from: number; to: number }>,
+  current: number,
+): void {
+  view.dispatch({ effects: setSearchMarks.of({ matches, current }) });
+}

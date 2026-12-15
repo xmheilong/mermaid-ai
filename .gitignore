@@ -40,3 +40,5 @@ packages/render/LICENSE
 # Browser profile of tests/smoke-ai-local.mts: it caches the model weights so a
 # rerun skips a download of several hundred megabytes. Local only.
 .smoke-profile
+
+board.md

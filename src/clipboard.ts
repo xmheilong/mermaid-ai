@@ -53,10 +53,11 @@ export function copyToSystem(as: CopyAs = "both"): Promise<void> {
   const s = useGraphStore.getState();
   const part = s.copiedPart();
   if (part.nodes.length === 0 || !navigator.clipboard) return Promise.resolve();
+  const text = s.copiedText();
   // A picture alone, pasted back here, is meant as a picture.
-  lastCopied = as === "image" ? null : part.code;
+  lastCopied = as === "image" ? null : text;
   lastWhole = !s.nodes.some((n) => n.selected);
-  if (as === "text") return navigator.clipboard.writeText(part.code);
+  if (as === "text") return navigator.clipboard.writeText(text);
   if (!canCopyImage()) {
     if (as === "image") return Promise.reject(new Error("this browser cannot copy pictures"));
     return navigator.clipboard.writeText(part.code);
@@ -76,7 +77,7 @@ export function copyToSystem(as: CopyAs = "both"): Promise<void> {
   );
   return navigator.clipboard.write([
     new ClipboardItem({
-      ...(as === "both" ? { "text/plain": new Blob([part.code], { type: "text/plain" }) } : {}),
+      ...(as === "both" ? { "text/plain": new Blob([text], { type: "text/plain" }) } : {}),
       "image/png": picture.then((p) => dataUrlToBlob(p.dataUrl)),
       "text/html": picture.then(
         (p) =>

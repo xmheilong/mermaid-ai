@@ -17,6 +17,7 @@ import { hostOwnsFile } from "../embed";
 import { LOCALES, useI18n, useT, type Locale } from "../i18n";
 import { ExportDialog } from "./ExportDialog";
 import { AboutDialog } from "./AboutDialog";
+import { SettingsDialog } from "./SettingsDialog";
 import { TemplateDialog } from "./TemplateDialog";
 import { PendingImport } from "./ImportDialog";
 import { MenuButton, MenuItem } from "./MenuButton";
@@ -56,6 +57,7 @@ export function Toolbar() {
   const [copied, setCopied] = useState(false);
   const [showExport, setShowExport] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
   const [showTemplates, setShowTemplates] = useState(false);
   const [pickMode, setPickMode] = useState<PickMode>("open");
   const paletteOpen = useLayoutStore((s) => s.paletteOpen);
@@ -253,19 +255,23 @@ export function Toolbar() {
           two show or hide. */}
       <button
         type="button"
-        className="drawer-toggle"
+        className="drawer-toggle icon-button"
         aria-expanded={paletteOpen}
+        aria-label={t("toolbar.togglePalette")}
+        title={t("toolbar.togglePalette")}
         onClick={togglePalette}
       >
-        {t("toolbar.shapesDrawer")}
+        <PanelIcon side="left" open={paletteOpen} />
       </button>
       <button
         type="button"
-        className="drawer-toggle"
+        className="drawer-toggle icon-button"
         aria-expanded={sideOpen}
+        aria-label={t("toolbar.toggleSide")}
+        title={t("toolbar.toggleSide")}
         onClick={toggleSide}
       >
-        {t("toolbar.codeDrawer")}
+        <PanelIcon side="right" open={sideOpen} />
       </button>
 
       <div className="toolbar-spacer" />
@@ -420,12 +426,14 @@ export function Toolbar() {
             </select>
           </label>
           <div className="menu-separator" />
+          <MenuItem onSelect={() => setShowSettings(true)}>{t("settings.open")}</MenuItem>
           <MenuItem onSelect={() => setShowAbout(true)}>{t("about.title")}</MenuItem>
         </>
       </MenuButton>
 
       {showExport && <ExportDialog onClose={() => setShowExport(false)} />}
       {showAbout && <AboutDialog onClose={() => setShowAbout(false)} />}
+      {showSettings && <SettingsDialog onClose={() => setShowSettings(false)} />}
       {showTemplates && <TemplateDialog onClose={() => setShowTemplates(false)} />}
       <PendingImport />
       <input
@@ -443,5 +451,36 @@ export function Toolbar() {
         }}
       />
     </header>
+  );
+}
+
+/**
+ * The two panel toggles draw the panel they govern, with its sidebar region
+ * filled while that panel is showing and only outlined while it is hidden —
+ * the same panel-left / panel-right pair an IDE uses, so the glyph says which
+ * side it answers for rather than what the panel happens to hold.
+ */
+function PanelIcon({ side, open }: { side: "left" | "right"; open: boolean }) {
+  return (
+    <svg className="panel-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <rect className="panel-outline" x="3" y="4" width="18" height="16" rx="2.5" />
+      {open && (
+        <rect
+          className="panel-fill"
+          x={side === "left" ? 4.4 : 15.6}
+          y="5.4"
+          width="4"
+          height="13.2"
+          rx="1"
+        />
+      )}
+      <line
+        className="panel-outline"
+        x1={side === "left" ? 9 : 15}
+        y1="4"
+        x2={side === "left" ? 9 : 15}
+        y2="20"
+      />
+    </svg>
   );
 }

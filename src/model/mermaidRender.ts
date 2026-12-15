@@ -14,7 +14,7 @@
  */
 import { carriedIconPack, normaliseIconRefs } from "../iconRefs";
 import { CUSTOM } from "./iconLibrary";
-import { withMermaid } from "./fromMermaid";
+import { configureMermaidTheme, withMermaid } from "./fromMermaid";
 
 /**
  * The bundled vendor collections, registered with Mermaid the first time it is
@@ -63,8 +63,13 @@ function vendorPacks() {
   ];
 }
 
-export function renderWithMermaid(id: string, code: string): Promise<{ svg: string }> {
+export function renderWithMermaid(
+  id: string,
+  code: string,
+  theme: "light" | "dark" = "light",
+): Promise<{ svg: string }> {
   return withMermaid(async (m) => {
+    configureMermaidTheme(m, theme);
     if (!vendorRegistered) {
       m.registerIconPacks(vendorPacks());
       vendorRegistered = true;

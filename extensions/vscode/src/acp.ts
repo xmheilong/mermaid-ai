@@ -9,12 +9,20 @@
  * protocol, the login and the conversation all stay CodeBuddy's.
  *
  * One turn is one process: initialize, open the conversation the panel chose
- * (or the newest idle one of the window for this folder, or a fresh one), then
- * prompt and read the agent's message chunks until the turn ends. Nothing of
- * the conversation is kept here, and the diagram never leaves the machine.
+ * (an existing one by id, or a fresh one when asked), then prompt and read the
+ * agent's message chunks until the turn ends. A turn with no chosen
+ * conversation is refused before any process starts. Nothing of the
+ * conversation is kept here, and the diagram never leaves the machine.
  */
 import { spawn } from "node:child_process";
-import { accessSync, constants, readFileSync, readdirSync, realpathSync } from "node:fs";
+import {
+  accessSync,
+  constants,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  unlinkSync,
+} from "node:fs";
 import { homedir } from "node:os";
 import * as path from "node:path";
 import { createInterface } from "node:readline";
@@ -76,6 +84,52 @@ export function endpointDirectory(): string {
   return path.join(homedir(), ".codebuddy", "ide-acp");
 }
 
+/** How often the stale-endpoint sweep may delete from the directory. */
+export const SWEEP_INTERVAL_MS = 30_000;
+
+let lastSweep = Number.NEGATIVE_INFINITY;
+
+/**
+ * Delete endpoint files whose window has died.
+ *
+ * CodeBuddy publishes one file per window and leaves it behind when the
+ * window goes, so every restart adds a corpse. The extension already treats
+ * every dead file as not an endpoint, so reaping them is safe — with one
+ * conservative rule: a file is deleted only when it parses as JSON, its
+ * `pid` is a number, and `kill(pid, 0)` says that process is gone. A file
+ * mid-write, one that will not parse, or one whose pid belongs to someone
+ * else (`EPERM`: running but not ours) is left for the next sweep.
+ *
+ * Throttled, because `readEndpoints` runs on every status check and
+ * listing; the directory is small, so a sweep at most once a half minute
+ * catches corpses the moment they matter.
+ *
+ * Returns how many files were removed.
+ */
+export function sweepStale(dir: string, names: string[], now = Date.now()): number {
+  if (now - lastSweep < SWEEP_INTERVAL_MS) return 0;
+  lastSweep = now;
+  let removed = 0;
+  for (const name of names) {
+    if (!name.endsWith(".json")) continue;
+    let raw: { pid?: unknown };
+    try {
+      raw = JSON.parse(readFileSync(path.join(dir, name), "utf8")) as { pid?: unknown };
+    } catch {
+      continue; // Mid-write or not JSON: not one of ours to delete.
+    }
+    if (typeof raw?.pid !== "number" || alive(raw.pid)) continue;
+    try {
+      unlinkSync(path.join(dir, name));
+      removed++;
+    } catch {
+      // Already gone by the time we reached it: that still counts as swept.
+      removed++;
+    }
+  }
+  return removed;
+}
+
 function alive(pid: number): boolean {
   try {
     process.kill(pid, 0);
@@ -100,15 +154,19 @@ function resolved(folder: string): string {
  * `~/.codebuddy/ide-acp` is written by each CodeBuddy window and left behind
  * when one dies, so a file whose `pid` is gone is not an endpoint. Its `cwd`
  * may be empty — a window with no folder open still answers, it is simply not
- * the window a folder match is looking for.
+ * the window a folder match is looking for. The dead files are also the
+ * extension's to reap: `sweepStale` deletes them, throttled, so the
+ * directory does not grow one corpse per restart.
  */
 function readEndpoints(): AcpEndpoint[] {
+  const dir = endpointDirectory();
   let names: string[];
   try {
-    names = readdirSync(endpointDirectory());
+    names = readdirSync(dir);
   } catch {
     return [];
   }
+  sweepStale(dir, names);
   const out: AcpEndpoint[] = [];
   for (const name of names) {
     if (!name.endsWith(".json")) continue;
@@ -157,16 +215,6 @@ export function findEndpoint(folder: string): AcpEndpoint | null {
   });
   found.sort((a, b) => b.cwd.length - a.cwd.length || b.updatedAt - a.updatedAt);
   return found[0] ?? null;
-}
-
-/**
- * The window CodeBuddy would attach to when no folder is named: the most
- * recently used one, which is exactly what `buddycn --acp` (no path) does.
- */
-export function newestWindow(): AcpEndpoint | null {
-  const all = readEndpoints();
-  all.sort((a, b) => b.updatedAt - a.updatedAt);
-  return all[0] ?? null;
 }
 
 /**
@@ -245,13 +293,13 @@ export function acpAvailability(folder: string, explicit?: string): AcpAvailabil
       detail: "no-cli",
     };
   }
-  if (findEndpoint(folder)) return { available: true, detail: "" };
-  // No window has this folder open, but the CLI can still attach to the most
-  // recently used one — the same window `buddycn --acp` picks with no path.
-  // The turn then runs in that window's conversation, which is why the panel
-  // says so rather than pretending the folder is known.
-  if (newestWindow()) return { available: true, detail: "other-window" };
-  return { available: false, detail: "no-window" };
+  // Only a window that has this folder open can answer. Without one, the CLI
+  // would attach to — or launch — another window, so the engine is reported
+  // unavailable rather than letting a turn pull up a window the person did
+  // not open.
+  return findEndpoint(folder)
+    ? { available: true, detail: "" }
+    : { available: false, detail: "no-window" };
 }
 
 /**
@@ -261,16 +309,15 @@ export function acpAvailability(folder: string, explicit?: string): AcpAvailabil
  * The CLI matches `--acp <folder>` only against a window whose published
  * `cwd` is exactly that path; any other path — a subfolder, a folder nobody
  * has open — makes it launch a new CodeBuddy IDE window instead of
- * attaching. So the window's own `cwd` is what is named. When no window
- * covers the folder, nothing is named and the CLI takes the most recently
- * used live window. When no window is live at all, there is nothing to
- * attach to: naming nothing would make the CLI launch a new window, so this
- * returns null and the caller must not spawn it.
+ * attaching. So the window's own `cwd` is what is named. When no window has
+ * this folder open, nothing is returned: a bare `--acp` would make the CLI
+ * attach to — or launch — the most recently used window (usually one with no
+ * folder, i.e. the home directory), and that is exactly the window opening
+ * the extension must not start. Callers must not spawn the CLI on a null.
  */
 export function attachArgs(folder: string): string[] | null {
   const endpoint = findEndpoint(folder);
-  if (endpoint) return ["--acp", endpoint.cwd];
-  return newestWindow() ? ["--acp"] : null;
+  return endpoint ? ["--acp", endpoint.cwd] : null;
 }
 
 function noWindow(): AcpGoneError {
@@ -541,27 +588,6 @@ export function promptOf(messages: ReadonlyArray<{ role: string; content: string
   return parts.join("\n\n");
 }
 
-interface SessionSummary {
-  sessionId: string;
-  updatedAt?: string;
-  running?: boolean;
-  /** Present in OpenCode's list; CodeBuddy scopes the list to one window. */
-  cwd?: string;
-}
-
-/** The newest conversation of this workspace that is not in the middle of a turn. */
-export function idleSession(sessions: readonly SessionSummary[]): SessionSummary | null {
-  const idle = sessions.filter(
-    (session) => typeof session.sessionId === "string" && session.sessionId && !session.running,
-  );
-  idle.sort((a, b) => {
-    const at = typeof a.updatedAt === "string" ? Date.parse(a.updatedAt) : 0;
-    const bt = typeof b.updatedAt === "string" ? Date.parse(b.updatedAt) : 0;
-    return (Number.isNaN(bt) ? 0 : bt) - (Number.isNaN(at) ? 0 : at);
-  });
-  return idle[0] ?? null;
-}
-
 export interface AcpTurn {
   command: string;
   folder: string;
@@ -571,13 +597,8 @@ export interface AcpTurn {
   onText?: (text: string) => void;
   /** The conversation to open, chosen in the panel. */
   sessionId?: string;
-  /** Start a fresh conversation instead of joining one. */
+  /** Start a fresh conversation instead of opening an existing one. */
   newSession?: boolean;
-  /**
-   * Which conversation an unattended turn joins. The default is the newest
-   * idle one; OpenCode has no idle flag, so it picks the newest for the folder.
-   */
-  pick?: (sessions: readonly SessionSummary[]) => SessionSummary | null;
   /**
    * The model a conversation started by this turn uses (OpenCode's
    * `session/set_config_option`). Only applied to a new one: a conversation
@@ -602,12 +623,15 @@ function aborted(): Error {
 /**
  * One Generate turn, answered by the agent in the CodeBuddy window.
  *
- * The turn goes into the newest conversation that is not running, so the
- * editor and the IDE see the same thread; when every conversation is busy a
- * fresh one is started instead of queueing behind someone's work.
+ * The turn goes into the conversation the panel chose or starts a fresh one
+ * when that is what the panel asked for. Without a choice nothing is started:
+ * there is no fallback to an idle conversation or a new one.
  */
 export async function acpGenerate(turn: AcpTurn): Promise<string> {
   if (turn.signal?.aborted) throw aborted();
+  if (!turn.sessionId && !turn.newSession) {
+    throw new Error("No conversation was chosen.");
+  }
   const args = turn.args ?? attachArgs(turn.folder);
   if (!args) throw noWindow();
   const child = spawn(turn.command, args, {
@@ -657,7 +681,7 @@ export async function acpGenerate(turn: AcpTurn): Promise<string> {
           "That CodeBuddy conversation is gone; pick another one.",
         );
       }
-    } else if (turn.newSession) {
+    } else {
       const created = (await connection.request("session/new", {
         cwd: resolved(turn.folder),
         mcpServers: [],
@@ -667,37 +691,6 @@ export async function acpGenerate(turn: AcpTurn): Promise<string> {
       }
       sessionId = created.sessionId;
       fresh = true;
-    } else {
-      const listed = (await connection.request("session/list", {})) as {
-        sessions?: SessionSummary[];
-      };
-      const pick = turn.pick ?? idleSession;
-      const idle = pick(Array.isArray(listed?.sessions) ? listed.sessions : []);
-      if (idle) {
-        try {
-          const opened = (await connection.request("session/load", {
-            sessionId: idle.sessionId,
-            cwd: resolved(turn.folder),
-            mcpServers: [],
-          })) as { sessionId?: unknown };
-          sessionId = typeof opened?.sessionId === "string" ? opened.sessionId : idle.sessionId;
-        } catch {
-          // The conversation started a turn between the listing and the load;
-          // a new one is better than queueing behind it.
-          sessionId = null;
-        }
-      }
-      if (!sessionId) {
-        const created = (await connection.request("session/new", {
-          cwd: resolved(turn.folder),
-          mcpServers: [],
-        })) as { sessionId?: unknown };
-        if (typeof created?.sessionId !== "string" || !created.sessionId) {
-          throw new Error("CodeBuddy did not start a conversation.");
-        }
-        sessionId = created.sessionId;
-        fresh = true;
-      }
     }
     const id = sessionId;
     if (fresh && turn.model) {

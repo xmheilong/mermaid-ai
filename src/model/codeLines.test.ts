@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { codeLinesForSelection, elementsAtLine } from "./codeLines";
+import { codeLinesForSelection, elementsAtLine, elementsForMatches } from "./codeLines";
 
 /**
  * The mapping the canvas-to-code highlight stands on: given the document and
@@ -213,5 +213,85 @@ describe("elementsAtLine", () => {
         }
       }
     }
+  });
+});
+
+describe("elementsForMatches", () => {
+  const nodes = [n("A"), n("B")];
+  const edges = [le("e0_A_B", "A", "B")];
+  const code = 'flowchart TD\n    A["Start"]\n    B["End"]\n    A --> B\n';
+
+  function matchOf(doc: string, needle: string): { from: number; to: number } {
+    const from = doc.indexOf(needle);
+    return { from, to: from + needle.length };
+  }
+
+  it("marks the node a matching declaration line writes", () => {
+    const match = matchOf(code, "Start");
+    expect(elementsForMatches(code, [match], 0, nodes, edges)).toEqual({
+      nodes: ["A"],
+      edges: [],
+      currentNodes: ["A"],
+      currentEdges: [],
+    });
+  });
+
+  it("marks the connection a matching statement line writes", () => {
+    const match = matchOf(code, "--> B");
+    expect(elementsForMatches(code, [match], 0, nodes, edges)).toEqual({
+      nodes: [],
+      edges: ["e0_A_B"],
+      currentNodes: [],
+      currentEdges: ["e0_A_B"],
+    });
+  });
+
+  it("marks every matching line, with the current match picked out", () => {
+    const matches = [matchOf(code, "Start"), matchOf(code, "--> B")];
+    const found = elementsForMatches(code, matches, 1, nodes, edges);
+    expect(found.nodes).toEqual(["A"]);
+    expect(found.edges).toEqual(["e0_A_B"]);
+    expect(found.currentNodes).toEqual([]);
+    expect(found.currentEdges).toEqual(["e0_A_B"]);
+  });
+
+  it("clamps an out-of-range current match to the matches that exist", () => {
+    const matches = [matchOf(code, "Start"), matchOf(code, "End")];
+    expect(elementsForMatches(code, matches, 99, nodes, edges).currentNodes).toEqual(["B"]);
+    expect(elementsForMatches(code, matches, -4, nodes, edges).currentNodes).toEqual(["A"]);
+  });
+
+  it("ignores matches on headers, comments and metadata", () => {
+    const doc = 'flowchart TD\n    A --> B\n    %% graph:positions {"A":{},"B":{}}\n';
+    const matches = [
+      matchOf(doc, "flowchart"),
+      matchOf(doc, "graph:positions"),
+      matchOf(doc, "A --> B"),
+    ];
+    expect(elementsForMatches(doc, [matches[0]], 0, nodes, edges)).toEqual({
+      nodes: [],
+      edges: [],
+      currentNodes: [],
+      currentEdges: [],
+    });
+    expect(elementsForMatches(doc, [matches[1]], 0, nodes, edges)).toEqual({
+      nodes: [],
+      edges: [],
+      currentNodes: [],
+      currentEdges: [],
+    });
+    expect(elementsForMatches(doc, matches, 2, nodes, edges).currentEdges).toEqual(["e0_A_B"]);
+  });
+
+  it("deduplicates matches sharing a line and says nothing for no matches", () => {
+    const first = matchOf(code, "A");
+    const second = matchOf(code, "Start");
+    expect(elementsForMatches(code, [first, second], 0, nodes, edges).nodes).toEqual(["A"]);
+    expect(elementsForMatches(code, [], 0, nodes, edges)).toEqual({
+      nodes: [],
+      edges: [],
+      currentNodes: [],
+      currentEdges: [],
+    });
   });
 });

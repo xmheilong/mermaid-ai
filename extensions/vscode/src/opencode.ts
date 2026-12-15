@@ -7,12 +7,12 @@
  * answer's chunks. What differs is that there is no window to find.
  *
  * OpenCode keeps every conversation in one store, each with the folder it was
- * started in. The picker groups them by that folder, and a turn without a
- * choice joins the newest conversation of this folder. The list has no idle
- * flag, so it cannot mark a conversation that is busy elsewhere; a turn sent
- * to one waits its turn rather than being refused.
+ * started in. The picker groups them by that folder; a turn must name the
+ * conversation it writes into or ask for a fresh one, with no silent fallback.
+ * The list has no idle flag, so it cannot mark a conversation that is busy
+ * elsewhere; a turn sent to one waits its turn rather than being refused.
  */
-import { readdirSync, realpathSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import * as path from "node:path";
 import { acpGenerate, acpListSessions, isExecutable, onPath, type AcpSessionInfo } from "./acp";
@@ -110,14 +110,6 @@ function updated(session: { updatedAt?: string }): number {
   return Number.isNaN(at) ? 0 : at;
 }
 
-function resolved(folder: string): string {
-  try {
-    return realpathSync(folder);
-  } catch {
-    return folder;
-  }
-}
-
 export interface OpencodeTurn {
   command: string;
   folder: string;
@@ -139,23 +131,15 @@ export interface OpencodeTurn {
  * One turn in OpenCode's store, through its ACP server.
  *
  * A conversation chosen in the panel is opened by id; a fresh one is started
- * in the document's folder; otherwise the newest conversation of that folder
- * continues, the same one the app would show first. `opencode acp` starts its
+ * in the document's folder. Nothing is joined implicitly: a turn that names
+ * neither is refused before `opencode acp` starts. `opencode acp` starts its
  * own short-lived server over the same store, so nothing of the app's running
  * task is touched unless its conversation is the one chosen.
  */
 export function opencodeGenerate(turn: OpencodeTurn): Promise<string> {
-  const folder = resolved(turn.folder);
   return acpGenerate({
     ...turn,
     args: turn.args ?? ["acp"],
-    pick: (sessions) => {
-      const same = sessions.filter(
-        (session) => !session.cwd || resolved(session.cwd) === folder,
-      );
-      same.sort((a, b) => updated(b) - updated(a));
-      return same[0] ?? null;
-    },
   });
 }
 

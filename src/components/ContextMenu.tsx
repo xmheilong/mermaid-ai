@@ -7,6 +7,7 @@ import { isGroup, type DiagramKind, type NodeSeed } from "../model/types";
 import { useT } from "../i18n";
 import { copyNow, pasteFromMenu } from "../clipboard";
 import { canCopyImage } from "../export";
+import { revealInspector } from "./inspectorReveal";
 
 export interface MenuState {
   x: number;
@@ -46,10 +47,6 @@ function cornerIndexAt(edge: FlowEdge | undefined, at: Point, nodes: AnyNode[]):
     (q): q is Point => q !== null,
   );
   return nearestSegment(route, at);
-}
-
-function focusInspectorLabel() {
-  requestAnimationFrame(() => document.getElementById("inspector-label")?.focus());
 }
 
 export function ContextMenu({
@@ -107,18 +104,28 @@ export function ContextMenu({
 
   // Copy leaves a picture and the Mermaid both, and each application takes
   // the one it prefers; these force one, for when that is not the one wanted.
+  // "Add to chat" skips the clipboard-to-composer round trip: the text is
+  // copied as before and appended to the conversation draft in the same go.
+  const addToChat = () => {
+    copyNow("text");
+    const state = useGraphStore.getState();
+    const text = state.copiedText();
+    if (!text) return;
+    const draft = state.aiDraft;
+    state.setAiDraft(draft ? `${draft}${draft.endsWith("\n") ? "" : "\n"}${text}` : text);
+  };
   const copyItems = [
     { label: t("menu.copy"), action: run(() => copyNow()) },
     ...(canCopyImage()
       ? [{ label: t("menu.copyAsImage"), action: run(() => copyNow("image")) }]
       : []),
-    { label: t("menu.copyAsText"), action: run(() => copyNow("text")) },
+    { label: t("menu.addToChat"), action: run(addToChat) },
   ];
 
   if (menu.target === "node" && node) {
     if (isGroup(node)) {
       items.push(
-        { label: t("menu.rename"), action: run(() => focusInspectorLabel()) },
+        { label: t("menu.rename"), action: run(() => revealInspector(node.id, "node")) },
         { label: t("menu.ungroup"), action: run(() => s.ungroupSelection()) },
         ...copyItems,
         {
@@ -129,7 +136,7 @@ export function ContextMenu({
       );
     } else {
       items.push(
-        { label: t("menu.rename"), action: run(() => focusInspectorLabel()) },
+        { label: t("menu.rename"), action: run(() => revealInspector(node.id, "node")) },
         { label: t("menu.duplicate"), action: run(() => s.duplicateNode(node.id)) },
         ...copyItems,
       );
@@ -192,7 +199,10 @@ export function ContextMenu({
     );
     const onCorner = nearest.index >= 0 && nearest.away <= 20;
 
-    items.push({ label: t("menu.editLabel"), action: run(() => focusInspectorLabel()) });
+    items.push({
+      label: t("menu.editLabel"),
+      action: run(() => revealInspector(id, "edge")),
+    });
     // Adding and removing corners lives here rather than in a list of
     // coordinates in the side panel: you point at the place you mean.
     if (onCorner) {
@@ -209,6 +219,7 @@ export function ContextMenu({
     if (corners.length > 0) {
       items.push({ label: t("menu.straighten"), action: run(() => s.clearWaypoints(id)) });
     }
+    items.push(...copyItems);
     items.push({
       label: t("menu.delete"),
       danger: true,

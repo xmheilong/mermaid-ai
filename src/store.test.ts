@@ -68,12 +68,12 @@ describe("unsupported diagram families", () => {
 describe("code that does not parse", () => {
   const BROKEN = "flowchart TD\n  a --> --> b\n";
 
-  it("keeps the last good picture while the code is being typed", async () => {
+  it("keeps the last good picture when the check fails", async () => {
     await load(FLOWCHART);
     await useGraphStore.getState().applyCode(BROKEN, { editing: true });
 
-    // Half a line is broken code, and blanking the canvas on every keystroke
-    // that has not finished is what this exists to avoid.
+    // Half a line is broken code, and blanking the canvas on a check that
+    // has not finished is what this exists to avoid.
     const s = useGraphStore.getState();
     expect(s.parseError).toBeTruthy();
     expect(s.nodes.length).toBe(2);
@@ -116,6 +116,60 @@ describe("code that does not parse", () => {
     await load(BROKEN);
     expect(useGraphStore.getState().unsupported).toBeNull();
     expect(useGraphStore.getState().parseError).toBeTruthy();
+  });
+});
+
+describe("checking the source", () => {
+  const BROKEN = "flowchart TD\n  a --> --> b\n";
+
+  it("does not touch the canvas or report errors while typing", async () => {
+    await load(FLOWCHART);
+    const edited = `${FLOWCHART}  b --> c["Three"]\n`;
+    useGraphStore.getState().setCodeFromEditor(edited);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+
+    const s = useGraphStore.getState();
+    expect(s.code).toBe(edited);
+    expect(s.nodes.length).toBe(2);
+    expect(s.parseError).toBeNull();
+  });
+
+  it("reports a parse error only when asked to check", async () => {
+    await load(FLOWCHART);
+    useGraphStore.getState().setCodeFromEditor(BROKEN);
+    expect(useGraphStore.getState().parseError).toBeNull();
+
+    await useGraphStore.getState().checkCode();
+    const s = useGraphStore.getState();
+    expect(s.parseError).toBeTruthy();
+    expect(s.nodes.length).toBe(2);
+  });
+
+  it("updates the canvas from the edited code on check", async () => {
+    await load(FLOWCHART);
+    const edited = `flowchart TD\n  a["One"] --> b["Two"]\n  b --> c["Three"]\n`;
+    useGraphStore.getState().setCodeFromEditor(edited);
+    expect(useGraphStore.getState().nodes.length).toBe(2);
+
+    await useGraphStore.getState().checkCode();
+    const s = useGraphStore.getState();
+    expect(s.parseError).toBeNull();
+    expect(s.code).toBe(edited);
+    expect(s.nodes.length).toBe(3);
+  });
+
+  it("drops a check that was overtaken by more typing", async () => {
+    await load(FLOWCHART);
+    // Start checking the broken text, then keep typing before the parse lands.
+    const pending = useGraphStore.getState().applyCode(BROKEN, { editing: true });
+    const typed = `${FLOWCHART}  b --> c["Three"]\n`;
+    useGraphStore.getState().setCodeFromEditor(typed);
+    await pending;
+
+    const s = useGraphStore.getState();
+    expect(s.code).toBe(typed);
+    expect(s.parseError).toBeNull();
+    expect(s.nodes.length).toBe(2);
   });
 });
 
@@ -258,6 +312,54 @@ describe("copying for other applications", () => {
       x: g.position.x + b.position.x,
       y: g.position.y + b.position.y,
     });
+  });
+});
+
+describe("copying the selected text", () => {
+  const LAYOUT = [
+    "flowchart TD",
+    '  start(["Start"])',
+    '  check{"Valid?"}',
+    '  check -->|"no"| err',
+    '  err["Show error"]',
+    '%% graph:positions {"start":{"x":96,"y":12},"check":{"x":97,"y":173},"err":{"x":200,"y":550}}',
+    "%% graph:arranged",
+    "",
+  ].join("\n");
+
+  const pickNode = (id: string) =>
+    useGraphStore.setState({
+      nodes: useGraphStore.getState().nodes.map((n) => ({ ...n, selected: n.id === id })),
+      edges: useGraphStore.getState().edges.map((e) => ({ ...e, selected: false })),
+    });
+
+  const pickEdge = (source: string, target: string) =>
+    useGraphStore.setState({
+      nodes: useGraphStore.getState().nodes.map((n) => ({ ...n, selected: false })),
+      edges: useGraphStore
+        .getState()
+        .edges.map((e) => ({ ...e, selected: e.source === source && e.target === target })),
+    });
+
+  it("copies a selected node's own source line without the header or layout comments", async () => {
+    await load(LAYOUT);
+    pickNode("check");
+    expect(useGraphStore.getState().copiedText()).toBe('check{"Valid?"}');
+  });
+
+  it("copies a selected edge's own source line instead of the whole diagram", async () => {
+    await load(LAYOUT);
+    pickEdge("check", "err");
+    expect(useGraphStore.getState().copiedText()).toBe('check -->|"no"| err');
+  });
+
+  it("copies the whole source when nothing is selected", async () => {
+    await load(LAYOUT);
+    useGraphStore.setState({
+      nodes: useGraphStore.getState().nodes.map((n) => ({ ...n, selected: false })),
+      edges: useGraphStore.getState().edges.map((e) => ({ ...e, selected: false })),
+    });
+    expect(useGraphStore.getState().copiedText()).toBe(useGraphStore.getState().code);
   });
 });
 

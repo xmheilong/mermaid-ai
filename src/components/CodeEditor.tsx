@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { EditorView, basicSetup } from "codemirror";
-import { Annotation, Compartment, EditorState, Prec } from "@codemirror/state";
+import { Annotation, Compartment, EditorState, Prec, StateEffect } from "@codemirror/state";
 import { keymap } from "@codemirror/view";
 import { indentUnit, syntaxHighlighting } from "@codemirror/language";
 import { indentWithTab } from "@codemirror/commands";
@@ -12,8 +12,9 @@ import { lightHighlight } from "./editorHighlight";
 import { mermaidFallback } from "./mermaidStream";
 import { formatDocument, registerEditorView } from "./editorCommands";
 import type { AnyNode, FlowEdge } from "../model/types";
-import { selectionLinesField } from "./codeHighlightField";
+import { selectionLinesField, searchMarksField, setSearchMarks } from "./codeHighlightField";
 import { applyMetaFold, metaFold } from "./metaFold";
+import { findMatches, useCodeSearch } from "./codeSearch";
 import { elementsAtLine } from "../model/codeLines";
 import { usePrefs } from "../prefs";
 import { t } from "../i18n";
@@ -28,9 +29,7 @@ const LIB_KINDS = new Set(["flowchart", "sequence"]);
  * Without it the two ends chase each other: dragging a node rewrites the
  * positions comment, the effect below pushes that text into the editor, the
  * editor calls `onChange`, and the store treats it as typing — which records
- * an undo entry and schedules a re-parse 400ms later. Re-parsing the same
- * code is usually invisible, but it rebuilds every node from the source, so
- * a drag still in progress is thrown away mid-gesture.
+ * an undo entry and saves the same text as an edit from the editor.
  */
 const fromStore = Annotation.define<boolean>();
 
@@ -77,15 +76,23 @@ const zoomKeymap = [
       return true;
     },
   },
+  {
+    // Check the source without leaving the keyboard. `Mod-Enter` is
+    // CodeMirror's insert-blank-line, so the check takes the Shift chord.
+    key: "Mod-Shift-Enter",
+    run: () => {
+      void useGraphStore.getState().checkCode();
+      return true;
+    },
+  },
   { key: "Shift-Alt-f", run: formatDocument },
 ];
 
 /**
  * Make the canvas answer the caret: select what the line under it writes.
  *
- * The line is read from the editor's own document rather than the store's
- * copy — typing runs ahead of the debounced parse, and the answer has to
- * agree with the text on screen.
+ * The line is read from the editor's own document so the answer agrees with
+ * the text on screen, even between checks.
  */
 function selectLineUnderCaret(state: EditorState): string {
   const line = state.doc.lineAt(state.selection.main.head).number - 1;
@@ -152,6 +159,9 @@ export function CodeEditor({
   const kind = useGraphStore((s) => s.kind);
   const useLib = LIB_KINDS.has(kind);
   const editorFontSize = usePrefs((s) => s.editorFontSize);
+  const searchQuery = useCodeSearch((s) => s.query);
+  const searchCurrent = useCodeSearch((s) => s.current);
+  const lastSearchScroll = useRef("");
 
   useEffect(() => {
     if (!hostRef.current) return;
@@ -173,6 +183,8 @@ export function CodeEditor({
           // The rows the canvas selection lights up, held and mapped by the
           // field so they follow the text the user edits underneath.
           selectionLinesField,
+          // Hits of the code dock's search box, drawn the same way.
+          searchMarksField,
           useLib ? mermaid() : mermaidFallback,
           ...(resolved === "dark" ? [oneDark] : [syntaxHighlighting(lightHighlight)]),
           EditorView.lineWrapping,
@@ -196,7 +208,19 @@ export function CodeEditor({
             // Same precedence as the theme above and declared after it, so the
             // chosen size wins over the default one either would otherwise set.
             fontSize.of(fontTheme(usePrefs.getState().editorFontSize)),
-            keymap.of([indentWithTab, ...zoomKeymap]),
+            keymap.of([
+              {
+                // The dock has its own find box, so Ctrl+F goes there instead
+                // of opening CodeMirror's built-in panel.
+                key: "Mod-f",
+                run: () => {
+                  useCodeSearch.getState().requestFocus();
+                  return true;
+                },
+              },
+              indentWithTab,
+              ...zoomKeymap,
+            ]),
           ]),
           // Ctrl+wheel, the other half of the convention. Only with the
           // modifier: a bare wheel over code scrolls it.
@@ -226,9 +250,8 @@ export function CodeEditor({
     viewRef.current = view;
     registerEditorView(view);
     applyMetaFold(view);
-    // The debounced parse lands after the typing paused: the caret has not
-    // moved, but the answer for its line may have. A document swap reaches
-    // the editor a moment later, so only the text that was parsed counts.
+    // A parse lands after the fact — a check, an undo, or a write from the
+    // host. The caret has not moved, but the answer for its line may have.
     let lastIds = elementIds(useGraphStore.getState());
     const unsubscribe = useGraphStore.subscribe((state, previous) => {
       if (state.nodes === previous.nodes && state.edges === previous.edges) return;
@@ -272,6 +295,26 @@ export function CodeEditor({
       applyMetaFold(view);
     }
   }, [value]);
+
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    const matches = findMatches(view.state.doc.toString(), searchQuery);
+    const active = matches.length
+      ? Math.max(0, Math.min(searchCurrent, matches.length - 1))
+      : -1;
+    const effects: Array<StateEffect<unknown>> = [
+      setSearchMarks.of({ matches, current: active }),
+    ];
+    const key = `${searchQuery}\u0000${active}`;
+    if (active >= 0 && key !== lastSearchScroll.current) {
+      effects.push(EditorView.scrollIntoView(matches[active].from, { y: "center" }));
+    }
+    lastSearchScroll.current = key;
+    view.dispatch({ effects });
+    // The view is rebuilt when the theme or language flips; the marks have to
+    // find the new one, which is why those two are listed too.
+  }, [value, searchQuery, searchCurrent, resolved, useLib]);
 
   return <div ref={hostRef} className="code-editor-cm" />;
 }

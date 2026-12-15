@@ -8,9 +8,76 @@ import type { Mermaid } from "mermaid";
 // mermaid is imported lazily: it is ~2 MB and (in Node) requires DOM globals
 // to exist before the module is evaluated.
 let mermaidPromise: Promise<Mermaid> | null = null;
+let initializedTheme: "light" | "dark" | null = null;
 
 /** The longest source mermaid will draw — see `maxTextSize` below. */
 export const MAX_TEXT_SIZE = 5_000_000;
+
+const BASE_CONFIG = {
+  startOnLoad: false,
+  // Diagram source is untrusted input: it arrives from `?code=` links,
+  // the embed bridge's `load` message, and opened .mmd files, and the
+  // rendered SVG is written straight into the DOM with innerHTML
+  // (MermaidPreview).
+  //
+  // What this setting actually buys, measured against mermaid 11.9 —
+  // labels are *not* it: `common.sanitizeText` runs DOMPurify over every
+  // label at every security level, "loose" included. The live difference
+  // is `utils.formatUrl`, which only calls `sanitizeUrl` when the level
+  // is not "loose". So under "loose" a `click x href "javascript:…"`
+  // lands in the rendered anchor verbatim, and a shared link becomes
+  // one-click script execution in the app's origin; under "strict" it
+  // becomes about:blank. (The other difference, `click x call fn()`, is
+  // inert here either way — binding it requires calling mermaid's
+  // `bindFunctions`, which Mermaid-AI never does.)
+  //
+  // The CSP in index.html blocks javascript: URLs too, but that is a
+  // meta tag a self-hoster can drop or a proxy can rewrite; this is the
+  // layer that must hold on its own. Mermaid-AI uses no `click`
+  // interactions, so strict costs nothing — tests/e2e-csp.mts pins both
+  // halves of that claim.
+  //
+  // `securityLevel` is on mermaid's `secure` list, so a `%%{init}%%`
+  // directive inside a diagram cannot downgrade it back to "loose".
+  securityLevel: "strict",
+  // Never inject mermaid's own "Syntax error" bomb into the DOM —
+  // the editor surfaces parse errors in its own banner.
+  suppressErrorRendering: true,
+  // Mermaid's own limit is 50,000 characters, past which it draws
+  // "Maximum text size in diagram exceeded" instead of the diagram. A
+  // picture carried in the file as a data URI is a few thousand on its
+  // own, so a draw.io architecture of a dozen icons — aks-baseline, at
+  // 57,000 — showed that in the preview and in export while the canvas
+  // drew it whole. What makes a diagram slow to draw is its edges, which
+  // `maxEdges` still caps; this one is on mermaid's `secure` list too, so
+  // a `%%{init}%%` directive cannot change it.
+  maxTextSize: MAX_TEXT_SIZE,
+} as const;
+
+export function getMermaid(): Promise<Mermaid> {
+  if (!mermaidPromise) {
+    mermaidPromise = import("mermaid").then((m) => {
+      m.default.initialize({ ...BASE_CONFIG, theme: "default" });
+      initializedTheme = "light";
+      return m.default;
+    });
+  }
+  return mermaidPromise;
+}
+
+/**
+ * Put mermaid's own renderer in the theme the app is showing.
+ *
+ * `initialize` rebuilds the site config from the options it is given, so the
+ * security settings above are passed every time rather than left behind.
+ * Callers reach this inside `withMermaid`'s queue, which is what keeps two
+ * concurrent previews from seeing each other's theme.
+ */
+export function configureMermaidTheme(mermaid: Mermaid, theme: "light" | "dark"): void {
+  if (initializedTheme === theme) return;
+  mermaid.initialize({ ...BASE_CONFIG, theme: theme === "dark" ? "dark" : "default" });
+  initializedTheme = theme;
+}
 
 /**
  * mermaid's per-kind parser DBs are singletons cleared at the start of each
@@ -33,53 +100,4 @@ export function withMermaid<T>(fn: (m: Mermaid) => Promise<T>): Promise<T> {
   const run = chain.then(async () => fn(await getMermaid()));
   chain = run.catch(() => undefined);
   return run;
-}
-
-export function getMermaid(): Promise<Mermaid> {
-  if (!mermaidPromise) {
-    mermaidPromise = import("mermaid").then((m) => {
-      m.default.initialize({
-        startOnLoad: false,
-        // Diagram source is untrusted input: it arrives from `?code=` links,
-        // the embed bridge's `load` message, and opened .mmd files, and the
-        // rendered SVG is written straight into the DOM with innerHTML
-        // (MermaidPreview).
-        //
-        // What this setting actually buys, measured against mermaid 11.9 —
-        // labels are *not* it: `common.sanitizeText` runs DOMPurify over every
-        // label at every security level, "loose" included. The live difference
-        // is `utils.formatUrl`, which only calls `sanitizeUrl` when the level
-        // is not "loose". So under "loose" a `click x href "javascript:…"`
-        // lands in the rendered anchor verbatim, and a shared link becomes
-        // one-click script execution in the app's origin; under "strict" it
-        // becomes about:blank. (The other difference, `click x call fn()`, is
-        // inert here either way — binding it requires calling mermaid's
-        // `bindFunctions`, which Mermaid-AI never does.)
-        //
-        // The CSP in index.html blocks javascript: URLs too, but that is a
-        // meta tag a self-hoster can drop or a proxy can rewrite; this is the
-        // layer that must hold on its own. Mermaid-AI uses no `click`
-        // interactions, so strict costs nothing — tests/e2e-csp.mts pins both
-        // halves of that claim.
-        //
-        // `securityLevel` is on mermaid's `secure` list, so a `%%{init}%%`
-        // directive inside a diagram cannot downgrade it back to "loose".
-        securityLevel: "strict",
-        // Never inject mermaid's own "Syntax error" bomb into the DOM —
-        // the editor surfaces parse errors in its own banner.
-        suppressErrorRendering: true,
-        // Mermaid's own limit is 50,000 characters, past which it draws
-        // "Maximum text size in diagram exceeded" instead of the diagram. A
-        // picture carried in the file as a data URI is a few thousand on its
-        // own, so a draw.io architecture of a dozen icons — aks-baseline, at
-        // 57,000 — showed that in the preview and in export while the canvas
-        // drew it whole. What makes a diagram slow to draw is its edges, which
-        // `maxEdges` still caps; this one is on mermaid's `secure` list too, so
-        // a `%%{init}%%` directive cannot change it.
-        maxTextSize: MAX_TEXT_SIZE,
-      });
-      return m.default;
-    });
-  }
-  return mermaidPromise;
 }

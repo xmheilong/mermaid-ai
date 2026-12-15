@@ -3,6 +3,7 @@ import { formatMermaid } from "../format";
 import { useGraphStore } from "../store";
 import { applySelectionLines } from "./codeHighlightField";
 import { applyMetaFold } from "./metaFold";
+import { findMatches, useCodeSearch } from "./codeSearch";
 
 /**
  * Commands that act on the Mermaid editor from outside it.
@@ -82,5 +83,73 @@ export function formatActiveEditor(): boolean {
   const formatted = formatMermaid(store.code);
   if (formatted === store.code) return false;
   store.setCodeFromEditor(formatted);
+  return true;
+}
+
+/**
+ * Replace the current search hit with the replacement text.
+ *
+ * The edit goes through the editor when it is mounted so it lands as one undo
+ * entry and the caret follows the replacement; otherwise it falls back to the
+ * store the same way formatting does.
+ */
+export function replaceCurrentMatch(): boolean {
+  const { query, replacement, current } = useCodeSearch.getState();
+  if (!query) return false;
+  const view = activeView;
+  const code = view ? view.state.doc.toString() : useGraphStore.getState().code;
+  const matches = findMatches(code, query);
+  if (matches.length === 0) return false;
+  const index = Math.max(0, Math.min(current, matches.length - 1));
+  const match = matches[index];
+  if (view) {
+    view.dispatch({
+      changes: { from: match.from, to: match.to, insert: replacement },
+      selection: { anchor: match.from + replacement.length },
+      userEvent: "input.replace",
+      scrollIntoView: true,
+    });
+  } else {
+    const next = code.slice(0, match.from) + replacement + code.slice(match.to);
+    useGraphStore.getState().setCodeFromEditor(next);
+  }
+  const remaining = findMatches(
+    view ? view.state.doc.toString() : useGraphStore.getState().code,
+    query,
+  );
+  useCodeSearch
+    .getState()
+    .setCurrent(remaining.length ? Math.min(index, remaining.length - 1) : 0);
+  return true;
+}
+
+/** Replace every current search hit in one undoable edit. */
+export function replaceAllMatches(): boolean {
+  const { query, replacement } = useCodeSearch.getState();
+  if (!query) return false;
+  const view = activeView;
+  const code = view ? view.state.doc.toString() : useGraphStore.getState().code;
+  const matches = findMatches(code, query);
+  if (matches.length === 0) return false;
+  if (view) {
+    view.dispatch({
+      changes: matches.map((match) => ({
+        from: match.from,
+        to: match.to,
+        insert: replacement,
+      })),
+      userEvent: "input.replace",
+    });
+  } else {
+    let next = "";
+    let at = 0;
+    for (const match of matches) {
+      next += code.slice(at, match.from) + replacement;
+      at = match.to;
+    }
+    next += code.slice(at);
+    useGraphStore.getState().setCodeFromEditor(next);
+  }
+  useCodeSearch.getState().setCurrent(0);
   return true;
 }

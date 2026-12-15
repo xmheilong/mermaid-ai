@@ -130,15 +130,25 @@ await page.waitForTimeout(700);
  * The counter-control for the fix this suite forced.
  *
  * Dragging rewrites the source, which pushes text into the editor, which used
- * to come back as if it had been typed — re-parsing 400ms later and undoing
+ * to come back as if it had been typed — saving a redundant edit and undoing
  * the drag in flight. The editor now ignores its own catch-up edits, and the
  * risk in a change like that is silencing real typing along with them. So:
- * type, and the canvas must follow.
+ * type, press Check, and the canvas must follow.
  */
 await page.locator(".cm-content").click();
 await page.keyboard.press("Control+End");
 await page.keyboard.type('\n  d["Delta"]');
-await page.waitForTimeout(1200);
+await page.getByRole("button", { name: "Check" }).click();
+await page.waitForFunction(
+  () =>
+    (
+      window as unknown as {
+        __graphTest: { state(): { nodes: number; parseError: string | null } };
+      }
+    ).__graphTest.state().nodes === 4,
+  undefined,
+  { timeout: 5000 },
+);
 const typed = await page.evaluate(() => {
   const s = (
     window as unknown as {
@@ -148,7 +158,7 @@ const typed = await page.evaluate(() => {
   return { nodes: s.nodes, parseError: s.parseError };
 });
 check(
-  "typing in the editor still reaches the canvas",
+  "typing in the editor reaches the canvas when checked",
   typed.nodes === 4 && !typed.parseError,
   `${typed.nodes} nodes, parseError ${typed.parseError}`,
 );

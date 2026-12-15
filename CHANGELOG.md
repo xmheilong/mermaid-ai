@@ -27,6 +27,47 @@ CSS class names and internal store shape are _not_ public API.
 
 ### Added
 
+- **Find and replace in the Mermaid source.** The code dock's editor bar has
+  a search box beside the type-size controls: matches are highlighted in the
+  editor, Enter / Shift+Enter or the arrow buttons move between them, and a
+  replace toggle opens replace / replace all. Ctrl+F focuses the box and Escape
+  clears it (`src/components/codeSearch.ts`, `src/components/CodePanel.tsx`,
+  `src/components/CodeEditor.tsx`, `src/components/editorCommands.ts`).
+  Matches also light up the canvas elements their lines write — every hit gets
+  a ring or stroke, the current one is picked out — using the same mapping as
+  the caret (`src/model/codeLines.ts`, `src/components/CanvasView.tsx`,
+  `src/styles.css`).
+
+- **Mermaid previews follow the current theme.** The full-screen preview, the
+  read-only canvas preview and the import preview draw with Mermaid's dark
+  theme in dark mode and the default theme in light mode, and re-render when
+  the theme changes. In a VS Code webview the app follows the editor's theme
+  by default (`src/model/fromMermaid.ts`, `src/model/mermaidRender.ts`,
+  `src/components/MermaidPreview.tsx`, `src/theme.ts`).
+
+- **Right-click a selection in the AI panel to search the Mermaid source.**
+  The selection menu keeps Copy and Select all and adds **Search Mermaid
+  source**: it copies the selected text, opens the code dock if needed, fills
+  it into the find box unchanged and searches (`src/components/AiPanel.tsx`).
+
+- **Element properties are opt-in.** Selecting a node or connection no longer
+  opens the inspector panel by default. **Settings → Show the element
+  properties panel on selection** (`选中元素时弹出属性面板`) turns it on and
+  remembers the choice in `graph:prefs` (`showInspector`); an explicit
+  double-click or the context menu's Rename / Edit label still opens the
+  inspector for that element (`src/prefs.ts`,
+  `src/components/SettingsDialog.tsx`, `src/components/Inspector.tsx`). The
+  option is translated into all seven locales.
+
+- **The Mermaid source has a Check button.** Editing code no longer parses
+  after each pause: half-typed lines stay quiet on the canvas and in the error
+  strip until **Check** in the editor bar is pressed, then the code is parsed
+  and the canvas updates (or the error is shown). While the source editor has
+  focus, **Ctrl+Shift+Enter** (`Cmd+Shift+Enter` on macOS) does the same; it
+  avoids `Ctrl+Enter`, which CodeMirror binds to insert a blank line. The
+  button is translated into all seven locales (`checkCode` in `src/store.ts`,
+  `src/components/CodePanel.tsx`, `src/components/CodeEditor.tsx`).
+
 - **An answer's diagram opens on the canvas from a double-click.** Generate
   still applies nothing by itself, but the picture beside a turn is now a way
   out of the conversation: double-click it and the suggestion becomes its own
@@ -75,11 +116,13 @@ CSS class names and internal store shape are _not_ public API.
   meant for the canvas. The Generate panel now lists the conversations of every
   running CodeBuddy window, grouped by project, and each document remembers the
   one you pick (`extensions/vscode/src/ai.ts`). "Start a new conversation" gives
-  a diagram a thread of its own; "follow the newest idle conversation" keeps the
-  old behaviour. A thread that is mid-answer is marked and cannot be chosen, a
-  chosen thread that disappears says so instead of silently joining another, and
-  a window that has closed is reported before the CLI can fall back to a
-  different one. The list costs one `session/list` per window
+  a diagram a thread of its own. A document with no conversation picked does not
+  send at all: the panel asks you to choose one instead of joining the newest
+  idle conversation or starting a new one, and the host refuses the turn before
+  any CLI process starts. A thread that is mid-answer is marked and cannot be
+  chosen, a chosen thread that disappears says so instead of silently joining
+  another, and a window that has closed is reported before the CLI can fall back
+  to a different one. The list costs one `session/list` per window
   (`extensions/vscode/src/acp.ts`).
 
 - **The side panel has a Prompt tab beside Chat.** It shows the system prompt
@@ -93,6 +136,18 @@ CSS class names and internal store shape are _not_ public API.
   (`src/ai/prompt.ts`, `src/components/PromptPanel.tsx`).
 
 ### Changed
+
+- **The diagram, its Mermaid source, and the chat are visible at once.** The
+  side panel's three tabs are gone: the chat is the side panel (with the
+  inspector under it), and the Mermaid source is a resizable dock under the
+  canvas that can be collapsed to its header bar and dragged taller or shorter
+  (double-click resets; height remembered in `graph:code-dock`). The system
+  prompt moved to a Settings dialog opened from the toolbar's overflow menu.
+  The toolbar's two panel toggles are now panel icons — panel-left and
+  panel-right, filled while that panel is showing — rather than the words
+  "Shapes" and "Code" (`src/components/CodePanel.tsx`,
+  `src/components/SettingsDialog.tsx`, `src/components/Toolbar.tsx`,
+  `src/layoutStore.ts`, `src/App.tsx`).
 
 - **The Chat input spans the sidebar's full width, with its own height
   split.** Dragging the divider between the conversation and the input resizes
@@ -125,6 +180,21 @@ CSS class names and internal store shape are _not_ public API.
   provider, are gone with the edit path they served.
 
 ### Fixed
+
+- **Typing no longer rewinds the code editor.** A parse started after a
+  pause could finish after the next keystrokes and write its older snapshot
+  back over the editor — replacing the text and moving the caret to the top
+  left. Typing no longer starts a parse, and a check whose text changed while
+  it was running is discarded instead of applied (`src/store.ts`).
+
+- **Switching side-panel tabs keeps what was typed.** The Generate composer
+  and the Prompt tab held their half-typed text in component state, and those
+  tabs are mounted only while shown — so typing a request, looking at the
+  Mermaid source (or copying a block from it) and coming back found an empty
+  input. The draft now lives in the store, stashed under the document like
+  its conversation thread: each document keeps its own draft, and returning
+  to a tab brings the typed text back (`aiDraft` in `src/store.ts`, `draft`
+  in `src/ai/prompt.ts`).
 
 - **Opening an answer in a new tab keeps the conversation.** The thread used
   to be dropped whenever a different document came on screen, so the tab a

@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { DEFAULT_SYSTEM_PROMPT, useAiPrompt } from "../ai/prompt";
 import { useT } from "../i18n";
 
@@ -17,7 +16,10 @@ export function PromptPanel() {
   const setPrompt = useAiPrompt((s) => s.setPrompt);
   const resetPrompt = useAiPrompt((s) => s.resetPrompt);
   const t = useT();
-  const [draft, setDraft] = useState(prompt);
+  // The half-typed prompt lives in the store: the tab is mounted only while
+  // shown, and component state would forget it on every switch away and back.
+  const draft = useAiPrompt((s) => s.draft);
+  const setDraft = useAiPrompt((s) => s.setDraft);
   const isDefault = prompt === DEFAULT_SYSTEM_PROMPT;
   const dirty = draft !== prompt;
   const save = () => {

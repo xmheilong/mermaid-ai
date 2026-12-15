@@ -2,15 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { en } from "../i18n/en";
-import { DEFAULT_SYSTEM_PROMPT, useAiPrompt } from "../ai/prompt";
 import { useLayoutStore } from "../layoutStore";
+import { useGraphStore } from "../store";
 import { CodePanel } from "./CodePanel";
 
 // CodeMirror wants a real layout to mount into.
 vi.mock("./CodeEditor", () => ({ CodeEditor: () => <div data-testid="editor" /> }));
-// The chat brings its engines and their forms; the panel's tab switching is
-// what is under test.
-vi.mock("./AiPanel", () => ({ AiPanel: () => <div data-testid="chat" /> }));
 // Mermaid is ~2 MB and draws by measuring text, which jsdom cannot do.
 vi.mock("./MermaidPreview", () => ({
   MermaidPreview: () => <div data-testid="preview" />,
@@ -19,87 +16,51 @@ vi.mock("./MermaidPreview", () => ({
 afterEach(cleanup);
 
 beforeEach(() => {
-  useAiPrompt.setState({ prompt: DEFAULT_SYSTEM_PROMPT });
-  useLayoutStore.setState({ sourceTab: "code" });
+  useLayoutStore.setState({ codeOpen: true, codeHeight: null });
 });
 
 /**
- * The panel is three tabs now: the Mermaid source, the chat, and the prompt
- * the chat asks with. The preview and outline tabs were removed — the canvas
- * is the picture, and the outline was a second rendering of what the source
- * already says.
+ * The Mermaid source is a dock under the canvas now: it can be collapsed to
+ * its header bar and grown back, and it no longer shares the side panel with
+ * the chat.
  */
-describe("the source panel's tabs", () => {
-  it("offers the Mermaid source, the chat, and the prompt", () => {
+describe("the code dock", () => {
+  it("shows the editor without a tab strip", () => {
     render(<CodePanel />);
-    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
-      en["panel.tabCode"],
-      en["ai.tab"],
-      en["prompt.tab"],
-    ]);
+    expect(screen.getByTestId("editor")).toBeTruthy();
+    expect(screen.queryAllByRole("tab")).toEqual([]);
   });
 
-  it("swaps the editor for the chat", async () => {
+  it("collapses the editor and opens it again", async () => {
     const user = userEvent.setup();
     render(<CodePanel />);
     expect(screen.getByTestId("editor")).toBeTruthy();
 
-    await user.click(screen.getByRole("tab", { name: en["ai.tab"] }));
-    expect(await screen.findByTestId("chat")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: en["panel.collapseCode"] }));
     expect(screen.queryByTestId("editor")).toBeNull();
-  });
 
-  it("comes back to the source", async () => {
-    const user = userEvent.setup();
-    render(<CodePanel />);
-    await user.click(screen.getByRole("tab", { name: en["ai.tab"] }));
-    await screen.findByTestId("chat");
-
-    await user.click(screen.getByRole("tab", { name: en["panel.tabCode"] }));
+    await user.click(screen.getByRole("button", { name: en["panel.expandCode"] }));
     expect(screen.getByTestId("editor")).toBeTruthy();
-    expect(screen.queryByTestId("chat")).toBeNull();
   });
 
-  it("edits the prompt the chat asks with and restores the default", async () => {
+  it("remembers the collapsed state in the layout store", async () => {
     const user = userEvent.setup();
     render(<CodePanel />);
-    await user.click(screen.getByRole("tab", { name: en["prompt.tab"] }));
-
-    const field = screen.getByLabelText(en["prompt.label"]) as HTMLTextAreaElement;
-    expect(field.value).toBe(DEFAULT_SYSTEM_PROMPT);
-    const reset = screen.getByRole("button", {
-      name: en["prompt.default"],
-    }) as HTMLButtonElement;
-    const save = screen.getByRole("button", { name: en["prompt.save"] }) as HTMLButtonElement;
-    expect(reset.disabled).toBe(true);
-    expect(save.disabled).toBe(true);
-
-    await user.clear(field);
-    await user.type(field, "Answer in one word.");
-    // Typed text stays a draft until Save: the next turn still sees the old
-    // prompt, and Save is the control that commits it.
-    expect(useAiPrompt.getState().prompt).toBe(DEFAULT_SYSTEM_PROMPT);
-    expect(save.disabled).toBe(false);
-    expect(reset.disabled).toBe(false);
-
-    await user.click(save);
-    expect(useAiPrompt.getState().prompt).toBe("Answer in one word.");
-    expect(localStorage.getItem("graph:ai-prompt")).toBe("Answer in one word.");
-    expect(save.disabled).toBe(true);
-
-    await user.click(reset);
-    expect(field.value).toBe(DEFAULT_SYSTEM_PROMPT);
-    expect(useAiPrompt.getState().prompt).toBe(DEFAULT_SYSTEM_PROMPT);
-    expect(localStorage.getItem("graph:ai-prompt")).toBeNull();
+    await user.click(screen.getByRole("button", { name: en["panel.collapseCode"] }));
+    expect(useLayoutStore.getState().codeOpen).toBe(false);
+    expect(JSON.parse(localStorage.getItem("graph:code-dock") ?? "{}")).toEqual({
+      open: false,
+      height: null,
+    });
   });
 });
 
 /**
  * The Preview tab is gone, but Mermaid's own rendering of a wide diagram is
- * still the way out of the column: the expand button opens it over the panel.
+ * still the way out of the dock: the expand button opens it over the panel.
  */
 describe("the expanded preview", () => {
-  it("opens over the Mermaid tab and closes again", async () => {
+  it("opens over the code dock and closes again", async () => {
     const user = userEvent.setup();
     render(<CodePanel />);
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -110,5 +71,21 @@ describe("the expanded preview", () => {
 
     await user.click(screen.getByRole("button", { name: en["common.close"] }));
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("the editor bar", () => {
+  it("has a Check button that asks the store to check the code", async () => {
+    const original = useGraphStore.getState().checkCode;
+    const checkCode = vi.fn(async () => {});
+    useGraphStore.setState({ checkCode });
+    try {
+      const user = userEvent.setup();
+      render(<CodePanel />);
+      await user.click(screen.getByRole("button", { name: en["editor.check"] }));
+      expect(checkCode).toHaveBeenCalledTimes(1);
+    } finally {
+      useGraphStore.setState({ checkCode: original });
+    }
   });
 });

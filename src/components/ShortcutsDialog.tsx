@@ -45,6 +45,7 @@ const GROUPS: Array<{ title: MessageKey; rows: Array<[string, MessageKey]> }> = 
     // their own group rather than filed under Edit.
     title: "shortcuts.editor",
     rows: [
+      ["Ctrl+Shift+Enter", "editor.checkCommand"],
       ["Shift+Alt+F", "editor.formatCommand"],
       ["Ctrl+= / Ctrl+-", "editor.fontSize"],
       ["Ctrl+0", "editor.fontReset"],

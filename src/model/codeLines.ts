@@ -150,6 +150,88 @@ export interface LineElements {
 
 const NO_ELEMENTS: LineElements = { nodes: [], edges: [] };
 
+/** One literal search hit in the source, as offsets into the document. */
+export interface SearchMatch {
+  from: number;
+  to: number;
+}
+
+/** The canvas elements the code search's hits stand for. */
+export interface SearchElements {
+  /** Elements written on any line a match falls on. */
+  nodes: string[];
+  edges: string[];
+  /** Elements written on the current match's line. */
+  currentNodes: string[];
+  currentEdges: string[];
+}
+
+/** Offsets where each line of `code` begins, for turning a match into a line. */
+function lineStarts(code: string): number[] {
+  const starts = [0];
+  for (let i = 0; i < code.length; i += 1) {
+    if (code.charCodeAt(i) === 10) starts.push(i + 1);
+  }
+  return starts;
+}
+
+/** The 0-based line holding `offset`, by binary search over the starts. */
+function lineAtOffset(starts: readonly number[], offset: number): number {
+  let low = 0;
+  let high = starts.length - 1;
+  while (low < high) {
+    const mid = (low + high + 1) >> 1;
+    if (starts[mid] <= offset) low = mid;
+    else high = mid - 1;
+  }
+  return low;
+}
+
+/**
+ * The canvas elements the code search's matches correspond to.
+ *
+ * Every match is placed on its source line and asked what that line writes,
+ * through the same backward mapping a caret uses — so a hit on a node's
+ * declaration lights that box, a hit on `A --> B` lights that connection, and
+ * a hit on a header, comment or metadata line lights nothing. The current
+ * match is returned apart from the rest so the canvas can pick it out the way
+ * the editor's own match ring does.
+ */
+export function elementsForMatches(
+  code: string,
+  matches: ReadonlyArray<SearchMatch>,
+  current: number,
+  nodes: readonly SelectedNode[],
+  edges: readonly LineEdge[],
+): SearchElements {
+  if (matches.length === 0) {
+    return { nodes: [], edges: [], currentNodes: [], currentEdges: [] };
+  }
+  const starts = lineStarts(code);
+  const active = Math.max(0, Math.min(current, matches.length - 1));
+  const allNodes = new Set<string>();
+  const allEdges = new Set<string>();
+  const currentNodes = new Set<string>();
+  const currentEdges = new Set<string>();
+  matches.forEach((match, index) => {
+    const found = elementsAtLine(code, lineAtOffset(starts, match.from), nodes, edges);
+    for (const id of found.nodes) {
+      allNodes.add(id);
+      if (index === active) currentNodes.add(id);
+    }
+    for (const id of found.edges) {
+      allEdges.add(id);
+      if (index === active) currentEdges.add(id);
+    }
+  });
+  return {
+    nodes: [...allNodes],
+    edges: [...allEdges],
+    currentNodes: [...currentNodes],
+    currentEdges: [...currentEdges],
+  };
+}
+
 interface LineIndex {
   code: string;
   nodes: readonly SelectedNode[];

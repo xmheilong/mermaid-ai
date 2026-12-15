@@ -26,6 +26,7 @@ import { create } from "zustand";
  */
 const STORAGE_KEY = "graph:layout";
 const PANELS_KEY = "graph:panels";
+const CODE_KEY = "graph:code-dock";
 
 /**
  * The stylesheet's drawer breakpoint (`@media (max-width: 900px)`), asked in
@@ -68,8 +69,15 @@ export function clampSideWidth(px: number, viewport = window.innerWidth): number
   return Math.round(Math.min(Math.max(px, MIN_SIDE_WIDTH), max));
 }
 
-/** Which of the side panel's tabs is showing. */
-export type SourceTab = "code" | "generate" | "prompt";
+/** The code dock's own floor, about three lines and its header bar. */
+export const MIN_CODE_HEIGHT = 120;
+/** What the canvas (and its chrome) keeps however tall the code dock gets. */
+const MIN_CANVAS_HEIGHT = 220;
+
+export function clampCodeHeight(px: number, viewport = window.innerHeight): number {
+  const max = Math.max(MIN_CODE_HEIGHT, viewport - MIN_CANVAS_HEIGHT);
+  return Math.round(Math.min(Math.max(px, MIN_CODE_HEIGHT), max));
+}
 
 interface LayoutState {
   /** The palette column above the breakpoint; its drawer below it. */
@@ -79,22 +87,29 @@ interface LayoutState {
   /** User-chosen width in px, or null to follow the stylesheet. */
   sideWidth: number | null;
   /**
-   * The side panel's active tab.
-   *
-   * Held here rather than inside the panel because the inspector is its
-   * sibling: the diagram's own properties are shown under the Mermaid tab
-   * and nowhere else, so the two need to agree on which tab is showing.
+   * The element whose inspector was opened explicitly (double-click or
+   * Rename) while the `showInspector` preference is off. Transient: it is
+   * never written to storage and only covers that one element.
    */
-  sourceTab: SourceTab;
+  inspectorPeek: string | null;
+  /** Whether the Mermaid code dock under the canvas is expanded. */
+  codeOpen: boolean;
+  /** User-chosen height of the code dock in px, or null for the stylesheet. */
+  codeHeight: number | null;
   togglePalette: () => void;
   toggleSide: () => void;
+  toggleCode: () => void;
+  setCodeOpen: (open: boolean) => void;
   closeDrawers: () => void;
   setSideWidth: (px: number) => void;
   resetSideWidth: () => void;
-  setSourceTab: (tab: SourceTab) => void;
+  setInspectorPeek: (id: string | null) => void;
+  setCodeHeight: (px: number) => void;
+  resetCodeHeight: () => void;
 }
 
 type Panels = Pick<LayoutState, "paletteOpen" | "sideOpen">;
+type CodeDock = Pick<LayoutState, "codeOpen" | "codeHeight">;
 
 function load(): number | null {
   try {
@@ -154,10 +169,39 @@ function initialPanels(): Panels {
   return loadPanels() ?? { paletteOpen: true, sideOpen: true };
 }
 
+function loadCodeDock(): CodeDock {
+  try {
+    const raw = localStorage.getItem(CODE_KEY);
+    if (!raw) return { codeOpen: true, codeHeight: null };
+    const value = JSON.parse(raw) as { open?: unknown; height?: unknown };
+    return {
+      codeOpen: value.open !== false,
+      codeHeight:
+        typeof value.height === "number" && Number.isFinite(value.height) ? value.height : null,
+    };
+  } catch {
+    return { codeOpen: true, codeHeight: null };
+  }
+}
+
+function persistCodeDock(dock: CodeDock) {
+  try {
+    if (dock.codeOpen && dock.codeHeight === null) localStorage.removeItem(CODE_KEY);
+    else
+      localStorage.setItem(
+        CODE_KEY,
+        JSON.stringify({ open: dock.codeOpen, height: dock.codeHeight }),
+      );
+  } catch {
+    // Storage unavailable; the dock still holds for this session.
+  }
+}
+
 export const useLayoutStore = create<LayoutState>((set, get) => ({
   ...initialPanels(),
   sideWidth: load(),
-  sourceTab: "code",
+  inspectorPeek: null,
+  ...loadCodeDock(),
   togglePalette: () => {
     const narrow = drawers();
     const paletteOpen = !get().paletteOpen;
@@ -172,6 +216,15 @@ export const useLayoutStore = create<LayoutState>((set, get) => ({
     set({ paletteOpen, sideOpen });
     if (!narrow) persistPanels({ paletteOpen, sideOpen });
   },
+  toggleCode: () => {
+    const codeOpen = !get().codeOpen;
+    set({ codeOpen });
+    persistCodeDock({ codeOpen, codeHeight: get().codeHeight });
+  },
+  setCodeOpen: (codeOpen) => {
+    set({ codeOpen });
+    persistCodeDock({ codeOpen, codeHeight: get().codeHeight });
+  },
   closeDrawers: () => set({ paletteOpen: false, sideOpen: false }),
   setSideWidth: (px) => {
     const width = clampSideWidth(px);
@@ -182,7 +235,16 @@ export const useLayoutStore = create<LayoutState>((set, get) => ({
     set({ sideWidth: null });
     persist(null);
   },
-  setSourceTab: (sourceTab) => set({ sourceTab }),
+  setInspectorPeek: (inspectorPeek) => set({ inspectorPeek }),
+  setCodeHeight: (px) => {
+    const codeHeight = clampCodeHeight(px);
+    set({ codeHeight });
+    persistCodeDock({ codeOpen: get().codeOpen, codeHeight });
+  },
+  resetCodeHeight: () => {
+    set({ codeHeight: null });
+    persistCodeDock({ codeOpen: get().codeOpen, codeHeight: null });
+  },
 }));
 
 /**

@@ -104,9 +104,8 @@ describe("switching documents", () => {
   });
 
   it("does not carry text typed in one document into the next", async () => {
-    // Typing is read back after a short pause. Switching document within it
-    // let the read-back run anyway, for whichever document was active by
-    // then: it overtook that document's load and saved the other's text in.
+    // Typing saves to its own document at once. Switching must not let
+    // anything left over from the old document land in the next one.
     await boot();
     const [first] = documentList();
     await useGraphStore.getState().applyCode(FLOWCHART, { record: false });

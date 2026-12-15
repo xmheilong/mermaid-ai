@@ -1,9 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { clampSideWidth, MIN_SIDE_WIDTH, useLayoutStore } from "./layoutStore";
+import {
+  clampCodeHeight,
+  clampSideWidth,
+  MIN_CODE_HEIGHT,
+  MIN_SIDE_WIDTH,
+  useLayoutStore,
+} from "./layoutStore";
 
 beforeEach(() => {
   localStorage.clear();
-  useLayoutStore.setState({ sideWidth: null, paletteOpen: false, sideOpen: false });
+  useLayoutStore.setState({
+    sideWidth: null,
+    paletteOpen: false,
+    sideOpen: false,
+    codeOpen: true,
+    codeHeight: null,
+  });
 });
 
 describe("side panel width", () => {
@@ -113,5 +125,47 @@ describe("panel visibility", () => {
     } finally {
       restore();
     }
+  });
+});
+
+/**
+ * The code dock under the canvas: open by default, collapsible, and its
+ * dragged height remembered with the same "null means the stylesheet" rule as
+ * the side panel's width.
+ */
+describe("code dock", () => {
+  it("starts open and at the stylesheet's height", () => {
+    expect(useLayoutStore.getState().codeOpen).toBe(true);
+    expect(useLayoutStore.getState().codeHeight).toBeNull();
+  });
+
+  it("remembers a collapsed dock and clears the key when reopened", () => {
+    useLayoutStore.getState().toggleCode();
+    expect(useLayoutStore.getState().codeOpen).toBe(false);
+    expect(JSON.parse(localStorage.getItem("graph:code-dock") ?? "{}")).toEqual({
+      open: false,
+      height: null,
+    });
+    useLayoutStore.getState().toggleCode();
+    expect(useLayoutStore.getState().codeOpen).toBe(true);
+    expect(localStorage.getItem("graph:code-dock")).toBeNull();
+  });
+
+  it("remembers a dragged height and resets it", () => {
+    useLayoutStore.getState().setCodeHeight(260);
+    expect(useLayoutStore.getState().codeHeight).toBe(260);
+    expect(JSON.parse(localStorage.getItem("graph:code-dock") ?? "{}")).toEqual({
+      open: true,
+      height: 260,
+    });
+    useLayoutStore.getState().resetCodeHeight();
+    expect(useLayoutStore.getState().codeHeight).toBeNull();
+    expect(localStorage.getItem("graph:code-dock")).toBeNull();
+  });
+
+  it("clamps the dock between its floor and the canvas's minimum", () => {
+    expect(clampCodeHeight(10, 1440)).toBe(MIN_CODE_HEIGHT);
+    expect(clampCodeHeight(2000, 1440)).toBe(1220);
+    expect(clampCodeHeight(300, 1440)).toBe(300);
   });
 });
