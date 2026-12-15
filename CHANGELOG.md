@@ -28,6 +28,17 @@ CSS class names and internal store shape are _not_ public API.
 
 ### Added
 
+- **The desktop app borrows CodeBuddy and OpenCode sessions too.** The ACP
+  client the VS Code extension carried (`extensions/vscode/src/acp.ts`,
+  `opencode.ts`) now lives in the shared host bundle
+  (`src/ai/acpHost.ts`, exported as `AcpHost` from `dist-host/ai-host.cjs`),
+  so the desktop shell answers the same way: its preload and main process
+  expose the five `acp*` calls, the Generate panel lists the conversations by
+  project, and a chosen one is remembered per document in
+  `acp-choices.json` under userData. A desktop conversation defaults to the
+  folder of the open file (`MERMAID_MCP_CANVAS_CODEBUDDY_COMMAND`,
+  `MERMAID_MCP_CANVAS_OPENCODE_COMMAND` and
+  `MERMAID_MCP_CANVAS_OPENCODE_MODEL` cover the extension's settings).
 - **The Generate panel borrows OpenCode too.** OpenCode's CLI speaks the same
   ACP the CodeBuddy bridge already used (`opencode acp`), so the second engine
   is a second launch spec rather than a second client: the picker lists every

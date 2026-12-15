@@ -285,14 +285,17 @@ choose.
   machine or service-account identities, DPoP), AWS Signature V4 or a client
   certificate. Secrets stay in the OS keychain or VS Code's secret storage;
   the page never holds one.
-- **The CodeBuddy session**, in the VS Code extension — the CodeBuddy window
-  you are already signed in to, over ACP. The panel lists each open window's
-  conversations, grouped by project, and the turn goes into the one you pick;
-  no key and no model to choose.
-- **The OpenCode session**, in the VS Code extension — the conversations in
-  your OpenCode store, over ACP, grouped by project. A new conversation uses
-  OpenCode's own default model; name one with the
-  `mermaid-mcp-canvas.opencodeModel` setting (e.g. `agnes/agnes-3.0-flash`).
+- **The CodeBuddy session**, in the desktop app and the VS Code extension — the
+  CodeBuddy window you are already signed in to, over ACP. The panel lists each
+  open window's conversations, grouped by project, and the turn goes into the
+  one you pick; no key and no model to choose.
+- **The OpenCode session**, in the desktop app and the VS Code extension — the
+  conversations in your OpenCode store, over ACP, grouped by project. A new
+  conversation uses OpenCode's own default model; name one with the
+  `mermaid-mcp-canvas.opencodeModel` setting (e.g. `agnes/agnes-3.0-flash`), or
+  with `MERMAID_MCP_CANVAS_OPENCODE_MODEL` in the desktop app (CLI paths can be
+  named with `MERMAID_MCP_CANVAS_CODEBUDDY_COMMAND` /
+  `MERMAID_MCP_CANVAS_OPENCODE_COMMAND`).
 
 Setup, the CORS settings the web version needs, and where secrets go:
 [docs/generate.md](docs/generate.md).
@@ -353,9 +356,10 @@ when it changes.
 There is **no MCP server and no listening port**. The reason is simple: write
 access to the canvas is yours alone.
 
-- In VS Code, choose the **CodeBuddy session** or **OpenCode session** engine:
-  a turn hands the current Mermaid source to that agent and its answer comes
-  back into the conversation — its words, plus the diagram it suggests
+- In the desktop app or VS Code, choose the **CodeBuddy session** or
+  **OpenCode session** engine: a turn hands the current Mermaid source to that
+  agent and its answer comes back into the conversation — its words, plus the
+  diagram it suggests
   (read-only preview). Copy the code and change what you like. The picker above
   the composer lists the conversations by project; the one you choose is
   remembered for this document, and you can also start a new one or follow the

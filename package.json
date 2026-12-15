@@ -90,6 +90,7 @@
     "test:e2e:ai": "tsx tests/e2e-ai.mts",
     "test:e2e:ai-server": "tsx tests/e2e-ai-server.mts",
     "test:e2e:desktop-ai": "tsx tests/e2e-desktop-ai.mts",
+    "test:e2e:desktop-acp": "tsx tests/e2e-desktop-acp.mts",
     "test:e2e:desktop-oauth": "tsx tests/e2e-desktop-oauth.mts",
     "test:e2e:desktop-machine": "tsx tests/e2e-desktop-machine.mts",
     "test:e2e:desktop-vault": "tsx tests/e2e-desktop-vault.mts",

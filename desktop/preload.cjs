@@ -127,6 +127,20 @@ contextBridge.exposeInMainWorld("mermaidMcpCanvas", {
     /** @param {string} id */
     vaultAuthorized: (id) =>
       ipcRenderer.invoke("mermaid-mcp-canvas:ai-vault-authorized", { id }),
+    /** @param {"codebuddy" | "opencode"} [engine] */
+    acpStatus: (engine) => ipcRenderer.invoke("mermaid-mcp-canvas:ai-acp-status", { engine }),
+    /** @param {"codebuddy" | "opencode"} [engine] */
+    acpSessions: (engine) =>
+      ipcRenderer.invoke("mermaid-mcp-canvas:ai-acp-sessions", { engine }),
+    /** @param {unknown} choice @param {"codebuddy" | "opencode"} [engine] */
+    acpChoose: (choice, engine) =>
+      ipcRenderer.invoke("mermaid-mcp-canvas:ai-acp-choose", { engine, choice }),
+    /** @param {string} requestId @param {unknown[]} messages @param {"codebuddy" | "opencode"} [engine] */
+    acpChat: (requestId, messages, engine) =>
+      ipcRenderer.invoke("mermaid-mcp-canvas:ai-acp-chat", { engine, requestId, messages }),
+    /** @param {string} requestId @param {"codebuddy" | "opencode"} [engine] */
+    acpCancel: (requestId, engine) =>
+      ipcRenderer.send("mermaid-mcp-canvas:ai-acp-cancel", { engine, requestId }),
     /** @param {(event: unknown) => void} callback @returns {() => void} unsubscribe */
     onEvent: (callback) => {
       /** @param {Electron.IpcRendererEvent} _event @param {unknown} payload */

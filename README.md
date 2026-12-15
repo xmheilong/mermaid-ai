@@ -225,11 +225,12 @@ Mermaid MCP Canvas 不自带模型也不运营服务，Generate 用你自己选�
   OpenAI / AI Foundry、Amazon Bedrock 或 Google Vertex AI，支持 key、OAuth（浏览器、
   设备码、机器或服务账号身份、DPoP）、AWS Signature V4 或客户端证书。密钥留在系统
   钥匙串或 VS Code 的 secret storage；页面永远不持有密钥。
-- **CodeBuddy 会话**，VS Code 扩展里 —— 借用你已经登录的 CodeBuddy 窗口，走 ACP；
+- **CodeBuddy 会话**，桌面应用和 VS Code 扩展里 —— 借用你已经登录的 CodeBuddy 窗口，走 ACP；
   面板按项目列出每个窗口的对话，你选哪条它就写进哪条，不需要 key，也不需要选模型。
-- **OpenCode 会话**，VS Code 扩展里 —— 同样走 ACP，借 OpenCode 里已有的对话，列表按项目
+- **OpenCode 会话**，桌面应用和 VS Code 扩展里 —— 同样走 ACP，借 OpenCode 里已有的对话，列表按项目
   分组。新开的对话用 OpenCode 自己的默认模型；要指定就用 `mermaid-mcp-canvas.opencodeModel`
-  （例如 `agnes/agnes-3.0-flash`）。
+  （例如 `agnes/agnes-3.0-flash`），桌面端可用环境变量 `MERMAID_MCP_CANVAS_OPENCODE_MODEL`
+  （CLI 路径可用 `MERMAID_MCP_CANVAS_CODEBUDDY_COMMAND` / `MERMAID_MCP_CANVAS_OPENCODE_COMMAND` 指定）。
 
 配置方法、网页版需要的 CORS 设置、密钥存放在哪里：[docs/generate.md](docs/generate.md)。
 
@@ -282,7 +283,7 @@ Mermaid MCP Canvas 不自带模型也不运营服务，Generate 用你自己选�
 
 这里**没有 MCP 服务器，也没有常驻端口**。原因很简单：画布的写权限只在你手里。
 
-- VS Code 里把引擎选成 **CodeBuddy 会话**或 **OpenCode 会话**：一轮把当前的 Mermaid
+- 桌面应用或 VS Code 里把引擎选成 **CodeBuddy 会话**或 **OpenCode 会话**：一轮把当前的 Mermaid
   源码交给那个 agent，回答回到对话里——说明，加上它建议的那张图（只读预览）。代码块
   你可以自己复制、自己改。面板里的对话列表按项目分组，选中的那条会记在这张图上；
   也可以新开一条，或让它跟随最近的空闲对话。

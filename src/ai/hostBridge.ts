@@ -66,9 +66,9 @@ export interface HostAi {
   /** Which of a connection's vault secrets are authorized as they stand. */
   vaultAuthorized(id: string): Promise<string[]>;
   /**
-   * CodeBuddy's own agent, reached over ACP by the extension host
-   * (`extensions/vscode/src/acp.ts`). Absent in the desktop app, which has no
-   * IDE window to borrow a signed-in conversation from.
+   * CodeBuddy's own agent, reached over ACP by the host (`AcpHost` in
+   * `src/ai/acpHost.ts`, carried by both the desktop shell and the VS Code
+   * extension host). Absent in a plain browser tab.
    */
   acpStatus?(engine?: AcpEngine): Promise<{ available: boolean; detail: string }>;
   /** The conversations the picker can offer, grouped by the project that owns them. */

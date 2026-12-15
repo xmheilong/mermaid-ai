@@ -36,6 +36,14 @@ function fileArg(argv) {
  */
 let pendingFile;
 
+/**
+ * The file the page is editing, for the ACP engines: its folder is the
+ * default project of a new conversation, and its path names the stored
+ * conversation choice. Updated whenever the person opens or saves a file.
+ * @type {string | undefined}
+ */
+let currentFile;
+
 const FILTERS = [
   { name: "Mermaid diagram", extensions: ["mmd", "mermaid"] },
   { name: "All files", extensions: ["*"] },
@@ -310,7 +318,9 @@ function registerIpc() {
     if (!pendingFile) return null;
     const filePath = pendingFile;
     pendingFile = undefined; // hand it over exactly once
-    return readFile(filePath);
+    const payload = await readFile(filePath);
+    currentFile = filePath;
+    return payload;
   });
 
   ipcMain.handle("mermaid-mcp-canvas:show-open", async (event, arg) => {
@@ -325,7 +335,10 @@ function registerIpc() {
       ? await dialog.showOpenDialog(win, options)
       : await dialog.showOpenDialog(options);
     if (canceled || filePaths.length === 0) return null;
-    return readFile(filePaths[0]);
+    const file = filePaths[0];
+    const payload = await readFile(file);
+    currentFile = file;
+    return payload;
   });
 
   ipcMain.handle("mermaid-mcp-canvas:show-save", async (event, { defaultPath, content }) => {
@@ -336,6 +349,7 @@ function registerIpc() {
       : await dialog.showSaveDialog(options);
     if (canceled || !filePath) return null;
     await fsp.writeFile(filePath, content, "utf8");
+    currentFile = filePath;
     return filePath;
   });
 
@@ -450,6 +464,7 @@ if (!gotLock) {
       if (existing.isMinimized()) existing.restore();
       existing.focus();
       if (file) {
+        currentFile = file;
         void readFile(file).then((payload) =>
           existing.webContents.send("mermaid-mcp-canvas:open-file", payload),
         );
@@ -461,7 +476,12 @@ if (!gotLock) {
 
   void app.whenReady().then(() => {
     registerIpc();
-    registerAiIpc();
+    const documents = app.getPath("documents");
+    const fallbackFolder = fs.existsSync(documents) ? documents : app.getPath("home");
+    registerAiIpc({
+      folder: () => (currentFile ? path.dirname(currentFile) : fallbackFolder),
+      document: () => currentFile ?? "untitled",
+    });
     createWindow(fileArg(process.argv.slice(1)));
     app.on("activate", () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();

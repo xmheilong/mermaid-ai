@@ -16,7 +16,8 @@ Mermaid MCP Canvas does not ship or host a model. Generate uses one **you** choo
 | --------------------- | --------------------------------------------------------------------- | ------------------------ |
 | **Local server**      | a model server on your own computer                                   | web, desktop, VS Code    |
 | **Remote service**    | a hosted model API you have an account with                           | desktop and VS Code only |
-| **CodeBuddy session** | a conversation in the CodeBuddy window you are signed in to, over ACP | the VS Code extension    |
+| **CodeBuddy session** | a conversation in the CodeBuddy window you are signed in to, over ACP | desktop and VS Code      |
+| **OpenCode session**  | a conversation in your OpenCode store, over ACP                       | desktop and VS Code      |
 
 Development builds also carry an experimental engine that runs a small model
 inside the browser tab. Release builds leave it out: no model small enough to
@@ -31,6 +32,10 @@ The OpenCode engine reads the conversations of your OpenCode store the same way,
 grouped by the folder each was started in. A conversation you pick keeps its own
 model; a **new** one uses OpenCode's default model, or the one named in the
 `mermaid-mcp-canvas.opencodeModel` setting (for example `agnes/agnes-3.0-flash`).
+In the desktop app the setting is replaced by the environment variables
+`MERMAID_MCP_CANVAS_OPENCODE_MODEL`, and the CLI paths can be named with
+`MERMAID_MCP_CANVAS_CODEBUDDY_COMMAND` or `MERMAID_MCP_CANVAS_OPENCODE_COMMAND`;
+otherwise the CLIs are looked for on `PATH`.
 If OpenCode has no credentials for that model, the panel says so instead of
 leaving the turn hanging.
 

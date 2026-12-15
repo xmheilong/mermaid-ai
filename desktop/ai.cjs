@@ -23,6 +23,15 @@ const fsp = require("node:fs/promises");
 
 /** @type {import("../src/ai/host/index").AiHost | null} */
 let host = null;
+/** @type {import("../src/ai/acpHost").AcpHost | null} */
+let acp = null;
+/** @type {{ folder: () => string, document: () => string } | null} */
+let acpOptions = null;
+/** @type {any} */
+let hostModule = null;
+/** @type {Record<string, unknown> | null} */
+let acpChoices = null;
+let acpChanging = Promise.resolve();
 
 function secretsFile() {
   return path.join(app.getPath("userData"), "ai-secrets.json");
@@ -206,18 +215,24 @@ async function askInWindow(text) {
   });
 }
 
+/** The shared host bundle, loaded on first use so a missing build fails loudly and late. */
+function loadHostModule() {
+  if (hostModule) return hostModule;
+  try {
+    hostModule = require(path.join(__dirname, "..", "dist-host", "ai-host.cjs"));
+  } catch {
+    throw new Error("dist-host/ai-host.cjs is missing: run `npm run build` first.");
+  }
+  return hostModule;
+}
+
 /**
  * The shared host, loaded on first use so a missing build fails loudly and late.
  * @returns {import("../src/ai/host/index").AiHost}
  */
 function aiHost() {
   if (host) return host;
-  let mod;
-  try {
-    mod = require(path.join(__dirname, "..", "dist-host", "ai-host.cjs"));
-  } catch {
-    throw new Error("dist-host/ai-host.cjs is missing: run `npm run build` first.");
-  }
+  const mod = loadHostModule();
   /** @type {import("../src/ai/host/index").AiHost} */
   const created = new mod.AiHost({
     fetch: /** @type {typeof fetch} */ ((input, init) => net.fetch(String(input), init)),
@@ -261,6 +276,89 @@ function aiHost() {
   return created;
 }
 
+/** Where a document's chosen ACP conversation is remembered, per engine and document. */
+function acpChoicesFile() {
+  return path.join(app.getPath("userData"), "acp-choices.json");
+}
+
+/** @returns {Promise<Record<string, unknown>>} */
+async function readAcpChoices() {
+  if (acpChoices) return acpChoices;
+  try {
+    const parsed = JSON.parse(await fsp.readFile(acpChoicesFile(), "utf8"));
+    acpChoices =
+      parsed && typeof parsed === "object" && !Array.isArray(parsed)
+        ? /** @type {Record<string, unknown>} */ (parsed)
+        : {};
+  } catch {
+    acpChoices = {};
+  }
+  return acpChoices;
+}
+
+/**
+ * One change at a time, each written before the next is made: two writes at
+ * once would race for the same file.
+ * @param {string} key
+ * @param {unknown} value
+ */
+function changeAcpChoice(key, value) {
+  const next = acpChanging.then(async () => {
+    const choices = await readAcpChoices();
+    if (value === undefined || value === null) delete choices[key];
+    else choices[key] = value;
+    const file = acpChoicesFile();
+    const temp = `${file}.tmp`;
+    await fsp.writeFile(temp, JSON.stringify(choices, null, 2), {
+      encoding: "utf8",
+      mode: 0o600,
+    });
+    await fsp.rename(temp, file);
+  });
+  acpChanging = next.catch(() => undefined);
+  return next;
+}
+
+/** @param {unknown} value @returns {"codebuddy" | "opencode"} */
+function acpEngine(value) {
+  return value === "opencode" ? "opencode" : "codebuddy";
+}
+
+/**
+ * Generate answered by CodeBuddy's or OpenCode's own agent over ACP
+ * (`src/ai/acpHost.ts`). The CLI is discovered on PATH unless the environment
+ * names one, and the chosen conversation is remembered per document.
+ * @returns {import("../src/ai/acpHost").AcpHost}
+ */
+function acpHost() {
+  if (acp) return acp;
+  const mod = loadHostModule();
+  const options = acpOptions ?? {
+    folder: () => app.getPath("home"),
+    document: () => "untitled",
+  };
+  /** @type {import("../src/ai/acpHost").AcpHost} */
+  const created = new mod.AcpHost({
+    folder: () => options.folder(),
+    document: () => options.document(),
+    command: (/** @type {"codebuddy" | "opencode"} */ engine) => {
+      const name =
+        engine === "opencode"
+          ? "MERMAID_MCP_CANVAS_OPENCODE_COMMAND"
+          : "MERMAID_MCP_CANVAS_CODEBUDDY_COMMAND";
+      return process.env[name]?.trim() || undefined;
+    },
+    opencodeModel: () => process.env.MERMAID_MCP_CANVAS_OPENCODE_MODEL?.trim() || undefined,
+    store: {
+      get: async (/** @type {string} */ key) => (await readAcpChoices())[key],
+      set: (/** @type {string} */ key, /** @type {unknown} */ value) =>
+        changeAcpChoice(key, value),
+    },
+  });
+  acp = created;
+  return created;
+}
+
 /**
  * Only the app's own page may drive this: it is loaded from a file, and a
  * frame from anywhere else (a navigation gone wrong, an injected iframe)
@@ -272,7 +370,16 @@ function fromApp(event) {
   return url.startsWith("file://");
 }
 
-function registerAiIpc() {
+/**
+ * @param {{ folder: () => string, document: () => string }} [options]
+ *   Where the page's document lives (for a new conversation) and how it is
+ *   named (for remembering a chosen one). Supplied by desktop/main.cjs.
+ */
+function registerAiIpc(options) {
+  acpOptions = options ?? {
+    folder: () => app.getPath("home"),
+    document: () => "untitled",
+  };
   ipcMain.handle("mermaid-mcp-canvas:ai-connections", async (event, list, locale) => {
     if (!fromApp(event)) return;
     await aiHost().setConnections(Array.isArray(list) ? list : [], locale);
@@ -339,6 +446,40 @@ function registerAiIpc() {
   ipcMain.handle("mermaid-mcp-canvas:ai-vault-authorized", async (event, { id }) => {
     if (!fromApp(event)) return [];
     return aiHost().vaultAuthorized(String(id));
+  });
+  // ACP: CodeBuddy's or OpenCode's own agent. Progress streams as
+  // `mermaid-mcp-canvas:ai-event` like a chat's text; the conversation and its
+  // login stay with that agent.
+  ipcMain.handle("mermaid-mcp-canvas:ai-acp-status", async (event, { engine }) => {
+    if (!fromApp(event)) return { available: false, detail: "No agent is available here." };
+    return acpHost().status(acpEngine(engine));
+  });
+  ipcMain.handle("mermaid-mcp-canvas:ai-acp-sessions", async (event, { engine }) => {
+    if (!fromApp(event)) throw new Error("No agent is available here.");
+    return acpHost().sessions(acpEngine(engine));
+  });
+  ipcMain.handle("mermaid-mcp-canvas:ai-acp-choose", async (event, { engine, choice }) => {
+    if (!fromApp(event)) return;
+    await acpHost().choose(acpEngine(engine), choice);
+  });
+  ipcMain.handle(
+    "mermaid-mcp-canvas:ai-acp-chat",
+    async (event, { engine, requestId, messages }) => {
+      if (!fromApp(event)) return;
+      const sender = event.sender;
+      await acpHost().chat(
+        acpEngine(engine),
+        String(requestId),
+        Array.isArray(messages) ? messages : [],
+        (e) => {
+          if (!sender.isDestroyed()) sender.send("mermaid-mcp-canvas:ai-event", e);
+        },
+      );
+    },
+  );
+  ipcMain.on("mermaid-mcp-canvas:ai-acp-cancel", (event, { engine, requestId }) => {
+    if (!fromApp(event)) return;
+    acpHost().cancel(acpEngine(engine), String(requestId));
   });
 }
 

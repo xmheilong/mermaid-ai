@@ -1,0 +1,228 @@
+import {
+  chmodSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import * as path from "node:path";
+import { afterAll, afterEach, describe, expect, it } from "vitest";
+import { AcpHost, type AcpChoiceStore } from "./acpHost";
+
+/**
+ * The shared ACP host both the desktop shell and the VS Code extension carry:
+ * which conversation a turn goes to, that a choice is remembered per document
+ * and engine, and that a vanished project is reported rather than sent
+ * somewhere else.
+ */
+
+const FAKE =
+  `#!${process.execPath}\n` +
+  String.raw`
+import { appendFileSync } from "node:fs";
+import { createInterface } from "node:readline";
+
+const log = (line) => {
+  if (process.env.FAKE_LOG) appendFileSync(process.env.FAKE_LOG, line + "\n");
+};
+const send = (message) => process.stdout.write(JSON.stringify(message) + "\n");
+const sessions = JSON.parse(process.env.FAKE_SESSIONS || "[]");
+const answer = process.env.FAKE_ANSWER || "";
+
+createInterface({ input: process.stdin }).on("line", (line) => {
+  let msg;
+  try {
+    msg = JSON.parse(line);
+  } catch {
+    return;
+  }
+  if (msg.method === "initialize") {
+    send({ jsonrpc: "2.0", id: msg.id, result: { protocolVersion: 1 } });
+    return;
+  }
+  if (msg.method === "session/list") {
+    send({ jsonrpc: "2.0", id: msg.id, result: { sessions } });
+    return;
+  }
+  if (msg.method === "session/load") {
+    log("load " + msg.params.sessionId);
+    send({ jsonrpc: "2.0", id: msg.id, result: { sessionId: msg.params.sessionId } });
+    return;
+  }
+  if (msg.method === "session/new") {
+    log("new");
+    send({ jsonrpc: "2.0", id: msg.id, result: { sessionId: "fresh" } });
+    return;
+  }
+  if (msg.method === "session/set_config_option") {
+    log("model " + msg.params.value);
+    send({ jsonrpc: "2.0", id: msg.id, result: {} });
+    return;
+  }
+  if (msg.method === "session/prompt") {
+    log("prompt " + msg.params.sessionId);
+    send({
+      jsonrpc: "2.0",
+      method: "session/update",
+      params: {
+        sessionId: msg.params.sessionId,
+        update: {
+          sessionUpdate: "agent_message_chunk",
+          content: { type: "text", text: answer },
+        },
+      },
+    });
+    send({ jsonrpc: "2.0", id: msg.id, result: { stopReason: "end_turn" } });
+  }
+});
+`;
+
+const directory = realpathSync(mkdtempSync(path.join(tmpdir(), "acp-host-test-")));
+const fake = path.join(directory, "fake-cli.mjs");
+writeFileSync(fake, FAKE);
+chmodSync(fake, 0o755);
+const savedEnv = { ...process.env };
+
+let seq = 0;
+
+afterEach(() => {
+  for (const key of ["FAKE_LOG", "FAKE_SESSIONS", "FAKE_ANSWER"]) {
+    if (savedEnv[key] === undefined) delete process.env[key];
+    else process.env[key] = savedEnv[key];
+  }
+});
+
+afterAll(() => {
+  try {
+    rmSync(directory, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  } catch {
+    // Windows can hold the fake CLI open for a moment; the temp directory is disposable.
+  }
+});
+
+interface TestStore extends AcpChoiceStore {
+  data: Map<string, unknown>;
+}
+
+function memoryStore(): TestStore {
+  const data = new Map<string, unknown>();
+  return {
+    data,
+    get: (key) => data.get(key),
+    set: (key, value) => {
+      if (value === undefined) data.delete(key);
+      else data.set(key, value);
+    },
+  };
+}
+
+function host(overrides: { folder?: string; document?: string; store?: TestStore } = {}) {
+  const store = overrides.store ?? memoryStore();
+  const folder = overrides.folder ?? directory;
+  const created = new AcpHost({
+    folder: () => folder,
+    document: () => overrides.document ?? "file:///tmp/diagram.mmd",
+    store,
+    command: () => fake,
+  });
+  return { acp: created, store };
+}
+
+describe("AcpHost", () => {
+  it("reports a CLI as found and names the OpenCode model a new conversation uses", async () => {
+    process.env.FAKE_LOG = path.join(directory, `log-${++seq}.txt`);
+    process.env.FAKE_SESSIONS = "[]";
+    process.env.FAKE_ANSWER = "flowchart TD\n  a --> b";
+    const store = memoryStore();
+    const acp = new AcpHost({
+      folder: () => directory,
+      document: () => "doc-new",
+      store,
+      command: () => fake,
+      opencodeModel: () => "agnes/agnes-3.0-flash",
+    });
+
+    expect(await acp.status("opencode")).toEqual({ available: true, detail: "" });
+    await acp.choose("opencode", "new");
+    const events: unknown[] = [];
+    await acp.chat("opencode", "r1", [{ role: "user", content: "add a step" }], (event) =>
+      events.push(event),
+    );
+
+    expect(events).toEqual([
+      { type: "ai:chunk", requestId: "r1", text: "flowchart TD\n  a --> b" },
+      { type: "ai:done", requestId: "r1", text: "flowchart TD\n  a --> b" },
+    ]);
+    const log = readFileSync(process.env.FAKE_LOG, "utf8");
+    expect(log).toContain("model agnes/agnes-3.0-flash");
+    expect(log).toContain("prompt fresh");
+    expect(store.data.get("mermaid-mcp-canvas.acpChoice:opencode:doc-new")).toEqual({
+      folder: directory,
+      mode: "session",
+      sessionId: "fresh",
+    });
+  });
+
+  it("groups OpenCode conversations by folder and remembers the chosen one", async () => {
+    const other = path.join(directory, "other-project");
+    process.env.FAKE_SESSIONS = JSON.stringify([
+      {
+        sessionId: "one",
+        title: "first",
+        cwd: directory,
+        updatedAt: "2026-01-01T00:00:00.000Z",
+      },
+      { sessionId: "two", title: "second", cwd: other, updatedAt: "2026-01-02T00:00:00.000Z" },
+      { sessionId: "three", title: "third", cwd: directory, running: true },
+    ]);
+    const { acp, store } = host({ document: "doc-list" });
+
+    const listed = await acp.sessions("opencode");
+    expect(listed.choice).toBeNull();
+    expect(listed.projects.map((p) => p.folder)).toEqual([other, directory]);
+    expect(listed.projects[1].sessions.map((s) => s.sessionId)).toEqual(["one", "three"]);
+
+    await acp.choose("opencode", { folder: directory, sessionId: "one" });
+    expect(store.data.get("mermaid-mcp-canvas.acpChoice:opencode:doc-list")).toEqual({
+      folder: directory,
+      mode: "session",
+      sessionId: "one",
+    });
+
+    const after = await acp.sessions("opencode");
+    expect(after.choice).toEqual({ folder: directory, sessionId: "one" });
+
+    await acp.choose("opencode", "auto");
+    expect((await acp.sessions("opencode")).choice).toBeNull();
+  });
+
+  it("refuses a chosen conversation whose project folder is gone", async () => {
+    const gone = mkdtempSync(path.join(tmpdir(), "acp-gone-"));
+    const { acp } = host({ document: "doc-gone" });
+    await acp.choose("opencode", { folder: gone, sessionId: "one" });
+    rmSync(gone, { recursive: true, force: true });
+
+    const events: unknown[] = [];
+    await acp.chat("opencode", "r2", [{ role: "user", content: "hi" }], (e) => events.push(e));
+    expect(events).toEqual([
+      { type: "ai:error", requestId: "r2", reason: "folder-gone", detail: "" },
+    ]);
+  });
+
+  it("answers through CodeBuddy's CLI when no conversation is chosen", async () => {
+    process.env.FAKE_SESSIONS = "[]";
+    process.env.FAKE_ANSWER = "flowchart LR\n  x --> y";
+    const { acp } = host({ document: "doc-codebuddy" });
+
+    const events: unknown[] = [];
+    await acp.chat("codebuddy", "r3", [{ role: "user", content: "add a node" }], (e) =>
+      events.push(e),
+    );
+    expect(events).toEqual([
+      { type: "ai:chunk", requestId: "r3", text: "flowchart LR\n  x --> y" },
+      { type: "ai:done", requestId: "r3", text: "flowchart LR\n  x --> y" },
+    ]);
+  });
+});
