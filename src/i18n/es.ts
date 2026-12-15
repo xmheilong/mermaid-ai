@@ -654,12 +654,27 @@ export const messages: Messages = {
     "Arrastra para cambiar el tamaño del cuadro de entrada; doble clic para restablecer",
   "prompt.tab": "Prompt",
   "prompt.hint":
-    "La instrucción del sistema que el chat envía antes de cada solicitud. Cámbiala para orientar cómo se responden las preguntas; si queda vacía, se usa la predeterminada. Se aplica a la próxima solicitud.",
+    "La instrucción del sistema que el chat envía antes de cada solicitud, una por modo. Cámbiala para orientar cómo se responde en ese modo; si queda vacía, se usa la predeterminada del modo. Se aplica a la próxima solicitud.",
   "prompt.label": "Instrucción del sistema",
   "prompt.default": "Predeterminado",
-  "prompt.defaultHint": "Restaurar la instrucción predeterminada",
+  "prompt.defaultHint": "Restaurar la instrucción predeterminada de este modo",
   "prompt.save": "Guardar",
-  "prompt.saveHint": "Guardar esta instrucción para la próxima solicitud",
+  "prompt.saveHint": "Guardar esta instrucción para la próxima solicitud en este modo",
+  "prompt.modes": "Modo de instrucción",
+  "prompt.mode.execute": "Hazlo tú",
+  "prompt.mode.co-create": "Pensar juntos",
+  "prompt.mode.teach": "Enséñame",
+  "prompt.mode.review": "Revisarlo",
+  "prompt.mode.custom": "Personalizado",
+  "prompt.modeHint.execute":
+    "La IA termina el trabajo: un diagrama completo listo para aplicar, con notas breves",
+  "prompt.modeHint.co-create":
+    "La IA ofrece opciones y su contrapartida; tú eliges y se decanta por una",
+  "prompt.modeHint.teach": "La IA lo explica paso a paso; tú haces el cambio",
+  "prompt.modeHint.review":
+    "El diagrama está cerrado: la IA solo encuentra problemas y sugiere arreglos",
+  "prompt.modeHint.custom": "Tus propias palabras; la instrucción integrada si está vacía",
+  "ai.mode": "Modo de instrucción",
   "ai.vaultAuthorize": "Autorizar…",
   "ai.vaultAuthorizedYes": "Autorizado: Mermaid-AI puede enviarlo a este servicio.",
   "ai.vaultAuthorizedNo":

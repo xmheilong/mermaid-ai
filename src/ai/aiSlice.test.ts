@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useGraphStore } from "../store";
 import { fakeProvider } from "./fake";
 import { splitAnswer } from "./answer";
-import { DEFAULT_SYSTEM_PROMPT, useAiPrompt } from "./prompt";
+import { DEFAULT_SYSTEM_PROMPT, PROMPT_PRESETS, useAiPrompt } from "./prompt";
 import { DEFAULT_AI_MODEL } from "./types";
 
 const START = "flowchart TD\n  a[Start] --> b[Done]\n";
@@ -111,9 +111,13 @@ describe("the Generate conversation slice", () => {
     expect(turns.map((t) => t.id)).toEqual([...new Set(turns.map((t) => t.id))]);
   });
 
-  it("sends the prompt edited in the Prompt tab with the next turn", async () => {
+  it("sends the prompt edited for a mode with the next turn in that mode", async () => {
     const generate = vi.spyOn(fakeProvider, "generate");
-    useAiPrompt.setState({ prompt: "Answer as a terse checklist." });
+    const prompts = {
+      ...useAiPrompt.getState().prompts,
+      custom: "Answer as a terse checklist.",
+    };
+    useAiPrompt.setState({ mode: "custom", prompts });
     try {
       await useGraphStore.getState().aiGenerate("why?");
       expect(generate.mock.calls[0][0][0]).toMatchObject({
@@ -121,7 +125,24 @@ describe("the Generate conversation slice", () => {
         content: "Answer as a terse checklist.",
       });
     } finally {
-      useAiPrompt.setState({ prompt: DEFAULT_SYSTEM_PROMPT });
+      useAiPrompt.setState({
+        mode: "custom",
+        prompts: { ...useAiPrompt.getState().prompts, custom: DEFAULT_SYSTEM_PROMPT },
+      });
+    }
+  });
+
+  it("asks with the preset prompt of the mode the composer is on", async () => {
+    const generate = vi.spyOn(fakeProvider, "generate");
+    useAiPrompt.setState({ mode: "teach" });
+    try {
+      await useGraphStore.getState().aiGenerate("why?");
+      expect(generate.mock.calls[0][0][0]).toMatchObject({
+        role: "system",
+        content: PROMPT_PRESETS.teach,
+      });
+    } finally {
+      useAiPrompt.setState({ mode: "custom" });
     }
   });
 

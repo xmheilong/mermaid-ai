@@ -2507,6 +2507,25 @@ body.resizing-composer {
   min-width: 0;
 }
 
+.ai-composer-modes {
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.ai-composer-modes .ai-model {
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.ai-composer-modes select {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 104px;
+  text-overflow: ellipsis;
+}
+
 .ai-composer-engines .ai-model {
   min-width: 0;
   flex: 0 1 auto;
@@ -2617,6 +2636,25 @@ body.resizing-composer {
 .prompt-field textarea:focus {
   outline: none;
   border-color: var(--accent);
+}
+
+.prompt-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.prompt-modes .prompt-mode {
+  border: 1px solid var(--border);
+  padding: 4px 10px;
+  font-size: 12px;
+  border-radius: var(--r);
+}
+
+.prompt-modes .prompt-mode.active {
+  background: var(--accent-strong);
+  border-color: transparent;
+  color: #fff;
 }
 
 .prompt-actions {

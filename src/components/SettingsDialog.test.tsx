@@ -2,16 +2,27 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { en } from "../i18n/en";
-import { DEFAULT_SYSTEM_PROMPT, useAiPrompt } from "../ai/prompt";
+import {
+  DEFAULT_PROMPT_MODE,
+  DEFAULT_SYSTEM_PROMPT,
+  PROMPT_PRESETS,
+  useAiPrompt,
+} from "../ai/prompt";
 import { usePrefs } from "../prefs";
 import { SettingsDialog } from "./SettingsDialog";
 
 afterEach(cleanup);
 
 beforeEach(() => {
-  useAiPrompt.setState({ prompt: DEFAULT_SYSTEM_PROMPT, draft: DEFAULT_SYSTEM_PROMPT });
+  useAiPrompt.setState({
+    prompts: { ...PROMPT_PRESETS },
+    mode: DEFAULT_PROMPT_MODE,
+    draft: DEFAULT_SYSTEM_PROMPT,
+  });
   usePrefs.setState({ showInspector: false });
   localStorage.removeItem("graph:prefs");
+  localStorage.removeItem("graph:ai-prompts");
+  localStorage.removeItem("graph:ai-prompt");
 });
 
 /**
@@ -39,19 +50,21 @@ describe("the settings dialog's system prompt", () => {
     await user.type(field, "Answer in one word.");
     // Typed text stays a draft until Save: the next turn still sees the old
     // prompt, and Save is the control that commits it.
-    expect(useAiPrompt.getState().prompt).toBe(DEFAULT_SYSTEM_PROMPT);
+    expect(useAiPrompt.getState().prompts.custom).toBe(DEFAULT_SYSTEM_PROMPT);
     expect(save.disabled).toBe(false);
     expect(reset.disabled).toBe(false);
 
     await user.click(save);
-    expect(useAiPrompt.getState().prompt).toBe("Answer in one word.");
-    expect(localStorage.getItem("graph:ai-prompt")).toBe("Answer in one word.");
+    expect(useAiPrompt.getState().prompts.custom).toBe("Answer in one word.");
+    expect(JSON.parse(localStorage.getItem("graph:ai-prompts") ?? "{}").custom).toBe(
+      "Answer in one word.",
+    );
     expect(save.disabled).toBe(true);
 
     await user.click(reset);
     expect(field.value).toBe(DEFAULT_SYSTEM_PROMPT);
-    expect(useAiPrompt.getState().prompt).toBe(DEFAULT_SYSTEM_PROMPT);
-    expect(localStorage.getItem("graph:ai-prompt")).toBeNull();
+    expect(useAiPrompt.getState().prompts.custom).toBe(DEFAULT_SYSTEM_PROMPT);
+    expect(JSON.parse(localStorage.getItem("graph:ai-prompts") ?? "{}").custom).toBeUndefined();
   });
 
   it("closes from its Close button", async () => {

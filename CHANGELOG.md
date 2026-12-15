@@ -27,6 +27,17 @@ CSS class names and internal store shape are _not_ public API.
 
 ### Added
 
+- **Prompt modes: one system prompt per posture.** The Generate composer has a
+  mode picker with five choices — 代做 / Do it, 共创 / Think with, 带练 / Teach
+  me, 审稿 / Check it, 自定义 / Custom — and each mode carries its own system
+  prompt, editable per mode in the settings dialog's prompt panel. The chosen
+  mode is remembered across reloads, and every turn is sent with that mode's
+  prompt; a blank mode prompt falls back to its built-in words, and a
+  pre-modes stored prompt (`graph:ai-prompt`) is carried into 自定义 (the old
+  general contract). The picker, the mode tabs and the editor are translated
+  into all seven locales (`src/ai/prompt.ts`, `src/components/PromptPanel.tsx`,
+  `src/components/AiPanel.tsx`, `src/styles.css`).
+
 - **Find and replace in the Mermaid source.** The code dock's editor bar has
   a search box beside the type-size controls: matches are highlighted in the
   editor, Enter / Shift+Enter or the arrow buttons move between them, and a

@@ -20,6 +20,7 @@ import {
 } from "../ai/hostBridge";
 import { useWorkspace } from "../workspace";
 import { suggestions } from "../ai/suggest";
+import { PROMPT_MODES, useAiPrompt, type PromptMode } from "../ai/prompt";
 import { splitAnswer } from "../ai/answer";
 import { createDocFromCode } from "../documents";
 import { CanvasPreview } from "./CanvasPreview";
@@ -143,6 +144,8 @@ export function AiPanel() {
   }, [onAcp, acpEngine, docKey]);
 
   const mode = aiMode();
+  const promptMode = useAiPrompt((s) => s.mode);
+  const setPromptMode = useAiPrompt((s) => s.setMode);
   const working = (turns[turns.length - 1]?.state ?? null) === "working";
   const onServer = engine === "server";
   const onRemote = engine === "remote";
@@ -610,6 +613,22 @@ export function AiPanel() {
           }}
         />
         <div className="ai-composer-bar">
+          <div className="ai-composer-modes">
+            <label className="ai-model">
+              <select
+                value={promptMode}
+                aria-label={t("ai.mode")}
+                disabled={working}
+                onChange={(e) => setPromptMode(e.target.value as PromptMode)}
+              >
+                {PROMPT_MODES.map((m) => (
+                  <option key={m} value={m}>
+                    {t(`prompt.mode.${m}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
           {(engines.length > 1 || onBrowser) && (
             <div className="ai-composer-engines">
               {engines.length > 1 && (

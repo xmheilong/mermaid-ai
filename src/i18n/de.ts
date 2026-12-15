@@ -666,12 +666,27 @@ export const messages: Messages = {
     "Ziehen, um die Größe des Eingabefelds zu ändern; Doppelklick zum Zurücksetzen",
   "prompt.tab": "Prompt",
   "prompt.hint":
-    "Die Systemanweisung, die der Chat vor jeder Anfrage sendet. Ändere sie, um die Antwortweise zu steuern; ein leeres Feld fällt auf die Standardanweisung zurück. Gilt ab der nächsten Anfrage.",
+    "Die Systemanweisung, die der Chat vor jeder Anfrage sendet — eine pro Modus. Ändere sie, um die Antwortweise in diesem Modus zu steuern; ein leeres Feld fällt auf die integrierte Anweisung des Modus zurück. Gilt ab der nächsten Anfrage.",
   "prompt.label": "Systemanweisung",
   "prompt.default": "Standard",
-  "prompt.defaultHint": "Standardanweisung wiederherstellen",
+  "prompt.defaultHint": "Integrierte Anweisung dieses Modus wiederherstellen",
   "prompt.save": "Speichern",
-  "prompt.saveHint": "Diese Anweisung für die nächste Anfrage speichern",
+  "prompt.saveHint": "Diese Anweisung für die nächste Anfrage in diesem Modus speichern",
+  "prompt.modes": "Anweisungsmodus",
+  "prompt.mode.execute": "Mach es",
+  "prompt.mode.co-create": "Gemeinsam denken",
+  "prompt.mode.teach": "Lerne es",
+  "prompt.mode.review": "Prüfen",
+  "prompt.mode.custom": "Eigene",
+  "prompt.modeHint.execute":
+    "Die KI erledigt die Arbeit: ein vollständiges Diagramm, bereit zum Anwenden, mit kurzen Notizen",
+  "prompt.modeHint.co-create":
+    "Die KI bietet Optionen mit ihren Abwägungen; du entscheidest, sie landet auf einer",
+  "prompt.modeHint.teach": "Die KI erklärt in Schritten; die Änderung machst du selbst",
+  "prompt.modeHint.review":
+    "Das Diagramm ist fest: die KI findet nur Probleme und schlägt Korrekturen vor",
+  "prompt.modeHint.custom": "Deine eigenen Worte; die integrierte Anweisung, wenn leer",
+  "ai.mode": "Anweisungsmodus",
   "ai.vaultAuthorize": "Autorisieren …",
   "ai.vaultAuthorizedYes": "Autorisiert: Mermaid-AI darf es an diesen Dienst senden.",
   "ai.vaultAuthorizedNo":

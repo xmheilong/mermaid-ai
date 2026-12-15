@@ -8,7 +8,7 @@
 - 每个文档各自拥有：Mermaid 源码、撤销/重做历史、AI 对话线程、AI 输入框草稿。
 - 布局是三栏：左侧形状栏（`paletteOpen`）、中间「画布 + 文档标签栏 + 底部代码面板」、右侧「对话 + 检查器」（`sideOpen`）。画布与代码上下分栏、同时可见，代码面板可拖高与折叠（`codeOpen` / `codeHeight`）。
 - 右侧栏不再有标签：AI 对话常驻在上，元素属性检查器（`Inspector`）默认不随选中弹出，可在设置里开启；显式重命名/编辑标签时会临时打开。
-- 系统提示词是**全局设置**（`useAiPrompt`，持久化到 `localStorage` 的 `graph:ai-prompt`），在工具栏溢出菜单的「设置…」弹窗里编辑，不按文档拆分。
+- 系统提示词是**全局设置**（`useAiPrompt`，持久化到 `localStorage` 的 `graph:ai-prompts`）：每个模式（代做/共创/带练/审稿/自定义）一份提示词，模式选择器在对话输入条上，提示词本身在工具栏溢出菜单的「设置…」弹窗里按模式编辑；不按文档拆分。
 - 文档切换时，运行中的 AI 生成会被中止；未完成的回答不会落盘。AI 对话与撤销历史只在内存中，刷新即丢；文档源码会持久化。
 
 ## 术语与代码映射
@@ -24,8 +24,8 @@
 | 代码（Mermaid 源码） | 画布列底部的 `CodePanel` 代码坞 | `src/components/CodePanel.tsx`、`src/layoutStore.ts` |
 | 对话 | 右侧栏常驻的 `AiPanel` | `src/components/AiPanel.tsx`、`src/App.tsx` |
 | 元素属性检查器 | 右侧栏底部 `Inspector` | `src/components/Inspector.tsx` |
-| 提示词内容 | `useAiPrompt.prompt` / `draft` | `src/ai/prompt.ts` |
-| 提示词编辑入口 | 溢出菜单「设置…」弹窗里的 `PromptPanel` | `src/components/SettingsDialog.tsx` |
+| 提示词内容 | `useAiPrompt.prompts[mode]` / `mode` / `draft` | `src/ai/prompt.ts` |
+| 提示词编辑入口 | 溢出菜单「设置…」弹窗里的 `PromptPanel`（按模式切换编辑） | `src/components/SettingsDialog.tsx` |
 | 对话线程 / 输入草稿 | `aiTurns` / `aiDraft`（按文档 id 暂存） | `src/store.ts` |
 
 ## 状态归属与生命周期
@@ -39,7 +39,7 @@
 | AI 高亮 `aiHighlight` | `useGraphStore` | 当前屏幕 | 否 | 切换时清空 |
 | 代码坞开关/高度 `codeOpen` / `codeHeight` | `useLayoutStore` | 全局 | `graph:code-dock` | 保持不变 |
 | 侧边栏开关/宽度 | `useLayoutStore` | 全局 | `graph:panels` / `graph:layout`（宽屏） | 保持不变 |
-| 系统提示词 `prompt` / 草稿 `draft` | `useAiPrompt` | 全局 | `prompt` 存 `graph:ai-prompt`；`draft` 仅内存 | 保持不变，所有文档共用 |
+| 提示词模式与各模式提示词 `mode` / `prompts` / 草稿 `draft` | `useAiPrompt` | 全局 | `prompts` 编辑过的模式与 `mode` 存 `graph:ai-prompts`；`draft` 仅内存 | 保持不变，所有文档共用 |
 | 属性面板开关 `showInspector` | `usePrefs`（默认 `false`） | 全局 | `graph:prefs` | 保持不变 |
 | AI 模型 `aiModel`、`aiOpen` | `useGraphStore` | 全局 | 否 | 保持不变 |
 
@@ -142,7 +142,7 @@ flowchart TB
 - 「新建 Mermaid 图」会得到一份独立的新文档：空对话、空草稿、独立源码与独立撤销栈；但系统提示词仍是全局共享设置，不是每个实例一份。
 - 「切换 Mermaid 图」是整份文档（源码 + 对话 + 草稿 + 撤销栈）一起换入；不是同一个图里只换内容。
 - 代码坞折叠状态与高度是全局视图状态（`graph:code-dock`），切换文档不会重置；刷新后保持。
-- 对话线程、输入草稿、撤销历史均为内存态：刷新页面或关闭程序后不会恢复；只有源码和提示词（自定义时）会持久化。
+- 对话线程、输入草稿、撤销历史均为内存态：刷新页面或关闭程序后不会恢复；只有源码、当前提示词模式和各模式编辑过的提示词会持久化（`graph:ai-prompts`）。
 
 ## 关键代码索引
 
@@ -150,7 +150,7 @@ flowchart TB
 - `src/documents.ts`：`switchTo`、`createDoc`、`createDocFromCode`、`duplicateDoc`、`deleteDoc`、`captureActive`、`adoptBinding`。
 - `src/store.ts`：`swapHistory`、`aiGenerate`/`aiCancel`/`aiClear`、`histories`/`aiThreads`/`aiDrafts`、`aiOpen`。
 - `src/layoutStore.ts`：`codeOpen`/`codeHeight`、`sideOpen`/`paletteOpen`、宽度与抽屉断点。
-- `src/ai/prompt.ts`：全局系统提示词默认值、持久化与有效值回退。
+- `src/ai/prompt.ts`：提示词模式（代做/共创/带练/审稿/自定义）与各模式默认提示词、持久化与有效值回退。
 - `src/components/CodePanel.tsx`：代码坞（编辑器栏、折叠/拖高、预览弹窗）。
 - `src/components/AiPanel.tsx`：右侧栏常驻对话面板（懒加载）。
 - `src/components/SettingsDialog.tsx`：设置弹窗（系统提示词）。

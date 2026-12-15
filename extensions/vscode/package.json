@@ -2,7 +2,7 @@
   "name": "mermaid-ai",
   "displayName": "Mermaid-AI",
   "description": "Edit Mermaid diagrams on a canvas, with two-way sync to the text — in a .mmd file, or in a ```mermaid block inside your Markdown. The file stays ordinary, and VS Code keeps owning it.",
-  "version": "1.11.14",
+  "version": "1.11.15",
   "publisher": "xmheilong",
   "license": "MIT",
   "private": true,
