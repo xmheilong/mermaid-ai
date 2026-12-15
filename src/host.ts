@@ -40,7 +40,7 @@ export function vscodeApi(): VsCodeApi | null {
 }
 
 /**
- * True when Mermaid MCP Canvas is running inside something that hands it a diagram:
+ * True when Mermaid-AI is running inside something that hands it a diagram:
  * `?embed=1` in an iframe, or a VS Code webview, where there is no query
  * string to put it in and the presence of the API is the fact itself.
  */
@@ -69,11 +69,11 @@ export function embedDragPans(): boolean {
 }
 
 /**
- * True when the document belongs to the host, not to Mermaid MCP Canvas.
+ * True when the document belongs to the host, not to Mermaid-AI.
  *
  * In a VS Code webview the file is a `TextDocument` the editor owns: it holds
  * the dirty state, it decides when bytes reach the disk, and Ctrl+S is its
- * key. Mermaid MCP Canvas offering its own Save beside that is not a duplicate but a
+ * key. Mermaid-AI offering its own Save beside that is not a duplicate but a
  * contradiction — two buttons that write different things at different times.
  * The same goes for opening a file, and for the whole multi-document
  * workspace: a webview is bound to one document, and switching to another

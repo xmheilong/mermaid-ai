@@ -1,4 +1,5 @@
 import { vscodeApi } from "../host";
+import { hostDocId, useWorkspace } from "../workspace";
 import type { Connection } from "./host/connection";
 import type { HostEvent, ImportResult } from "./host/core";
 import { ServerError, type Reachability } from "./server";
@@ -6,7 +7,7 @@ import type { AiProvider, ChatMessage, GenerateOptions } from "./types";
 
 /**
  * The page's side of Generate's host engine: one interface over the two
- * pipes a host can offer — Electron's IPC (`window.mermaid-mcp-canvas.ai`, desktop/
+ * pipes a host can offer — Electron's IPC (`window.mermaid-ai.ai`, desktop/
  * preload.cjs) and a VS Code webview's `postMessage` (extensions/vscode/src/
  * ai.ts). The host keeps the secrets and makes the requests; this side only
  * describes connections and receives text (AUTH.local.md, "The one rule").
@@ -72,10 +73,15 @@ export interface HostAi {
    */
   acpStatus?(engine?: AcpEngine): Promise<{ available: boolean; detail: string }>;
   /** The conversations the picker can offer, grouped by the project that owns them. */
-  acpSessions?(engine?: AcpEngine): Promise<AcpSessions>;
+  acpSessions?(engine?: AcpEngine, document?: string): Promise<AcpSessions>;
   /** Remember which conversation this document writes into ("auto" forgets it). */
-  acpChoose?(choice: AcpChoice, engine?: AcpEngine): Promise<void>;
-  acpChat?(requestId: string, messages: ChatMessage[], engine?: AcpEngine): Promise<void>;
+  acpChoose?(choice: AcpChoice, engine?: AcpEngine, document?: string): Promise<void>;
+  acpChat?(
+    requestId: string,
+    messages: ChatMessage[],
+    engine?: AcpEngine,
+    document?: string,
+  ): Promise<void>;
   acpCancel?(requestId: string, engine?: AcpEngine): void;
   onEvent(callback: (event: HostEvent) => void): () => void;
 }
@@ -90,12 +96,28 @@ let webviewAi: HostAi | null = null;
 
 /** The host's Generate interface, or null in a plain browser tab. */
 export function hostAi(): HostAi | null {
-  const desktop = (globalThis as { mermaidMcpCanvas?: { ai?: HostAi } }).mermaidMcpCanvas?.ai;
+  const desktop = (globalThis as { mermaidAi?: { ai?: HostAi } }).mermaidAi?.ai;
   if (desktop) return desktop;
   const vscode = vscodeApi();
   if (!vscode) return null;
   webviewAi ??= overWebview(vscode);
   return webviewAi;
+}
+
+/**
+ * The identity the host keeps a diagram's conversation choice under.
+ *
+ * The host's own document keeps using its own key, so a `.mmd` file or a
+ * fence panel remembers its conversation across reloads. A document opened
+ * inside the canvas (a scratch tab opened from an answer) has no host file:
+ * its workspace id, or its path on the desktop, keeps its choice separate
+ * from its neighbours instead of sharing one dropdown across every tab.
+ */
+export function conversationDocumentKey(): string | undefined {
+  const { docs, activeId } = useWorkspace.getState();
+  const active = docs.find((d) => d.id === activeId);
+  if (!active || active.id === hostDocId()) return undefined;
+  return active.path ?? `doc:${active.id}`;
 }
 
 /**
@@ -151,9 +173,11 @@ function overWebview(vscode: { postMessage(message: unknown): void }): HostAi {
     authorizeVaultSecret: (id, field) => call("authorizeVaultSecret", [id, field]),
     vaultAuthorized: (id) => call("vaultAuthorized", [id]),
     acpStatus: (engine) => call("acpStatus", [engine]),
-    acpSessions: (engine) => call("acpSessions", [engine]),
-    acpChoose: (choice, engine) => call<void>("acpChoose", [engine, choice]),
-    acpChat: (requestId, messages, engine) => call("acpChat", [engine, requestId, messages]),
+    acpSessions: (engine, document) => call("acpSessions", [engine, document]),
+    acpChoose: (choice, engine, document) =>
+      call<void>("acpChoose", [engine, choice, document]),
+    acpChat: (requestId, messages, engine, document) =>
+      call("acpChat", [engine, requestId, messages, document]),
     acpCancel: (requestId, engine) => void call("acpCancel", [engine, requestId]),
     onEvent: (callback) => {
       listeners.add(callback);
@@ -246,7 +270,11 @@ export function hostProvider(
  * conversation the panel picked for this document — or, until one is picked,
  * in the workspace's newest idle one.
  */
-export function acpProvider(ai: HostAi, engine: AcpEngine = "codebuddy"): AiProvider {
+export function acpProvider(
+  ai: HostAi,
+  engine: AcpEngine = "codebuddy",
+  document: () => string | undefined = conversationDocumentKey,
+): AiProvider {
   return {
     kind: "acp",
     available: () => typeof ai.acpChat === "function",
@@ -257,7 +285,7 @@ export function acpProvider(ai: HostAi, engine: AcpEngine = "codebuddy"): AiProv
       return answered(
         ai,
         requestId,
-        () => ai.acpChat!(requestId, chat, engine),
+        () => ai.acpChat!(requestId, chat, engine, document()),
         () => ai.acpCancel?.(requestId, engine),
         options,
       );

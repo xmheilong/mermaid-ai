@@ -51,14 +51,15 @@ export type AcpEngine = "codebuddy" | "opencode";
 export interface AcpLike {
   status(engine: AcpEngine): Promise<{ available: boolean; detail: string }>;
   /** The conversations the Generate panel can choose from, grouped by project. */
-  sessions(engine: AcpEngine): Promise<unknown>;
+  sessions(engine: AcpEngine, document?: string): Promise<unknown>;
   /** Remember which conversation this document writes into. */
-  choose(engine: AcpEngine, choice: unknown): Promise<void>;
+  choose(engine: AcpEngine, choice: unknown, document?: string): Promise<void>;
   chat(
     engine: AcpEngine,
     requestId: string,
     messages: unknown[],
     emit: (event: unknown) => void,
+    document?: string,
   ): Promise<void>;
   cancel(engine: AcpEngine, requestId: string): void;
 }
@@ -66,6 +67,11 @@ export interface AcpLike {
 /** The engine named by a call, defaulting to the one the panel always had. */
 function acpEngine(value: unknown): AcpEngine {
   return value === "opencode" ? "opencode" : "codebuddy";
+}
+
+/** The page's active-document bucket, when it named one. */
+function acpDocument(value: unknown): string | undefined {
+  return typeof value === "string" && value.trim() ? value.trim() : undefined;
 }
 
 export async function answerCall(
@@ -147,13 +153,13 @@ export async function answerCall(
       case "acpSessions": {
         const engine = acpEngine(args[0]);
         if (!acp) throw new Error("No agent is available here.");
-        value = await acp.sessions(engine);
+        value = await acp.sessions(engine, acpDocument(args[1]));
         break;
       }
       case "acpChoose": {
         const engine = acpEngine(args[0]);
         if (!acp) throw new Error("No agent is available here.");
-        await acp.choose(engine, args[1]);
+        await acp.choose(engine, args[1], acpDocument(args[2]));
         break;
       }
       case "acpChat": {
@@ -164,6 +170,7 @@ export async function answerCall(
           String(args[1]),
           Array.isArray(args[2]) ? args[2] : [],
           (event) => post({ type: "ai:event", event }),
+          acpDocument(args[3]),
         );
         break;
       }

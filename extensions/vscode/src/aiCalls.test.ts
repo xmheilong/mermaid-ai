@@ -102,16 +102,30 @@ describe("answerCall", () => {
 });
 
 describe("acp calls", () => {
-  const chosen: Array<{ engine: string; choice: unknown }> = [];
+  const chosen: Array<{ engine: string; choice: unknown; document?: string }> = [];
   const asked: string[] = [];
+  const sessionDocs: Array<string | undefined> = [];
+  const chatDocs: Array<string | undefined> = [];
   const acp = {
     status: async (engine: string) => {
       asked.push(engine);
       return { available: true, detail: "" };
     },
-    sessions: async () => ({ projects: [], choice: null }),
-    choose: async (engine: string, choice: unknown) => void chosen.push({ engine, choice }),
-    chat: async () => {},
+    sessions: async (_engine: string, document?: string) => {
+      sessionDocs.push(document);
+      return { projects: [], choice: null };
+    },
+    choose: async (engine: string, choice: unknown, document?: string) =>
+      void chosen.push({ engine, choice, document }),
+    chat: async (
+      _engine: string,
+      _requestId: string,
+      _messages: unknown[],
+      _emit: (event: unknown) => void,
+      document?: string,
+    ) => {
+      chatDocs.push(document);
+    },
     cancel: () => {},
   };
 
@@ -127,19 +141,27 @@ describe("acp calls", () => {
   };
 
   it("lists the conversations the picker shows", async () => {
-    expect(await call("acpSessions", "codebuddy")).toMatchObject({
+    expect(await call("acpSessions", "codebuddy", "doc:one")).toMatchObject({
       ok: true,
       value: { projects: [], choice: null },
     });
+    expect(sessionDocs).toEqual(["doc:one"]);
   });
 
   it("remembers the conversation a document writes into", async () => {
     expect(
-      await call("acpChoose", "codebuddy", { folder: "/p", sessionId: "s" }),
+      await call("acpChoose", "codebuddy", { folder: "/p", sessionId: "s" }, "doc:two"),
     ).toMatchObject({
       ok: true,
     });
-    expect(chosen).toEqual([{ engine: "codebuddy", choice: { folder: "/p", sessionId: "s" } }]);
+    expect(chosen).toEqual([
+      { engine: "codebuddy", choice: { folder: "/p", sessionId: "s" }, document: "doc:two" },
+    ]);
+  });
+
+  it("passes the document bucket with a chat turn", async () => {
+    expect(await call("acpChat", "opencode", "r1", [], "doc:three")).toMatchObject({ ok: true });
+    expect(chatDocs).toEqual(["doc:three"]);
   });
 
   it("asks the engine the panel selected", async () => {

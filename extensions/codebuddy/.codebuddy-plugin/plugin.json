@@ -1,12 +1,12 @@
 {
-  "name": "mermaid-mcp-canvas",
-  "version": "1.8.0",
+  "name": "mermaid-ai",
+  "version": "1.11.0",
   "description": "Preview and edit Mermaid diagrams on a local canvas — two-way sync between the diagram and the .mmd/.mermaid file, or a ```mermaid block inside Markdown. The file stays ordinary and stays yours.",
   "author": {
     "name": "xmheilong"
   },
-  "homepage": "https://github.com/xmheilong/mermaid-mcp-canvas",
-  "repository": "https://github.com/xmheilong/mermaid-mcp-canvas",
+  "homepage": "https://github.com/xmheilong/mermaid-ai",
+  "repository": "https://github.com/xmheilong/mermaid-ai",
   "license": "MIT",
   "keywords": ["mermaid", "diagram", "markdown", "flowchart", "uml"],
   "category": "开发工具",

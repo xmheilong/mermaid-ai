@@ -13,7 +13,7 @@
  */
 
 /** Where the app is served. CI sets this to the `vite preview` port. */
-const ORIGIN = process.env.MERMAID_MCP_CANVAS_URL ?? "http://localhost:5173";
+const ORIGIN = process.env.MERMAID_AI_URL ?? "http://localhost:5173";
 
 /** The app's origin, for URLs built by hand. */
 export const APP_ORIGIN = ORIGIN;

@@ -26,7 +26,7 @@ import {
  * The ACP client that borrows CodeBuddy's or OpenCode's own agent is shared
  * with the desktop shell the same way (`AcpHost`, in the same bundle); this
  * file supplies the environment it reads — the document's folder and identity,
- * the workspace state, and the `mermaid-mcp-canvas.*` settings.
+ * the workspace state, and the `mermaid-ai.*` settings.
  */
 
 interface SharedHost {
@@ -126,27 +126,29 @@ function folderFor(document?: vscode.Uri): string {
 /** The CLI path the person configured for an engine, if any. */
 function configured(engine: AcpEngine): string | undefined {
   const key = engine === "opencode" ? "opencodeCommand" : "codebuddyCommand";
-  const value = vscode.workspace.getConfiguration("mermaid-mcp-canvas").get<string>(key);
+  const value = vscode.workspace.getConfiguration("mermaid-ai").get<string>(key);
   return value?.trim() || undefined;
 }
 
 /** The model new OpenCode conversations use, if the person named one. */
 function opencodeModel(): string | undefined {
-  const value = vscode.workspace
-    .getConfiguration("mermaid-mcp-canvas")
-    .get<string>("opencodeModel");
+  const value = vscode.workspace.getConfiguration("mermaid-ai").get<string>("opencodeModel");
   return value?.trim() || undefined;
 }
 
 /** Answer one webview's Generate calls; the dispatch itself is in aiCalls.ts. */
-export function attachAi(webview: vscode.Webview, document?: vscode.Uri): vscode.Disposable {
+export function attachAi(
+  webview: vscode.Webview,
+  document?: vscode.Uri,
+  documentKey?: string,
+): vscode.Disposable {
   if (!context) throw new Error("The extension is not active.");
   const ctx = context;
   const folder = folderFor(document);
-  const documentKey = document ? document.toString() : "untitled";
+  const key = documentKey ?? (document ? document.toString() : "untitled");
   const acp = new (sharedHost().AcpHost)({
     folder: () => folder,
-    document: () => documentKey,
+    document: () => key,
     store: {
       get: (key) => ctx.workspaceState.get(key),
       set: async (key, value) => {

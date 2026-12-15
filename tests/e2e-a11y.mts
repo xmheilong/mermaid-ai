@@ -95,7 +95,7 @@ const SURFACES: Array<{
   { label: "editor" },
   { label: "export dialog", open: "Export…", appears: ".modal" },
   // The wordmark is no longer a button; About lives in the overflow menu.
-  { label: "about dialog", open: "More", then: "About Mermaid MCP Canvas", appears: ".modal" },
+  { label: "about dialog", open: "More", then: "About Mermaid-AI", appears: ".modal" },
   { label: "template gallery", open: "Templates", appears: ".modal" },
   // The popover covers the top of the source panel while it is open; auditing
   // its own box keeps the controls it hides out of the target-size check.

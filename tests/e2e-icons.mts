@@ -201,7 +201,7 @@ check(
 
 /* ---------- the type size, which only a browser can confirm ---------- */
 
-// `font-size` is a label style in mermaid's own reckoning, and Mermaid MCP Canvas kept
+// `font-size` is a label style in mermaid's own reckoning, and Mermaid-AI kept
 // it in the file while drawing every label at 12px regardless — a diagram
 // that said one thing here and another everywhere else.
 await page.goto(

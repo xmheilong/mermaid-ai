@@ -12,10 +12,12 @@ function scriptedHost(script: (requestId: string, emit: (e: HostEvent) => void) 
   ai: HostAi;
   cancelled: string[];
   chats: Array<{ id: string; model: string }>;
+  acpDocuments: Array<string | undefined>;
 } {
   const listeners = new Set<(e: HostEvent) => void>();
   const cancelled: string[] = [];
   const chats: Array<{ id: string; model: string }> = [];
+  const acpDocuments: Array<string | undefined> = [];
   const emit = (e: HostEvent) => listeners.forEach((l) => l(e));
   const ai: HostAi = {
     setConnections: async () => {},
@@ -38,7 +40,8 @@ function scriptedHost(script: (requestId: string, emit: (e: HostEvent) => void) 
       cancelled.push(requestId);
       emit({ type: "ai:error", requestId, reason: "aborted", detail: "" });
     },
-    acpChat: async (requestId) => {
+    acpChat: async (requestId, _messages, _engine, document) => {
+      acpDocuments.push(document);
       script(requestId, emit);
     },
     acpCancel: (requestId) => {
@@ -50,7 +53,7 @@ function scriptedHost(script: (requestId: string, emit: (e: HostEvent) => void) 
       return () => listeners.delete(cb);
     },
   };
-  return { ai, cancelled, chats };
+  return { ai, cancelled, chats, acpDocuments };
 }
 
 const MSG = [{ role: "user" as const, content: "draw" }];
@@ -150,5 +153,13 @@ describe("acpProvider", () => {
     const { ai } = scriptedHost(() => {});
     const bare: HostAi = { ...ai, acpChat: undefined };
     expect(acpProvider(bare).available()).toBe(false);
+  });
+
+  it("names the active diagram document on its turn", async () => {
+    const { ai, acpDocuments } = scriptedHost((requestId, emit) => {
+      emit({ type: "ai:done", requestId, text: "ok" });
+    });
+    await acpProvider(ai, "opencode", () => "doc:second").generate(MSG);
+    expect(acpDocuments).toEqual(["doc:second"]);
   });
 });

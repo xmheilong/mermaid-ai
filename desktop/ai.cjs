@@ -198,11 +198,11 @@ async function askInWindow(text) {
       if (!win.isDestroyed()) win.close();
     };
     // This window's own channels: no other renderer can answer for it.
-    win.webContents.ipc.handle("mermaid-mcp-canvas:confirm-text", () => ({ ...text, theme }));
-    win.webContents.ipc.on("mermaid-mcp-canvas:confirm-answer", (_event, allowed) =>
+    win.webContents.ipc.handle("mermaid-ai:confirm-text", () => ({ ...text, theme }));
+    win.webContents.ipc.on("mermaid-ai:confirm-answer", (_event, allowed) =>
       answer(allowed === true),
     );
-    win.webContents.ipc.on("mermaid-mcp-canvas:confirm-fit", (_event, height) => {
+    win.webContents.ipc.on("mermaid-ai:confirm-fit", (_event, height) => {
       if (win.isDestroyed()) return;
       win.setContentSize(460, Math.min(Math.max(Math.round(Number(height) || 0), 200), 640));
       if (!win.isVisible()) win.show();
@@ -324,6 +324,11 @@ function acpEngine(value) {
   return value === "opencode" ? "opencode" : "codebuddy";
 }
 
+/** The active diagram bucket the page named, when it named one. @param {unknown} value */
+function acpDocument(value) {
+  return typeof value === "string" && value.trim() ? value.trim() : undefined;
+}
+
 /**
  * Generate answered by CodeBuddy's or OpenCode's own agent over ACP
  * (`src/ai/acpHost.ts`). The CLI is discovered on PATH unless the environment
@@ -343,12 +348,10 @@ function acpHost() {
     document: () => options.document(),
     command: (/** @type {"codebuddy" | "opencode"} */ engine) => {
       const name =
-        engine === "opencode"
-          ? "MERMAID_MCP_CANVAS_OPENCODE_COMMAND"
-          : "MERMAID_MCP_CANVAS_CODEBUDDY_COMMAND";
+        engine === "opencode" ? "MERMAID_AI_OPENCODE_COMMAND" : "MERMAID_AI_CODEBUDDY_COMMAND";
       return process.env[name]?.trim() || undefined;
     },
-    opencodeModel: () => process.env.MERMAID_MCP_CANVAS_OPENCODE_MODEL?.trim() || undefined,
+    opencodeModel: () => process.env.MERMAID_AI_OPENCODE_MODEL?.trim() || undefined,
     store: {
       get: async (/** @type {string} */ key) => (await readAcpChoices())[key],
       set: (/** @type {string} */ key, /** @type {unknown} */ value) =>
@@ -380,91 +383,88 @@ function registerAiIpc(options) {
     folder: () => app.getPath("home"),
     document: () => "untitled",
   };
-  ipcMain.handle("mermaid-mcp-canvas:ai-connections", async (event, list, locale) => {
+  ipcMain.handle("mermaid-ai:ai-connections", async (event, list, locale) => {
     if (!fromApp(event)) return;
     await aiHost().setConnections(Array.isArray(list) ? list : [], locale);
   });
-  ipcMain.handle("mermaid-mcp-canvas:ai-secret", async (event, { id, field, value }) => {
+  ipcMain.handle("mermaid-ai:ai-secret", async (event, { id, field, value }) => {
     if (!fromApp(event)) return;
     await aiHost().setSecret(String(id), String(field), value === null ? null : String(value));
   });
-  ipcMain.handle("mermaid-mcp-canvas:ai-secret-fields", async (event, { id }) => {
+  ipcMain.handle("mermaid-ai:ai-secret-fields", async (event, { id }) => {
     if (!fromApp(event)) return [];
     return aiHost().secretFields(String(id));
   });
   ipcMain.handle(
-    "mermaid-mcp-canvas:ai-can-keep-secrets",
+    "mermaid-ai:ai-can-keep-secrets",
     (event) => fromApp(event) && canKeepSecrets(),
   );
-  ipcMain.handle("mermaid-mcp-canvas:ai-probe", async (event, { id }) => {
+  ipcMain.handle("mermaid-ai:ai-probe", async (event, { id }) => {
     if (!fromApp(event)) return { state: "invalid", problem: "unknown" };
     return aiHost().probe(String(id));
   });
-  ipcMain.handle(
-    "mermaid-mcp-canvas:ai-chat",
-    async (event, { requestId, id, model, messages }) => {
-      if (!fromApp(event)) return;
-      const sender = event.sender;
-      await aiHost().chat(String(requestId), String(id), String(model), messages, (e) => {
-        if (!sender.isDestroyed()) sender.send("mermaid-mcp-canvas:ai-event", e);
-      });
-    },
-  );
-  ipcMain.on("mermaid-mcp-canvas:ai-cancel", (event, { requestId }) => {
+  ipcMain.handle("mermaid-ai:ai-chat", async (event, { requestId, id, model, messages }) => {
+    if (!fromApp(event)) return;
+    const sender = event.sender;
+    await aiHost().chat(String(requestId), String(id), String(model), messages, (e) => {
+      if (!sender.isDestroyed()) sender.send("mermaid-ai:ai-event", e);
+    });
+  });
+  ipcMain.on("mermaid-ai:ai-cancel", (event, { requestId }) => {
     if (!fromApp(event)) return;
     aiHost().cancel(String(requestId));
   });
   // OAuth: progress (a device code, then signed in or not) streams as
-  // `mermaid-mcp-canvas:ai-event` like a chat's text; the tokens stay in this process.
-  ipcMain.handle("mermaid-mcp-canvas:ai-sign-in", async (event, { id }) => {
+  // `mermaid-ai:ai-event` like a chat's text; the tokens stay in this process.
+  ipcMain.handle("mermaid-ai:ai-sign-in", async (event, { id }) => {
     if (!fromApp(event)) return;
     const sender = event.sender;
     await aiHost().signIn(String(id), (e) => {
-      if (!sender.isDestroyed()) sender.send("mermaid-mcp-canvas:ai-event", e);
+      if (!sender.isDestroyed()) sender.send("mermaid-ai:ai-event", e);
     });
   });
-  ipcMain.on("mermaid-mcp-canvas:ai-cancel-sign-in", (event, { id }) => {
+  ipcMain.on("mermaid-ai:ai-cancel-sign-in", (event, { id }) => {
     if (!fromApp(event)) return;
     aiHost().cancelSignIn(String(id));
   });
-  ipcMain.handle("mermaid-mcp-canvas:ai-sign-out", async (event, { id }) => {
+  ipcMain.handle("mermaid-ai:ai-sign-out", async (event, { id }) => {
     if (!fromApp(event)) return;
     await aiHost().signOut(String(id));
   });
-  ipcMain.handle("mermaid-mcp-canvas:ai-auth-status", async (event, { id }) => {
+  ipcMain.handle("mermaid-ai:ai-auth-status", async (event, { id }) => {
     if (!fromApp(event)) return { signedIn: false };
     return aiHost().authStatus(String(id));
   });
-  ipcMain.handle("mermaid-mcp-canvas:ai-import-secret", async (event, { id, field }) => {
+  ipcMain.handle("mermaid-ai:ai-import-secret", async (event, { id, field }) => {
     if (!fromApp(event)) return { problem: "invalid" };
     return aiHost().importSecretFile(String(id), String(field));
   });
-  ipcMain.handle("mermaid-mcp-canvas:ai-authorize-vault", async (event, { id, field }) => {
+  ipcMain.handle("mermaid-ai:ai-authorize-vault", async (event, { id, field }) => {
     if (!fromApp(event)) return { problem: "invalid" };
     return aiHost().authorizeVaultSecret(String(id), String(field));
   });
-  ipcMain.handle("mermaid-mcp-canvas:ai-vault-authorized", async (event, { id }) => {
+  ipcMain.handle("mermaid-ai:ai-vault-authorized", async (event, { id }) => {
     if (!fromApp(event)) return [];
     return aiHost().vaultAuthorized(String(id));
   });
   // ACP: CodeBuddy's or OpenCode's own agent. Progress streams as
-  // `mermaid-mcp-canvas:ai-event` like a chat's text; the conversation and its
+  // `mermaid-ai:ai-event` like a chat's text; the conversation and its
   // login stay with that agent.
-  ipcMain.handle("mermaid-mcp-canvas:ai-acp-status", async (event, { engine }) => {
+  ipcMain.handle("mermaid-ai:ai-acp-status", async (event, { engine }) => {
     if (!fromApp(event)) return { available: false, detail: "No agent is available here." };
     return acpHost().status(acpEngine(engine));
   });
-  ipcMain.handle("mermaid-mcp-canvas:ai-acp-sessions", async (event, { engine }) => {
+  ipcMain.handle("mermaid-ai:ai-acp-sessions", async (event, { engine, document }) => {
     if (!fromApp(event)) throw new Error("No agent is available here.");
-    return acpHost().sessions(acpEngine(engine));
+    return acpHost().sessions(acpEngine(engine), acpDocument(document));
   });
-  ipcMain.handle("mermaid-mcp-canvas:ai-acp-choose", async (event, { engine, choice }) => {
+  ipcMain.handle("mermaid-ai:ai-acp-choose", async (event, { engine, choice, document }) => {
     if (!fromApp(event)) return;
-    await acpHost().choose(acpEngine(engine), choice);
+    await acpHost().choose(acpEngine(engine), choice, acpDocument(document));
   });
   ipcMain.handle(
-    "mermaid-mcp-canvas:ai-acp-chat",
-    async (event, { engine, requestId, messages }) => {
+    "mermaid-ai:ai-acp-chat",
+    async (event, { engine, requestId, messages, document }) => {
       if (!fromApp(event)) return;
       const sender = event.sender;
       await acpHost().chat(
@@ -472,12 +472,13 @@ function registerAiIpc(options) {
         String(requestId),
         Array.isArray(messages) ? messages : [],
         (e) => {
-          if (!sender.isDestroyed()) sender.send("mermaid-mcp-canvas:ai-event", e);
+          if (!sender.isDestroyed()) sender.send("mermaid-ai:ai-event", e);
         },
+        acpDocument(document),
       );
     },
   );
-  ipcMain.on("mermaid-mcp-canvas:ai-acp-cancel", (event, { engine, requestId }) => {
+  ipcMain.on("mermaid-ai:ai-acp-cancel", (event, { engine, requestId }) => {
     if (!fromApp(event)) return;
     acpHost().cancel(acpEngine(engine), String(requestId));
   });

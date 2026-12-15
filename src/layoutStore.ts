@@ -69,7 +69,7 @@ export function clampSideWidth(px: number, viewport = window.innerWidth): number
 }
 
 /** Which of the side panel's tabs is showing. */
-export type SourceTab = "code" | "generate";
+export type SourceTab = "code" | "generate" | "prompt";
 
 interface LayoutState {
   /** The palette column above the breakpoint; its drawer below it. */

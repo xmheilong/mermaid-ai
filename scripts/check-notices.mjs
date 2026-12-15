@@ -27,7 +27,7 @@ try {
  * Only direct production dependencies are checked by name.
  *
  * The full tree is 178 packages; listing every transitive one by hand would
- * guarantee drift. The notices file documents what Mermaid MCP Canvas ships and depends
+ * guarantee drift. The notices file documents what Mermaid-AI ships and depends
  * on directly, and `sbom.json` carries the complete tree for anyone who needs
  * it — that split is what the file itself states.
  */

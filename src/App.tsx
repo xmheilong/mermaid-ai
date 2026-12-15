@@ -62,7 +62,7 @@ export default function App() {
 
   useEffect(() => {
     // Notice edits made to open files outside the app — typically an agent
-    // writing through the MCP server. No-op until a file is actually open.
+    // editing the file on disk. No-op until a file is actually open.
     return watchDisk();
   }, []);
 
@@ -259,7 +259,7 @@ export default function App() {
       {!booted && (
         <div className="splash">
           <img src="./logo.svg" alt="" className="splash-mark" />
-          <div className="splash-name">Mermaid MCP Canvas</div>
+          <div className="splash-name">Mermaid-AI</div>
           <div className="splash-sub">{t("app.loading")}</div>
         </div>
       )}
@@ -278,11 +278,10 @@ export default function App() {
               spans the canvas column rather than the whole application. */}
           <div className="canvas-column">
             <CanvasView />
-            {/* A host binds this window to one of its documents, so a strip
-                offering to switch to another is not just spare furniture: the
-                one you switched to would be sent back as an edit to the file
-                the host still has open. */}
-            {!hostOwnsFile() && <DocumentTabs />}
+            {/* The strip is the switcher everywhere now. In a host webview
+                only the file's own document is mirrored back (see `embed.ts`);
+                a second document opened from an answer stays on the canvas. */}
+            <DocumentTabs />
           </div>
           <SideResizer targetRef={sideRef} />
           <aside ref={sideRef} className="side" aria-label={t("panel.sourceAndInspector")}>

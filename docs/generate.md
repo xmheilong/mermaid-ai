@@ -10,7 +10,7 @@ block at the end with a read-only preview of that diagram.
 Apply, and no Undo for a turn, because nothing was put on the canvas. Copy the
 code if you want it and change it yourself.
 
-Mermaid MCP Canvas does not ship or host a model. Generate uses one **you** choose:
+Mermaid-AI does not ship or host a model. Generate uses one **you** choose:
 
 | Engine                | Where it runs                                                         | Available in             |
 | --------------------- | --------------------------------------------------------------------- | ------------------------ |
@@ -31,10 +31,10 @@ conversation; a conversation that is mid-answer cannot be chosen.
 The OpenCode engine reads the conversations of your OpenCode store the same way,
 grouped by the folder each was started in. A conversation you pick keeps its own
 model; a **new** one uses OpenCode's default model, or the one named in the
-`mermaid-mcp-canvas.opencodeModel` setting (for example `agnes/agnes-3.0-flash`).
+`mermaid-ai.opencodeModel` setting (for example `agnes/agnes-3.0-flash`).
 In the desktop app the setting is replaced by the environment variables
-`MERMAID_MCP_CANVAS_OPENCODE_MODEL`, and the CLI paths can be named with
-`MERMAID_MCP_CANVAS_CODEBUDDY_COMMAND` or `MERMAID_MCP_CANVAS_OPENCODE_COMMAND`;
+`MERMAID_AI_OPENCODE_MODEL`, and the CLI paths can be named with
+`MERMAID_AI_CODEBUDDY_COMMAND` or `MERMAID_AI_OPENCODE_COMMAND`;
 otherwise the CLIs are looked for on `PATH`.
 If OpenCode has no credentials for that model, the panel says so instead of
 leaving the turn hanging.
@@ -66,9 +66,9 @@ languages the interface speaks, models of around 9B parameters and up (for
 example Qwen3.5-9B) gave usable answers; smaller ones often did not.
 
 **In the web version only**, the server must accept requests from the page,
-which is a browser rule (CORS) and not something Mermaid MCP Canvas can relax:
+which is a browser rule (CORS) and not something Mermaid-AI can relax:
 
-- **Ollama**: set `OLLAMA_ORIGINS` to the address Mermaid MCP Canvas is served from, and
+- **Ollama**: set `OLLAMA_ORIGINS` to the address Mermaid-AI is served from, and
   restart Ollama.
 - **LM Studio**: turn on **Enable CORS** in the server settings.
 
@@ -107,7 +107,7 @@ Azure side:
 
 1. An app registration that is a public client (no secret), with the
    redirect URI `http://127.0.0.1/callback` under _Mobile and desktop
-   applications_ — Entra accepts any port on it, which is what Mermaid MCP Canvas uses —
+   applications_ — Entra accepts any port on it, which is what Mermaid-AI uses —
    and _Allow public client flows_ on, for the device code.
 2. In that registration's **API permissions**, the delegated permission
    `user_impersonation` of **Azure Machine Learning Services**. Without it
@@ -128,7 +128,7 @@ offline_access` (the second keeps you signed in past the hour).
 - **OAuth**, with discovery of the authorization server (OpenID Connect,
   RFC 8414, or from the service itself, RFC 9728):
   - **in the browser** — your system browser opens, you sign in, and it
-    returns to Mermaid MCP Canvas (authorization code with PKCE);
+    returns to Mermaid-AI (authorization code with PKCE);
   - **with a device code** — for providers that refuse to return to a local
     address: you type a short code on their page;
   - **as a machine** — client credentials, proven by a secret, a private key
@@ -137,7 +137,7 @@ offline_access` (the second keeps you signed in past the hour).
     Google service account's JSON key file can be pasted as it is.
 
   Tokens are refreshed before they lapse and revoked when you sign out.
-  Mermaid MCP Canvas can register itself with a server that allows it, and can bind its
+  Mermaid-AI can register itself with a server that allows it, and can bind its
   tokens to a key kept on your computer (DPoP), so a copied token is useless
   on its own. The implicit and password flows are not offered: OAuth 2.1
   removed them as unsafe.
@@ -160,7 +160,7 @@ renewed certificate has to be loaded again.
 ## Where your secrets go
 
 A key, a password, a private key or a token is handed once to the part of
-Mermaid MCP Canvas that runs outside the page — the desktop app's main process, or VS
+Mermaid-AI that runs outside the page — the desktop app's main process, or VS
 Code's extension host — and stays there. The form shows **Saved**, never the
 value; there is no way to read it back, because the page that renders
 diagrams and model output is the last place a credential should be readable.
@@ -182,7 +182,7 @@ cannot be bounced to a host it was not meant for.
 
 A key does not have to be on this computer at all. Under **Vaults**, add the
 vault your organisation keeps it in; then, on the service, set the key's
-**Source** to that vault and give the secret's name. Mermaid MCP Canvas reads it when a
+**Source** to that vault and give the secret's name. Mermaid-AI reads it when a
 request needs it, keeps it in memory only — never in the keychain, never on
 disk — and reads it again when the service refuses it, so a key rotated in
 the vault simply takes effect.
@@ -196,7 +196,7 @@ the vault simply takes effect.
 | HashiCorp Vault / OpenBao | its address, a KV v2 mount, a namespace | `vault` — `vault login`                |
 
 The vault is read through its own command-line tool, as you are signed in to
-it: Mermaid MCP Canvas keeps no credential for the vault. A secret that holds JSON — as
+it: Mermaid-AI keeps no credential for the vault. A secret that holds JSON — as
 AWS secrets often do — can be read by one of its keys.
 
 Nothing is read from a vault until you **Authorize** it, with the button

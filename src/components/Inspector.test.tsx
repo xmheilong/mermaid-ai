@@ -1,9 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useGraphStore } from "../store";
 import { useLayoutStore } from "../layoutStore";
-import { en } from "../i18n/en";
 import type { AnyNode } from "../model/types";
 import { Inspector } from "./Inspector";
 
@@ -28,29 +27,36 @@ beforeEach(() => {
 });
 
 /**
- * The diagram's own properties — its title, accessible title and
- * description — are part of the Mermaid source tab. They used to sit under
- * whichever tab was open, taking the bottom of the column from the chat
- * tab, which never showed the diagram's properties.
+ * Element fields belong to the Mermaid diagram tab. They used to sit under
+ * whichever tab was open, and the empty diagram-properties form sat under
+ * the Mermaid tab even with nothing selected.
  */
-describe("the diagram section's tab", () => {
-  it("is shown under the Mermaid tab", () => {
+describe("the inspector's tab", () => {
+  it("renders nothing when no element is selected", () => {
     useGraphStore.setState({ nodes: [], edges: [] });
-    render(<Inspector />);
-    expect(screen.getByText(en["insp.diagramTitle"])).toBeTruthy();
+    const { container } = render(<Inspector />);
+    expect(container.firstChild).toBeNull();
   });
 
-  it("leaves the column to the chat tab", () => {
-    useGraphStore.setState({ nodes: [], edges: [] });
+  it("leaves the column to the chat tab even with a selection", () => {
     useLayoutStore.setState({ sourceTab: "generate" });
     const { container } = render(<Inspector />);
     expect(container.firstChild).toBeNull();
   });
 
-  it("still shows a selection's fields whichever tab is open", () => {
+  it("leaves the column to the prompt tab even with a selection", () => {
+    useLayoutStore.setState({ sourceTab: "prompt" });
+    const { container } = render(<Inspector />);
+    expect(container.firstChild).toBeNull();
+  });
+
+  it("shows the selection again after switching back to the Mermaid tab", () => {
     useLayoutStore.setState({ sourceTab: "generate" });
-    render(<Inspector />);
+    const { container } = render(<Inspector />);
+    expect(container.firstChild).toBeNull();
+    act(() => useLayoutStore.setState({ sourceTab: "code" }));
     expect(document.getElementById("inspector-label")).not.toBeNull();
+    expect(useGraphStore.getState().nodes[0].selected).toBe(true);
   });
 });
 

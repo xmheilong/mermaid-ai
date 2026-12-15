@@ -2,7 +2,7 @@ name: Demo
 
 # The hosted demo is the cheapest thing that makes an evaluation possible at
 # all: a static build, published from main, that anyone can open without a
-# clone. It costs nothing to run because Mermaid MCP Canvas has no backend — the site is
+# clone. It costs nothing to run because Mermaid-AI has no backend — the site is
 # the same `dist/` a self-hoster would serve.
 on:
   push:

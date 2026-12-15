@@ -1,11 +1,11 @@
-# Contributing to Mermaid MCP Canvas
+# Contributing to Mermaid-AI
 
 Thanks for helping out. This document covers how to get set up, how the code
 is organised, and what a reviewable change looks like.
 
 ## Getting started
 
-Mermaid MCP Canvas needs Node 22.12 or newer (Mermaid 12 requires it).
+Mermaid-AI needs Node 22.12 or newer (Mermaid 12 requires it).
 
 ```sh
 npm install
@@ -34,7 +34,6 @@ npm run audit
 | `format` / `format:check` | Prettier                                       |
 | `size`                    | Initial-load bundle budget (see below)         |
 | `audit`                   | Advisory gate on production deps (see below)   |
-| `mcp` / `mcp:smoke`       | MCP server, and its end-to-end test            |
 | `icons:index`             | Regenerate the icon name index (see below)     |
 | `sbom`                    | Write `sbom.json` (CycloneDX, production deps) |
 | `notices:check`           | Fail if THIRD-PARTY-NOTICES.md has drifted     |
@@ -76,7 +75,7 @@ Run one against a dev server (`npm run dev` in another terminal):
 
 Two environment variables (`tests/env.mts`) steer them:
 
-- `MERMAID_MCP_CANVAS_URL` — where the app is served; defaults to the dev server.
+- `MERMAID_AI_URL` — where the app is served; defaults to the dev server.
 - `PLAYWRIGHT_CHANNEL` — set to `msedge` to drive an installed Edge instead of
   downloading Playwright's Chromium.
 
@@ -93,7 +92,7 @@ dev server's injected refresh preamble is not part of it.
 dependencies. The dev tree (Electron, Playwright, the toolchain) never reaches
 a user, and gating on it only teaches people to ignore the gate.
 
-An advisory that genuinely cannot be reached from Mermaid MCP Canvas's code can be
+An advisory that genuinely cannot be reached from Mermaid-AI's code can be
 accepted in `audit-allow.json`, but only with a reason and an expiry date —
 after that date the gate fails again, so the exception gets re-read instead of
 becoming permanent.
@@ -103,7 +102,7 @@ becoming permanent.
 The single most important idea: **the Mermaid text is the source of truth.**
 The canvas is a view over it. Every structural edit regenerates the text, and
 the text is re-parsed to rebuild the canvas. That is what makes undo a simple
-snapshot stack, and what lets an LLM edit a diagram without Mermaid MCP Canvas needing to
+snapshot stack, and what lets an LLM edit a diagram without Mermaid-AI needing to
 understand the edit.
 
 ```
@@ -119,7 +118,6 @@ src/
   export.ts       PNG/SVG export
   embed.ts        postMessage bridge for host pages, and for VS Code webviews
   host.ts         who is holding the diagram: embedded, a webview, or nobody
-mcp/              MCP server exposing .mmd files to agents
 desktop/          Electron main process
 extensions/
   vscode/         the VS Code extension — a shell around the same build
@@ -154,9 +152,8 @@ result is equivalent. If you add a feature to a parser, add the syntax to that
 kind's fixture. A parser change without a test change is almost always an
 oversight.
 
-Two further checks run outside Vitest:
+One further check runs outside Vitest:
 
-- `npm run mcp:smoke` — spawns the MCP server and exercises every tool
 - the `test:e2e:*` scripts — drive the real app in a browser; see
   [Browser-driven tests](#browser-driven-tests) above
 
@@ -272,12 +269,12 @@ backend, the operator owns the HTTP response headers. A reasonable baseline:
 
 - `Content-Security-Policy` — the app ships one as a `<meta>` tag; sending it
   as a header too is stronger, and is the only way to set `frame-ancestors`
-  (meta-tag CSP ignores it). Mermaid MCP Canvas supports being embedded, so choose that
+  (meta-tag CSP ignores it). Mermaid-AI supports being embedded, so choose that
   value deliberately rather than copying `'none'`.
 - `X-Content-Type-Options: nosniff`
 - `Referrer-Policy: no-referrer`
 
-If you embed Mermaid MCP Canvas in another app, always pin the origin —
+If you embed Mermaid-AI in another app, always pin the origin —
 `?embed=1&origin=https://your.app`. See [`SECURITY.md`](SECURITY.md).
 
 ## Licence

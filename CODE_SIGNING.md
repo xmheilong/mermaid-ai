@@ -15,7 +15,7 @@ Developer ID, which does not exist yet either. Linux packages are not signed.
 Only what the release workflow,
 [`.github/workflows/release.yml`](.github/workflows/release.yml), builds on
 GitHub Actions from a `v*` tag of this repository: the Windows installer
-`mermaid-mcp-canvas-Setup-<version>.exe` and the program files inside it. Nothing built
+`mermaid-ai-Setup-<version>.exe` and the program files inside it. Nothing built
 on a personal machine is signed, and nothing built by another project:
 third-party libraries travel inside the installer as their authors published
 them.
@@ -50,11 +50,11 @@ There are two such requests, both made by name:
   privacy policy then applies to what it receives; see
   [docs/generate.md](docs/generate.md).
 
-Mermaid MCP Canvas has no server of its own, no accounts and no telemetry.
+Mermaid-AI has no server of its own, no accounts and no telemetry.
 
 ## Reporting
 
-A security problem in Mermaid MCP Canvas: see the [security policy](SECURITY.md). A
+A security problem in Mermaid-AI: see the [security policy](SECURITY.md). A
 file signed with a SignPath Foundation certificate that breaks
 [their conditions](https://signpath.org/terms): report it to
 support@signpath.io.

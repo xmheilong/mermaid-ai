@@ -1,6 +1,6 @@
 {
-  "name": "mermaid-mcp-canvas-render",
-  "version": "1.10.19-alpha.1",
+  "name": "mermaid-ai-render",
+  "version": "1.11.3-alpha.1",
   "description": "Render Mermaid diagrams to a self-contained SVG string, with orthogonal edge routing and ELK layout",
   "license": "MIT",
   "type": "module",
@@ -24,13 +24,13 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/xmheilong/mermaid-mcp-canvas.git",
+    "url": "git+https://github.com/xmheilong/mermaid-ai.git",
     "directory": "packages/render"
   },
   "bugs": {
-    "url": "https://github.com/xmheilong/mermaid-mcp-canvas/issues"
+    "url": "https://github.com/xmheilong/mermaid-ai/issues"
   },
-  "homepage": "https://github.com/xmheilong/mermaid-mcp-canvas/tree/main/packages/render",
+  "homepage": "https://github.com/xmheilong/mermaid-ai/tree/main/packages/render",
   "keywords": [
     "mermaid",
     "svg",

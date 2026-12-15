@@ -106,7 +106,7 @@ check(
   "something reloaded before anything changed",
 );
 
-/** Something else — an agent, through MCP — rewrites the file. */
+/** Something else — an agent editing the file on disk — rewrites it. */
 await page.evaluate((next) => {
   const disk = (window as unknown as { __disk: { content: string; lastModified: number } })
     .__disk;

@@ -71,7 +71,7 @@ jobs:
       - name: Renderer package version follows the app
         run: node packages/render/scripts/sync-version.mjs --check
 
-      # Builds `mermaid-mcp-canvas-render` from `src/render/`, then packs it, installs the
+      # Builds `mermaid-ai-render` from `src/render/`, then packs it, installs the
       # tarball into a temporary directory outside the tree and imports it by
       # name. That is the only place an `exports` map naming a missing file, or
       # a devDependency that was really a dependency, can fail — inside the
@@ -149,67 +149,67 @@ jobs:
         if: matrix.shard == 'rest'
         run: npm run test:e2e:export
         env:
-          MERMAID_MCP_CANVAS_URL: http://localhost:5173
+          MERMAID_AI_URL: http://localhost:5173
 
       - name: Non-Latin label export
         if: matrix.shard == 'rest'
         run: npm run test:e2e:i18n
         env:
-          MERMAID_MCP_CANVAS_URL: http://localhost:5173
+          MERMAID_AI_URL: http://localhost:5173
 
       - name: Right-to-left chrome
         if: matrix.shard == 'rest'
         run: npm run test:e2e:rtl
         env:
-          MERMAID_MCP_CANVAS_URL: http://localhost:5173
+          MERMAID_AI_URL: http://localhost:5173
 
       - name: Alignment guides
         if: matrix.shard == 'drag'
         run: npm run test:e2e:drag
         env:
-          MERMAID_MCP_CANVAS_URL: http://localhost:5173
+          MERMAID_AI_URL: http://localhost:5173
 
       - name: Edge routing
         if: matrix.shard == 'drag'
         run: npm run test:e2e:waypoints
         env:
-          MERMAID_MCP_CANVAS_URL: http://localhost:5173
+          MERMAID_AI_URL: http://localhost:5173
 
       - name: Moving a connection's end
         if: matrix.shard == 'drag'
         run: npm run test:e2e:reconnect
         env:
-          MERMAID_MCP_CANVAS_URL: http://localhost:5173
+          MERMAID_AI_URL: http://localhost:5173
 
       - name: Selecting and panning the canvas
         if: matrix.shard == 'drag'
         run: npm run test:e2e:tool
         env:
-          MERMAID_MCP_CANVAS_URL: http://localhost:5173
+          MERMAID_AI_URL: http://localhost:5173
 
       - name: What a left drag does in each canvas mode
         if: matrix.shard == 'drag'
         run: npm run test:e2e:pan
         env:
-          MERMAID_MCP_CANVAS_URL: http://localhost:5173
+          MERMAID_AI_URL: http://localhost:5173
 
       - name: Sequence message order
         if: matrix.shard == 'rest'
         run: npm run test:e2e:sequence
         env:
-          MERMAID_MCP_CANVAS_URL: http://localhost:5173
+          MERMAID_AI_URL: http://localhost:5173
 
       - name: Architecture layout
         if: matrix.shard == 'rest'
         run: npm run test:e2e:architecture
         env:
-          MERMAID_MCP_CANVAS_URL: http://localhost:5173
+          MERMAID_AI_URL: http://localhost:5173
 
       - name: Node resizing
         if: matrix.shard == 'drag'
         run: npm run test:e2e:resize
         env:
-          MERMAID_MCP_CANVAS_URL: http://localhost:5173
+          MERMAID_AI_URL: http://localhost:5173
 
       # `measureNode` works out a node's box without a browser, from constants
       # copied by hand out of `src/styles.css`. A copied constant is wrong the
@@ -220,9 +220,9 @@ jobs:
         if: matrix.shard == 'rest'
         run: npm run test:e2e:measure
         env:
-          MERMAID_MCP_CANVAS_URL: http://localhost:5173
+          MERMAID_AI_URL: http://localhost:5173
 
-      # Deliberately without `MERMAID_MCP_CANVAS_URL`: this one never opens the app. It
+      # Deliberately without `MERMAID_AI_URL`: this one never opens the app. It
       # builds an SVG string in Node, writes it to a file, and asks a browser
       # to open that file cold — which is the whole claim behind the renderer,
       # and would be untested by anything that went through the dev server.
@@ -263,7 +263,7 @@ jobs:
         if: matrix.shard == 'rest'
         run: npm run test:e2e:paint
         env:
-          MERMAID_MCP_CANVAS_URL: http://localhost:5173
+          MERMAID_AI_URL: http://localhost:5173
 
       # The router and the label placer have unit tests, and those check the
       # rules on cases written to exercise them. This checks the thing the
@@ -274,7 +274,7 @@ jobs:
         if: matrix.shard == 'import'
         run: npm run test:e2e:legibility
         env:
-          MERMAID_MCP_CANVAS_URL: http://localhost:5173
+          MERMAID_AI_URL: http://localhost:5173
 
       # Taking hold of a connection and pulling it sideways, on every run of
       # every connection in a real import. Three separate faults have made
@@ -284,13 +284,13 @@ jobs:
         if: matrix.shard == 'drag'
         run: npm run test:e2e:slide
         env:
-          MERMAID_MCP_CANVAS_URL: http://localhost:5173
+          MERMAID_AI_URL: http://localhost:5173
 
       - name: Side panel and editor
         if: matrix.shard == 'rest'
         run: npm run test:e2e:panel
         env:
-          MERMAID_MCP_CANVAS_URL: http://localhost:5173
+          MERMAID_AI_URL: http://localhost:5173
 
       # The dev server runs the AI pipeline on a fake provider so this whole
       # suite works with zero model download (see src/ai/provider.ts) — the
@@ -300,7 +300,7 @@ jobs:
         if: matrix.shard == 'rest'
         run: npm run test:e2e:ai
         env:
-          MERMAID_MCP_CANVAS_URL: http://localhost:5173
+          MERMAID_AI_URL: http://localhost:5173
 
       # A stand-in OpenAI-compatible server on a loopback port: what this
       # pins is the page's connect-src, the CORS diagnosis and the round trip,
@@ -309,37 +309,37 @@ jobs:
         if: matrix.shard == 'rest'
         run: npm run test:e2e:ai-server
         env:
-          MERMAID_MCP_CANVAS_URL: http://localhost:5173
+          MERMAID_AI_URL: http://localhost:5173
 
       - name: Icon picking
         if: matrix.shard == 'rest'
         run: npm run test:e2e:icons
         env:
-          MERMAID_MCP_CANVAS_URL: http://localhost:5173
+          MERMAID_AI_URL: http://localhost:5173
 
       - name: Disk watching
         if: matrix.shard == 'rest'
         run: npm run test:e2e:watch
         env:
-          MERMAID_MCP_CANVAS_URL: http://localhost:5173
+          MERMAID_AI_URL: http://localhost:5173
 
       - name: Diagram import (draw.io, Graphviz)
         if: matrix.shard == 'import'
         run: npm run test:e2e:import
         env:
-          MERMAID_MCP_CANVAS_URL: http://localhost:5173
+          MERMAID_AI_URL: http://localhost:5173
 
       - name: Copy and paste with other applications
         if: matrix.shard == 'rest'
         run: npm run test:e2e:clipboard
         env:
-          MERMAID_MCP_CANVAS_URL: http://localhost:5173
+          MERMAID_AI_URL: http://localhost:5173
 
       - name: Accessibility (WCAG 2.2 AA)
         if: matrix.shard == 'rest'
         run: npm run test:e2e:a11y
         env:
-          MERMAID_MCP_CANVAS_URL: http://localhost:5173
+          MERMAID_AI_URL: http://localhost:5173
 
       # Run the security suite against the *built* app as well: it needs no
       # dev-only hooks, so it can check that the artifact users actually get
@@ -355,7 +355,7 @@ jobs:
         if: matrix.shard == 'rest'
         run: npm run test:e2e:csp
         env:
-          MERMAID_MCP_CANVAS_URL: http://localhost:4173
+          MERMAID_AI_URL: http://localhost:4173
 
       # Exports are judged by pixels, so the images are the evidence.
       - name: Upload rendered output

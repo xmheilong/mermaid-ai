@@ -72,7 +72,7 @@ async function open(
   }
 
   if (canvas) {
-    // The preview opens on the Mermaid MCP Canvas canvas — the one the diagram will
+    // The preview opens on the Mermaid-AI canvas — the one the diagram will
     // actually be edited on — so a rendered node is the signal it is ready.
     await page.locator(".import-canvas .react-flow__node").first().waitFor({ timeout: 30000 });
     // Connections are the part that silently vanished twice: the editor's own

@@ -12,13 +12,16 @@ import {
   type AiEngine,
 } from "../ai/engine";
 import {
+  conversationDocumentKey,
   hostAi,
   type AcpConversation,
   type AcpEngine,
   type AcpSessions,
 } from "../ai/hostBridge";
+import { useWorkspace } from "../workspace";
 import { suggestions } from "../ai/suggest";
 import { splitAnswer } from "../ai/answer";
+import { createDocFromCode } from "../documents";
 import { CanvasPreview } from "./CanvasPreview";
 import { AiRemoteSettings } from "./AiRemoteSettings";
 import {
@@ -33,6 +36,24 @@ import {
 import { remoteAdvice, serverAdvice } from "../ai/serverAdvice";
 import type { AiModel } from "../ai/types";
 import { useT } from "../i18n";
+
+const COMPOSER_STORAGE_KEY = "graph:ai-composer-height";
+/** The input box's own floor, about two lines plus its padding. */
+const MIN_COMPOSER_HEIGHT = 44;
+const MAX_COMPOSER_HEIGHT = 420;
+/** Some of the panel is kept for the conversation above the input. */
+const MIN_THREAD_HEIGHT = 120;
+
+function loadComposerHeight(): number | null {
+  try {
+    const raw = localStorage.getItem(COMPOSER_STORAGE_KEY);
+    if (!raw) return null;
+    const height = (JSON.parse(raw) as { height?: unknown }).height;
+    return typeof height === "number" && Number.isFinite(height) ? height : null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * The Generate panel, as the conversation two people would have about a
@@ -82,24 +103,31 @@ export function AiPanel() {
 
   // Which conversation this document writes into. Listing costs one CLI
   // process per open window, so it happens when the picker is shown and when
-  // the person asks for it again — never on every keystroke.
+  // the person asks for it again — never on every keystroke. The choice is
+  // kept per diagram document, so switching canvas tabs reloads the picker
+  // instead of carrying the previous diagram's conversation across.
+  const workspace = useWorkspace((s) => s);
+  const docKey = workspace.activeId ? conversationDocumentKey() : undefined;
   const [sessions, setSessions] = useState<AcpSessions | null>(null);
   const [choice, setChoice] = useState<string>("auto");
   const [listing, setListing] = useState(false);
+  const loadSeq = useRef(0);
   const loadSessions = useCallback(async () => {
     const ai = hostAi();
     if (!onAcp || !ai?.acpSessions) return;
+    const seq = ++loadSeq.current;
     setListing(true);
     try {
-      const listed = await ai.acpSessions(acpEngine);
+      const listed = await ai.acpSessions(acpEngine, docKey);
+      if (seq !== loadSeq.current) return;
       setSessions(listed);
       setChoice(listed.choice ? (listed.choice.sessionId ?? "new") : "auto");
     } catch {
       // The line above the picker already says why nothing can answer.
     } finally {
-      setListing(false);
+      if (seq === loadSeq.current) setListing(false);
     }
-  }, [onAcp, acpEngine]);
+  }, [onAcp, acpEngine, docKey]);
 
   const mode = aiMode();
   const working = (turns[turns.length - 1]?.state ?? null) === "working";
@@ -116,12 +144,14 @@ export function AiPanel() {
   // would queue behind it or refuse, and either way the wrong thread would
   // look like it was picked.
   const chosenRunning = chosen?.running === true;
-  // Another engine means another list and another remembered conversation;
-  // the old one is not shown while the new one is being read.
+  // Another engine or another diagram means another list and another
+  // remembered conversation; the old one is not shown while the new one is
+  // being read.
   useEffect(() => {
+    loadSeq.current++;
     setSessions(null);
     setChoice("auto");
-  }, [engine]);
+  }, [engine, docKey]);
   useEffect(() => {
     if (!onAcp || acp?.available !== true) return;
     void loadSessions();
@@ -144,13 +174,15 @@ export function AiPanel() {
     const ai = hostAi();
     if (!ai?.acpChoose) return;
     if (value === "auto" || value === "new") {
-      void ai.acpChoose(value, acpEngine);
+      void ai.acpChoose(value, acpEngine, docKey);
       return;
     }
     const project = sessions?.projects.find((p) =>
       p.sessions.some((s) => s.sessionId === value),
     );
-    if (project) void ai.acpChoose({ folder: project.folder, sessionId: value }, acpEngine);
+    if (project) {
+      void ai.acpChoose({ folder: project.folder, sessionId: value }, acpEngine, docKey);
+    }
   };
   const acpUnavailable = () =>
     engine === "opencode"
@@ -220,6 +252,79 @@ export function AiPanel() {
   const nodes = useGraphStore((s) => s.nodes);
   const suggested = useMemo(() => suggestions(kind, nodes), [kind, nodes]);
   const composer = useRef<HTMLTextAreaElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+
+  // The split above the input is the composer's own height handle, the way
+  // the side divider is the panel's width handle: dragging up gives the input
+  // more room, and double-click or Home/End puts it back to its CSS size.
+  const [composerHeight, setComposerHeight] = useState<number | null>(loadComposerHeight);
+  const [composerNow, setComposerNow] = useState(MIN_COMPOSER_HEIGHT);
+  const [resizingComposer, setResizingComposer] = useState(false);
+  const composerDrag = useRef<{ y: number; height: number } | null>(null);
+  useEffect(() => {
+    const el = composer.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() =>
+      setComposerNow(el.getBoundingClientRect().height),
+    );
+    observer.observe(el);
+    setComposerNow(el.getBoundingClientRect().height);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!resizingComposer) return;
+    document.body.classList.add("resizing-composer");
+    return () => document.body.classList.remove("resizing-composer");
+  }, [resizingComposer]);
+  const composerMax = () => {
+    const room = panel.current
+      ? panel.current.clientHeight - MIN_THREAD_HEIGHT
+      : MAX_COMPOSER_HEIGHT;
+    return Math.max(MIN_COMPOSER_HEIGHT, Math.min(MAX_COMPOSER_HEIGHT, room));
+  };
+  const clampComposerHeight = (px: number) =>
+    Math.round(Math.min(Math.max(px, MIN_COMPOSER_HEIGHT), composerMax()));
+  const measuredComposer = () =>
+    composer.current?.getBoundingClientRect().height ?? composerNow ?? MIN_COMPOSER_HEIGHT;
+  const changeComposerHeight = (px: number | null) => {
+    setComposerHeight(px);
+    try {
+      if (px === null) localStorage.removeItem(COMPOSER_STORAGE_KEY);
+      else localStorage.setItem(COMPOSER_STORAGE_KEY, JSON.stringify({ height: px }));
+    } catch {
+      // Storage unavailable; the size still holds for this session.
+    }
+  };
+  const onComposerPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    composerDrag.current = { y: e.clientY, height: measuredComposer() };
+    setResizingComposer(true);
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const onComposerPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const from = composerDrag.current;
+    if (!from) return;
+    // Dragging upward grows the input; the conversation above gives up the room.
+    changeComposerHeight(clampComposerHeight(from.height + (from.y - e.clientY)));
+  };
+  const endComposerDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!composerDrag.current) return;
+    composerDrag.current = null;
+    setResizingComposer(false);
+    e.currentTarget.releasePointerCapture(e.pointerId);
+  };
+  const onComposerKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+      e.preventDefault();
+      const step = e.shiftKey ? 32 : 8;
+      changeComposerHeight(
+        clampComposerHeight(measuredComposer() + (e.key === "ArrowUp" ? step : -step)),
+      );
+    } else if (e.key === "Home" || e.key === "End") {
+      e.preventDefault();
+      changeComposerHeight(null);
+    }
+  };
 
   // The conversation, and whether it follows its own end. Reading back through
   // an earlier answer is a reason not to be dragged down by the next token, so
@@ -283,47 +388,8 @@ export function AiPanel() {
   };
 
   return (
-    <div className="ai-panel ai-chat">
+    <div className="ai-panel ai-chat" ref={panel}>
       <div className="ai-header">
-        {engines.length > 1 && (
-          <label className="ai-model">
-            {t("ai.engine")}
-            <select
-              value={engine}
-              aria-label={t("ai.engine")}
-              disabled={working}
-              onChange={(e) => setEngine(e.target.value as AiEngine)}
-            >
-              {engines.includes("browser") && (
-                <option value="browser">{t("ai.engineBrowser")}</option>
-              )}
-              <option value="server">{t("ai.engineServer")}</option>
-              {engines.includes("remote") && (
-                <option value="remote">{t("ai.engineRemote")}</option>
-              )}
-              {engines.includes("codebuddy") && (
-                <option value="codebuddy">{t("ai.engineCodebuddy")}</option>
-              )}
-              {engines.includes("opencode") && (
-                <option value="opencode">{t("ai.engineOpencode")}</option>
-              )}
-            </select>
-          </label>
-        )}
-        {onBrowser && (
-          <label className="ai-model">
-            {t("ai.model")}
-            <select
-              value={model}
-              aria-label={t("ai.model")}
-              disabled={working}
-              onChange={(e) => setModel(e.target.value as AiModel)}
-            >
-              <option value="qwen2.5-coder-0.5b">{t("ai.modelSmall")}</option>
-              <option value="qwen2.5-coder-1.5b">{t("ai.modelLarge")}</option>
-            </select>
-          </label>
-        )}
         <button
           type="button"
           className="editor-action ai-new"
@@ -334,52 +400,6 @@ export function AiPanel() {
           {t("ai.new")}
         </button>
       </div>
-
-      {onAcp && acp?.available && (
-        <div className="ai-header ai-conversation">
-          <label className="ai-model">
-            {t("ai.conversation")}
-            <select
-              value={choice}
-              aria-label={t("ai.conversation")}
-              disabled={working || listing}
-              onChange={(e) => pick(e.target.value)}
-            >
-              <option value="auto">{t("ai.conversationAuto")}</option>
-              {(sessions?.projects ?? []).map((project) => (
-                <optgroup key={project.folder} label={project.name}>
-                  {project.sessions.length === 0 ? (
-                    <option value={`empty:${project.folder}`} disabled>
-                      {t("ai.conversationEmpty")}
-                    </option>
-                  ) : (
-                    project.sessions.map((session) => (
-                      <option
-                        key={session.sessionId}
-                        value={session.sessionId}
-                        disabled={session.running && session.sessionId !== choice}
-                      >
-                        {conversationLabel(session)}
-                      </option>
-                    ))
-                  )}
-                </optgroup>
-              ))}
-              <option value="new">{t("ai.conversationNew")}</option>
-            </select>
-          </label>
-          <button
-            type="button"
-            className="editor-action"
-            title={t("ai.conversationRefresh")}
-            aria-label={t("ai.conversationRefresh")}
-            disabled={working || listing}
-            onClick={() => void loadSessions()}
-          >
-            ↻
-          </button>
-        </div>
-      )}
 
       {onAcp && (
         <p className="ai-seed">
@@ -502,11 +522,34 @@ export function AiPanel() {
         ))}
       </div>
 
+      {/* The split between the conversation and the input: a real separator
+          with a value, so the input can be resized from the keyboard too. */}
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
+      <div
+        className={`ai-composer-split${resizingComposer ? " dragging" : ""}`}
+        role="separator"
+        aria-orientation="horizontal"
+        aria-label={t("ai.composerResize")}
+        aria-valuenow={Math.round(composerNow)}
+        aria-valuemin={MIN_COMPOSER_HEIGHT}
+        aria-valuemax={Math.round(composerMax())}
+        title={t("ai.composerResizeHint")}
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- see above
+        tabIndex={0}
+        onPointerDown={onComposerPointerDown}
+        onPointerMove={onComposerPointerMove}
+        onPointerUp={endComposerDrag}
+        onPointerCancel={endComposerDrag}
+        onDoubleClick={() => changeComposerHeight(null)}
+        onKeyDown={onComposerKeyDown}
+      />
+
       <div className="ai-composer">
         <textarea
           ref={composer}
           className="ai-request"
           rows={2}
+          style={composerHeight === null ? undefined : { height: composerHeight }}
           value={request}
           placeholder={
             ready
@@ -528,26 +571,115 @@ export function AiPanel() {
             }
           }}
         />
-        {working ? (
-          <button
-            type="button"
-            className="primary ai-send"
-            title={t("ai.cancelHint")}
-            onClick={cancel}
-          >
-            {t("ai.cancel")}
-          </button>
-        ) : (
-          <button
-            type="button"
-            className="primary ai-send"
-            title={t("ai.sendHint")}
-            disabled={!request.trim() || !ready}
-            onClick={run}
-          >
-            {t("ai.send")}
-          </button>
-        )}
+        <div className="ai-composer-bar">
+          {(engines.length > 1 || onBrowser) && (
+            <div className="ai-composer-engines">
+              {engines.length > 1 && (
+                <label className="ai-model">
+                  <select
+                    value={engine}
+                    aria-label={t("ai.engine")}
+                    disabled={working}
+                    onChange={(e) => setEngine(e.target.value as AiEngine)}
+                  >
+                    {engines.includes("browser") && (
+                      <option value="browser">{t("ai.engineBrowser")}</option>
+                    )}
+                    <option value="server">{t("ai.engineServer")}</option>
+                    {engines.includes("remote") && (
+                      <option value="remote">{t("ai.engineRemote")}</option>
+                    )}
+                    {engines.includes("codebuddy") && (
+                      <option value="codebuddy">{t("ai.engineCodebuddy")}</option>
+                    )}
+                    {engines.includes("opencode") && (
+                      <option value="opencode">{t("ai.engineOpencode")}</option>
+                    )}
+                  </select>
+                </label>
+              )}
+              {onBrowser && (
+                <label className="ai-model">
+                  <select
+                    value={model}
+                    aria-label={t("ai.model")}
+                    disabled={working}
+                    onChange={(e) => setModel(e.target.value as AiModel)}
+                  >
+                    <option value="qwen2.5-coder-0.5b">{t("ai.modelSmall")}</option>
+                    <option value="qwen2.5-coder-1.5b">{t("ai.modelLarge")}</option>
+                  </select>
+                </label>
+              )}
+            </div>
+          )}
+          {onAcp && acp?.available && (
+            <div className="ai-composer-conversation">
+              <label className="ai-model">
+                <select
+                  value={choice}
+                  aria-label={t("ai.conversation")}
+                  disabled={working || listing}
+                  onChange={(e) => pick(e.target.value)}
+                >
+                  <option value="auto">{t("ai.conversationAuto")}</option>
+                  {(sessions?.projects ?? []).map((project) => (
+                    <optgroup key={project.folder} label={project.name}>
+                      {project.sessions.length === 0 ? (
+                        <option value={`empty:${project.folder}`} disabled>
+                          {t("ai.conversationEmpty")}
+                        </option>
+                      ) : (
+                        project.sessions.map((session) => (
+                          <option
+                            key={session.sessionId}
+                            value={session.sessionId}
+                            disabled={session.running && session.sessionId !== choice}
+                          >
+                            {conversationLabel(session)}
+                          </option>
+                        ))
+                      )}
+                    </optgroup>
+                  ))}
+                  <option value="new">{t("ai.conversationNew")}</option>
+                </select>
+              </label>
+              <button
+                type="button"
+                className="editor-action"
+                title={t("ai.conversationRefresh")}
+                aria-label={t("ai.conversationRefresh")}
+                disabled={working || listing}
+                onClick={() => void loadSessions()}
+              >
+                ↻
+              </button>
+            </div>
+          )}
+          <div className="ai-composer-send">
+            {working ? (
+              <button
+                type="button"
+                className="primary ai-send"
+                title={t("ai.cancelHint")}
+                onClick={cancel}
+              >
+                {t("ai.cancel")}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="primary ai-send"
+                title={t("ai.sendHint")}
+                disabled={!request.trim() || !ready}
+                onClick={run}
+              >
+                {t("ai.send")}
+              </button>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -570,14 +702,27 @@ export function AiPanel() {
  */
 function AnswerBody({ text }: { text: string }) {
   const { prose, code } = useMemo(() => splitAnswer(text), [text]);
+  // The picture is the suggestion, and opening it on the canvas is the one
+  // move that keeps it: its own new document, so the diagram it answers — and
+  // its tab — are left where they were. That document becomes the active one,
+  // so the next turn is asked about this drawing, not the first.
+  const openOnCanvas = () => {
+    if (code) void createDocFromCode(code);
+  };
   return (
     <div className="ai-answer">
       {prose && <p className="ai-answer-prose">{prose}</p>}
       {code && (
         <>
           <pre className="ai-answer-code">{code}</pre>
-          <div className="ai-answer-preview">
-            <CanvasPreview code={code} />
+          <div
+            className="ai-answer-preview"
+            onDoubleClick={(event) => {
+              event.preventDefault();
+              openOnCanvas();
+            }}
+          >
+            <CanvasPreview code={code} doubleClickZoom={false} />
           </div>
         </>
       )}

@@ -40,7 +40,7 @@ const as = authorizationServer({
 });
 await as.start();
 
-const userData = mkdtempSync(join(tmpdir(), "mcp-canvas-machine-"));
+const userData = mkdtempSync(join(tmpdir(), "mermaid-ai-machine-"));
 const app = await electron.launch({
   args: ["desktop/main.cjs", `--user-data-dir=${userData}`],
 });
@@ -128,9 +128,9 @@ check(
   "each file chosen in the shell's dialog; the certificate's also filled its key",
   JSON.stringify(titles) ===
     JSON.stringify([
-      "Mermaid MCP Canvas — private key",
-      "Mermaid MCP Canvas — client certificate",
-      "Mermaid MCP Canvas — trusted CA",
+      "Mermaid-AI — private key",
+      "Mermaid-AI — client certificate",
+      "Mermaid-AI — trusted CA",
     ]),
   JSON.stringify(titles),
 );

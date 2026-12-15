@@ -1,5 +1,5 @@
 /**
- * Keep `mermaid-mcp-canvas-render`'s version equal to the application's.
+ * Keep `mermaid-ai-render`'s version equal to the application's.
  *
  * Decided deliberately: one number across the repository is the thing a
  * maintainer can hold in their head, and this project already runs that way.
@@ -29,12 +29,12 @@ const pkg = JSON.parse(raw);
 if (process.argv.includes("--check")) {
   if (pkg.version !== app.version) {
     console.error(
-      `mermaid-mcp-canvas-render is ${pkg.version}; the app is ${app.version}.\n` +
+      `mermaid-ai-render is ${pkg.version}; the app is ${app.version}.\n` +
         "Run: node packages/render/scripts/sync-version.mjs",
     );
     process.exit(1);
   }
-  console.log(`mermaid-mcp-canvas-render ${pkg.version} matches the app`);
+  console.log(`mermaid-ai-render ${pkg.version} matches the app`);
 } else if (pkg.version === app.version) {
   console.log(`already ${pkg.version}`);
 } else {
@@ -45,7 +45,7 @@ if (process.argv.includes("--check")) {
     (_m, a, b) => `${a}${app.version}${b}`,
   );
   await writeFile(pkgFile, updated, "utf8");
-  console.log(`mermaid-mcp-canvas-render ${pkg.version} -> ${app.version}`);
+  console.log(`mermaid-ai-render ${pkg.version} -> ${app.version}`);
   console.warn(
     "Now run `npm install --package-lock-only` here, or the manifest and the " +
       "lockfile drift — which is the mistake the extension keeps making.",

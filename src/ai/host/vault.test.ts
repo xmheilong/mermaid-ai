@@ -208,7 +208,7 @@ describe("the question the host asks", () => {
       field: "key",
     };
     expect(askText("en-US", ask).detail).toBe(
-      "Mermaid MCP Canvas will read “openai-key” from the vault “Production vault” and send it to https://acme.openai.azure.com as the API key. You are asked once; pointing the service elsewhere asks again.",
+      "Mermaid-AI will read “openai-key” from the vault “Production vault” and send it to https://acme.openai.azure.com as the API key. You are asked once; pointing the service elsewhere asks again.",
     );
     for (const locale of ["it", "de", "es", "ja", "zh", "ar"]) {
       const text = askText(locale, ask);

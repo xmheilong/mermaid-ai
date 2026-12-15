@@ -2,7 +2,7 @@
  * React Flow's own value for a filled arrowhead, as the string it is.
  *
  * Importing the enum pulls `@xyflow/react` — and React with it — into anything
- * that parses a diagram, which in `mermaid-mcp-canvas-render` is the difference between a
+ * that parses a diagram, which in `mermaid-ai-render` is the difference between a
  * library and half an application. The type still comes from there, so a
  * change in React Flow is still a compile error here.
  */
@@ -30,7 +30,7 @@ import { parseRequirement, serializeRequirement } from "./kinds/requirement";
 import { positionsLine, type PositionMap } from "./positions";
 
 /**
- * The code is valid Mermaid, but of a family Mermaid MCP Canvas has no visual editor
+ * The code is valid Mermaid, but of a family Mermaid-AI has no visual editor
  * for (gantt, pie, mindmap, …).
  *
  * Thrown as its own type rather than a plain `Error` so callers can tell

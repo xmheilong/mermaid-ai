@@ -78,7 +78,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # Not marked as a prerelease, even though every Mermaid MCP Canvas release so
+          # Not marked as a prerelease, even though every Mermaid-AI release so
           # far is an alpha — because on GitHub the two are exclusive, whatever
           # the API's separate `make_latest` field suggests. Setting both was
           # tried: the request is accepted, the flag has no effect, and
@@ -93,7 +93,7 @@ jobs:
             echo "Release $TAG already exists; reusing it."
           else
             gh release create "$TAG" --draft --latest \
-              --title "Mermaid MCP Canvas $TAG" --generate-notes
+              --title "Mermaid-AI $TAG" --generate-notes
           fi
 
   desktop:
@@ -192,7 +192,7 @@ jobs:
             echo "flag=" >> "$GITHUB_OUTPUT"
           fi
       - name: Package
-        run: npx vsce package ${{ steps.channel.outputs.flag }} --out mermaid-mcp-canvas.vsix
+        run: npx vsce package ${{ steps.channel.outputs.flag }} --out mermaid-ai.vsix
         working-directory: extensions/vscode
       - name: Attach the extension to the release
         shell: bash
@@ -202,8 +202,8 @@ jobs:
           # Named like the installers, with the extension's own version — the
           # prerelease suffix is dropped from it, so the tag cannot be used.
           version="$(node -p "require('./extensions/vscode/package.json').version")"
-          asset="mermaid-mcp-canvas-${version}.vsix"
-          mv extensions/vscode/mermaid-mcp-canvas.vsix "$asset"
+          asset="mermaid-ai-${version}.vsix"
+          mv extensions/vscode/mermaid-ai.vsix "$asset"
           printf 'uploading %s\n' "$asset"
           gh release upload "$TAG" "$asset" --clobber
 
@@ -240,7 +240,7 @@ jobs:
       # `prepublishOnly` builds dist/, which `files` ships.
       #
       # **Published to `latest`, alpha or not.** This used to go to `next`, on
-      # the reasoning that `npx mermaid-mcp-canvas` should not hand a stranger a
+      # the reasoning that `npx mermaid-ai` should not hand a stranger a
       # prerelease. That reasoning assumed a stable release existed to hand
       # them instead; there has never been one, so `latest` sat on
       # 0.1.0-alpha.1 — the build from before the import subsystem — and every

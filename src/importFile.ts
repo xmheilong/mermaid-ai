@@ -84,7 +84,7 @@ export function isPlantuml(content: string): boolean {
  * document on its own is also a file somebody could have exported. There is
  * no marker field to sniff, so the shape has to: a JSON object with a `pages`
  * array whose first page carries `shapes`, `lines` or `groups` is something
- * no other JSON Mermaid MCP Canvas opens has.
+ * no other JSON Mermaid-AI opens has.
  *
  * Checked before SQL: a Lucid diagram can literally contain `CREATE TABLE`
  * in a label, and then the two sniffers would disagree about what it is.

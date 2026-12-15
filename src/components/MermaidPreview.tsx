@@ -19,7 +19,7 @@ let previews = 0;
 /**
  * Render Mermaid code with Mermaid's own renderer.
  *
- * Used by the canvas when the diagram is of a family Mermaid MCP Canvas
+ * Used by the canvas when the diagram is of a family Mermaid-AI
  * cannot edit visually, and by the import dialog before a conversion lands —
  * Mermaid is already bundled, so those files can still be viewed rather than
  * rejected.

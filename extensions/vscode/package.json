@@ -1,8 +1,8 @@
 {
-  "name": "mermaid-mcp-canvas",
-  "displayName": "Mermaid MCP Canvas",
+  "name": "mermaid-ai",
+  "displayName": "Mermaid-AI",
   "description": "Edit Mermaid diagrams on a canvas, with two-way sync to the text — in a .mmd file, or in a ```mermaid block inside your Markdown. The file stays ordinary, and VS Code keeps owning it.",
-  "version": "1.10.19",
+  "version": "1.11.3",
   "publisher": "xmheilong",
   "license": "MIT",
   "private": true,
@@ -27,13 +27,13 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/xmheilong/mermaid-mcp-canvas.git",
+    "url": "git+https://github.com/xmheilong/mermaid-ai.git",
     "directory": "extensions/vscode"
   },
   "bugs": {
-    "url": "https://github.com/xmheilong/mermaid-mcp-canvas/issues"
+    "url": "https://github.com/xmheilong/mermaid-ai/issues"
   },
-  "homepage": "https://github.com/xmheilong/mermaid-mcp-canvas/tree/main/extensions/vscode",
+  "homepage": "https://github.com/xmheilong/mermaid-ai/tree/main/extensions/vscode",
   "main": "./out/extension.js",
   "activationEvents": [
     "onLanguage:markdown",
@@ -44,22 +44,22 @@
     "configuration": {
       "title": "%config.title%",
       "properties": {
-        "mermaid-mcp-canvas.codeLens.enabled": {
+        "mermaid-ai.codeLens.enabled": {
           "type": "boolean",
           "default": true,
           "description": "%config.codeLens.description%"
         },
-        "mermaid-mcp-canvas.codebuddyCommand": {
+        "mermaid-ai.codebuddyCommand": {
           "type": "string",
           "default": "",
           "description": "%config.codebuddyCommand.description%"
         },
-        "mermaid-mcp-canvas.opencodeCommand": {
+        "mermaid-ai.opencodeCommand": {
           "type": "string",
           "default": "",
           "description": "%config.opencodeCommand.description%"
         },
-        "mermaid-mcp-canvas.opencodeModel": {
+        "mermaid-ai.opencodeModel": {
           "type": "string",
           "default": "",
           "description": "%config.opencodeModel.description%"
@@ -80,7 +80,7 @@
     ],
     "customEditors": [
       {
-        "viewType": "mermaid-mcp-canvas.editor",
+        "viewType": "mermaid-ai.editor",
         "displayName": "%customEditor.displayName%",
         "selector": [
           {
@@ -95,12 +95,12 @@
     ],
     "commands": [
       {
-        "command": "mermaid-mcp-canvas.open",
+        "command": "mermaid-ai.open",
         "title": "%command.open.title%",
         "category": "%command.category%"
       },
       {
-        "command": "mermaid-mcp-canvas.openFence",
+        "command": "mermaid-ai.openFence",
         "title": "%command.openFence.title%",
         "category": "%command.category%"
       }
@@ -108,17 +108,17 @@
     "menus": {
       "commandPalette": [
         {
-          "command": "mermaid-mcp-canvas.open",
+          "command": "mermaid-ai.open",
           "when": "resourceExtname == .mmd || resourceExtname == .mermaid"
         },
         {
-          "command": "mermaid-mcp-canvas.openFence",
+          "command": "mermaid-ai.openFence",
           "when": "editorLangId == markdown || editorLangId == mdx"
         }
       ],
       "editor/title": [
         {
-          "command": "mermaid-mcp-canvas.open",
+          "command": "mermaid-ai.open",
           "when": "resourceExtname == .mmd || resourceExtname == .mermaid",
           "group": "navigation"
         }
@@ -132,7 +132,7 @@
     "compile": "tsc -p .",
     "build": "npm run version:sync && npm run bundle && npm run compile",
     "typecheck": "tsc -p . --noEmit",
-    "package": "npm run build && vsce package --out mermaid-mcp-canvas.vsix"
+    "package": "npm run build && vsce package --out mermaid-ai.vsix"
   },
   "devDependencies": {
     "@types/node": "^26.1.2",

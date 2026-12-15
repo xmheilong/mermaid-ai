@@ -111,7 +111,7 @@ export function placeNodes(
  *
  * They live in comments keyed by id and by endpoints, because a re-parse
  * replaces the node and edge objects and nothing on them survives. The
- * editor matched them back on; the import preview and `mermaid-mcp-canvas-render` did
+ * editor matched them back on; the import preview and `mermaid-ai-render` did
  * not, so the same file drew its connections without their corners — routed
  * from scratch, differently from the canvas it was about to be opened on.
  * One function now, for all three.

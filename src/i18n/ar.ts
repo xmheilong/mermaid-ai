@@ -5,7 +5,7 @@ import type { Messages } from "./en";
  * `LOCALES.ar.dir` in `../index.ts`, which sets `<html dir="rtl">`.
  */
 export const messages: Messages = {
-  "app.name": "Mermaid MCP Canvas",
+  "app.name": "Mermaid-AI",
   "app.tagline": "محرر الرسوم البيانية المرئي",
   "app.loading": "جارٍ تحميل محرك الرسوم…",
 
@@ -18,7 +18,7 @@ export const messages: Messages = {
   "kind.c4": "نموذج C4",
   "kind.requirement": "مخطط المتطلبات (SysML)",
 
-  "toolbar.about": "حول Mermaid MCP Canvas والتراخيص",
+  "toolbar.about": "حول Mermaid-AI والتراخيص",
   "toolbar.aboutTitle": "حول والتراخيص",
   "toolbar.shapesDrawer": "الأشكال",
   "toolbar.codeDrawer": "الشيفرة",
@@ -224,9 +224,9 @@ export const messages: Messages = {
   "export.cancel": "إلغاء",
   "export.confirm": "تصدير {format}",
 
-  "about.title": "حول Mermaid MCP Canvas",
+  "about.title": "حول Mermaid-AI",
   "about.trademark":
-    "‏Mermaid MCP Canvas مشروع مستقل. وهو غير تابع لـ Mermaid أو Mermaid Chart ولا معتمد أو مموّل منهما. «Mermaid» علامة تجارية لمالكها، وتُستخدم هنا فقط لوصف صيغة الملفات التي يقرؤها Mermaid MCP Canvas ويكتبها.",
+    "‏Mermaid-AI مشروع مستقل. وهو غير تابع لـ Mermaid أو Mermaid Chart ولا معتمد أو مموّل منهما. «Mermaid» علامة تجارية لمالكها، وتُستخدم هنا فقط لوصف صيغة الملفات التي يقرؤها Mermaid-AI ويكتبها.",
   "about.close": "إغلاق",
   "about.version": "الإصدار {version}",
 
@@ -395,7 +395,7 @@ export const messages: Messages = {
 
   "unsupported.title": "للقراءة فقط: مخططات {type}",
   "unsupported.body":
-    "لا يملك Mermaid MCP Canvas بعد محررًا مرئيًا لهذه العائلة من المخططات، لذا فاللوحة للقراءة فقط. شيفرة mermaid قابلة للتحرير بالكامل، والحفظ يُبقي ملفك كما هو تمامًا.",
+    "لا يملك Mermaid-AI بعد محررًا مرئيًا لهذه العائلة من المخططات، لذا فاللوحة للقراءة فقط. شيفرة mermaid قابلة للتحرير بالكامل، والحفظ يُبقي ملفك كما هو تمامًا.",
 
   "unsupported.badge": "{type} (للقراءة فقط)",
   "unsupported.paletteHint":
@@ -409,7 +409,7 @@ export const messages: Messages = {
   "doc.menuLabel": "الرسم: {name} — التبديل أو الإدارة",
   "doc.openDocuments": "الرسوم المفتوحة",
   "doc.closeNamed": "إغلاق {name}",
-  "doc.tabsHint": "الرسوم المفتوحة في Mermaid MCP Canvas",
+  "doc.tabsHint": "الرسوم المفتوحة في Mermaid-AI",
   "doc.tabsPrev": "إظهار الرسوم السابقة",
   "doc.tabsNext": "إظهار الرسوم التالية",
   "doc.list": "كل الرسوم",
@@ -432,9 +432,9 @@ export const messages: Messages = {
   "doc.renameTitle": "إعادة تسمية الرسم",
   "doc.nameLabel": "الاسم",
   "doc.renameConfirm": "إعادة تسمية",
-  "doc.renameHint": "هذه تسمية داخل Mermaid MCP Canvas. لا تتم إعادة تسمية الملف على القرص.",
+  "doc.renameHint": "هذه تسمية داخل Mermaid-AI. لا تتم إعادة تسمية الملف على القرص.",
   "doc.deleteTitle": "حذف “{name}”؟",
-  "doc.deleteBody": "يزيل هذا الرسم من Mermaid MCP Canvas. أي ملف حفظته فيه يبقى دون تغيير.",
+  "doc.deleteBody": "يزيل هذا الرسم من Mermaid-AI. أي ملف حفظته فيه يبقى دون تغيير.",
   "doc.deleteUnsaved":
     "يحتوي هذا الرسم على تغييرات غير محفوظة في ملف. حذفه يفقدها. أي ملف حفظته سابقًا يبقى دون تغيير.",
   "doc.switchTo": "التبديل إلى {name}",
@@ -573,7 +573,7 @@ export const messages: Messages = {
   "ai.opencodeSessionGone": "محادثة OpenCode تلك لم تعد موجودة — اختر غيرها.",
   "ai.opencodeFolderGone": "مجلد المشروع ذلك لم يعد موجودًا — اختر محادثة أخرى.",
   "ai.opencodeAuth":
-    "لا يملك OpenCode بيانات اعتماد لطراز هذه المحادثة. حدّد طرازًا صالحًا في الإعداد mermaid-mcp-canvas.opencodeModel، أو سجّل الدخول إلى OpenCode أولًا.",
+    "لا يملك OpenCode بيانات اعتماد لطراز هذه المحادثة. حدّد طرازًا صالحًا في الإعداد mermaid-ai.opencodeModel، أو سجّل الدخول إلى OpenCode أولًا.",
   "ai.remoteService": "الخدمة",
   "ai.remoteNone": "لا توجد خدمة بعد. أضف واحدة للبدء.",
   "ai.remoteAdd": "إضافة خدمة",
@@ -601,7 +601,7 @@ export const messages: Messages = {
     "العنوان: سنغافورة كما هو مُعطى؛ بكين هي https://dashscope.aliyuncs.com/compatible-mode/v1، وهونغ كونغ https://cn-hongkong.dashscope.aliyuncs.com/compatible-mode/v1، ويمكن الوصول إلى أي منطقة (فرجينيا، فرانكفورت، طوكيو…) عبر عنوان مساحة العمل الخاصة بك، https://<workspace-id>.<region>.maas.aliyuncs.com/compatible-mode/v1. يجب أن يكون مفتاح API من المنطقة نفسها، وإلا تردّ الخدمة بالرمز 401. أسماء النماذج مثل qwen-plus.",
   "ai.vaults": "الخزائن ({count})",
   "ai.vaultsHint":
-    "احتفظ بمفاتيح الخدمة في خزنة السحابة بدلًا من هذا الحاسوب. يقرأها Mermaid MCP Canvas بأداة سطر الأوامر الخاصة بالخزنة بالحساب الذي سجّلت الدخول به، ويُبقيها في الذاكرة فقط، ويسألك قبل إرسال أيٍّ منها إلى أي مكان لأول مرة.",
+    "احتفظ بمفاتيح الخدمة في خزنة السحابة بدلًا من هذا الحاسوب. يقرأها Mermaid-AI بأداة سطر الأوامر الخاصة بالخزنة بالحساب الذي سجّلت الدخول به، ويُبقيها في الذاكرة فقط، ويسألك قبل إرسال أيٍّ منها إلى أي مكان لأول مرة.",
   "ai.vaultPick": "الخزنة",
   "ai.vaultAdd": "إضافة خزنة",
   "ai.vaultRemove": "إزالة الخزنة",
@@ -637,9 +637,19 @@ export const messages: Messages = {
   "ai.secretFileSaved": "تم التحميل — اختر ملفًا آخر لاستبداله",
   "ai.secretNoFile": "لم يُحمَّل أي ملف بعد",
   "ai.settingsDone": "العودة إلى المحادثة",
+  "ai.composerResize": "تغيير حجم حقل الإدخال",
+  "ai.composerResizeHint": "اسحب لتغيير حجم حقل الإدخال؛ انقر نقرًا مزدوجًا لإعادة الضبط",
+  "prompt.tab": "التوجيه",
+  "prompt.hint":
+    "تعليمات النظام التي ترسلها المحادثة قبل كل طلب. عدّلها لتوجيه طريقة الإجابة؛ وإذا تُركت فارغة تُستخدم التعليمات الافتراضية. تُطبَّق على الطلب التالي.",
+  "prompt.label": "تعليمات النظام",
+  "prompt.default": "الافتراضي",
+  "prompt.defaultHint": "استعادة التعليمات الافتراضية",
+  "prompt.save": "حفظ",
+  "prompt.saveHint": "احفظ هذا التوجيه للطلب التالي",
   "ai.vaultAuthorize": "تفويض…",
-  "ai.vaultAuthorizedYes": "مفوَّض: يمكن لـ Mermaid MCP Canvas إرساله إلى هذه الخدمة.",
-  "ai.vaultAuthorizedNo": "لم يُفوَّض بعد: لن يقرأه Mermaid MCP Canvas حتى تفوّضه.",
+  "ai.vaultAuthorizedYes": "مفوَّض: يمكن لـ Mermaid-AI إرساله إلى هذه الخدمة.",
+  "ai.vaultAuthorizedNo": "لم يُفوَّض بعد: لن يقرأه Mermaid-AI حتى تفوّضه.",
   "ai.vaultNotAuthorized": "لم يُفوَّض سرّ من الخزنة بعد: فوّضه في إعدادات هذه الخدمة.",
   "ai.vaultDenied": "غير مفوَّض: لم يُقرأ شيء من الخزنة.",
   "ai.vaultIncompleteRef": "اختر خزنة أولًا وأدخل اسم السرّ.",
@@ -710,7 +720,7 @@ export const messages: Messages = {
   "ai.oauthIssuer": "خادم التفويض",
   "ai.oauthIssuerHint": "اتركه فارغاً للعثور عليه من الخدمة",
   "ai.oauthClientId": "معرّف العميل",
-  "ai.oauthRegister": "سجّل Mermaid MCP Canvas لدى الخادم عند عدم وجود معرّف عميل",
+  "ai.oauthRegister": "سجّل Mermaid-AI لدى الخادم عند عدم وجود معرّف عميل",
   "ai.oauthClientSecret": "سرّ العميل (للعملاء السريين فقط)",
   "ai.oauthScopes": "النطاقات",
   "ai.oauthResource": "Resource",
@@ -726,7 +736,7 @@ export const messages: Messages = {
   "ai.oauthFailed": "تعذّر تسجيل الدخول: {error}",
   "ai.remoteProblemFlow": "اختر طريقة تسجيل الدخول.",
   "ai.remoteProblemIssuer": "يجب أن يكون عنوان خادم التفويض https.",
-  "ai.remoteProblemClient": "أدخل معرّف عميل، أو دع Mermaid MCP Canvas يسجّل نفسه.",
+  "ai.remoteProblemClient": "أدخل معرّف عميل، أو دع Mermaid-AI يسجّل نفسه.",
   "ai.oauthFlowMachine": "بهوية هذا التطبيق، دون شخص (client credentials)",
   "ai.oauthClientAuth": "مصادقة العميل",
   "ai.oauthClientAuthAuto": "تلقائي",
@@ -792,7 +802,7 @@ export const messages: Messages = {
   "editor.fontSmaller": "نص أصغر",
   "editor.fontLarger": "نص أكبر",
   "editor.fontReset": "إعادة ضبط حجم النص",
-  "editor.metaFolded": "بيانات التخطيط التي يكتبها Mermaid MCP Canvas في الملف. انقر للفتح.",
+  "editor.metaFolded": "بيانات التخطيط التي يكتبها Mermaid-AI في الملف. انقر للفتح.",
   "shortcuts.editor": "محرر الكود",
 
   "error.title": "حدث خطأ ما",

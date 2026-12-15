@@ -7,7 +7,7 @@
  * `t()`; keep them identical across locales.
  */
 export const en = {
-  "app.name": "Mermaid MCP Canvas",
+  "app.name": "Mermaid-AI",
   "app.tagline": "visual diagram editor",
   "app.loading": "loading diagram engine…",
 
@@ -20,7 +20,7 @@ export const en = {
   "kind.c4": "C4 model",
   "kind.requirement": "Requirement diagram (SysML)",
 
-  "toolbar.about": "About Mermaid MCP Canvas and licenses",
+  "toolbar.about": "About Mermaid-AI and licenses",
   "toolbar.aboutTitle": "About & licenses",
   "toolbar.shapesDrawer": "Shapes",
   "toolbar.codeDrawer": "Code",
@@ -227,9 +227,9 @@ export const en = {
   "export.cancel": "Cancel",
   "export.confirm": "Export {format}",
 
-  "about.title": "About Mermaid MCP Canvas",
+  "about.title": "About Mermaid-AI",
   "about.trademark":
-    "Mermaid MCP Canvas is an independent project. It is not affiliated with, endorsed by, or sponsored by Mermaid or Mermaid Chart. “Mermaid” is a trademark of its respective owner, used here only to describe the file format Mermaid MCP Canvas reads and writes.",
+    "Mermaid-AI is an independent project. It is not affiliated with, endorsed by, or sponsored by Mermaid or Mermaid Chart. “Mermaid” is a trademark of its respective owner, used here only to describe the file format Mermaid-AI reads and writes.",
   "about.close": "Close",
   "about.version": "version {version}",
 
@@ -402,7 +402,7 @@ export const en = {
 
   "unsupported.title": "Read-only: {type} diagrams",
   "unsupported.body":
-    "Mermaid MCP Canvas does not have a visual editor for this diagram family yet, so the canvas is read-only. The Mermaid code is fully editable, and saving leaves your file exactly as it is.",
+    "Mermaid-AI does not have a visual editor for this diagram family yet, so the canvas is read-only. The Mermaid code is fully editable, and saving leaves your file exactly as it is.",
 
   "unsupported.badge": "{type} (read-only)",
   "unsupported.paletteHint":
@@ -416,7 +416,7 @@ export const en = {
   "doc.menuLabel": "Diagram: {name} — switch or manage",
   "doc.openDocuments": "Open diagrams",
   "doc.closeNamed": "Close {name}",
-  "doc.tabsHint": "Diagrams open in Mermaid MCP Canvas",
+  "doc.tabsHint": "Diagrams open in Mermaid-AI",
   "doc.tabsPrev": "Show earlier diagrams",
   "doc.tabsNext": "Show later diagrams",
   "doc.list": "All diagrams",
@@ -439,10 +439,10 @@ export const en = {
   "doc.renameTitle": "Rename diagram",
   "doc.nameLabel": "Name",
   "doc.renameConfirm": "Rename",
-  "doc.renameHint": "This is a label in Mermaid MCP Canvas. The file on disk is not renamed.",
+  "doc.renameHint": "This is a label in Mermaid-AI. The file on disk is not renamed.",
   "doc.deleteTitle": "Delete “{name}”?",
   "doc.deleteBody":
-    "This removes the diagram from Mermaid MCP Canvas. Any file you saved it to is untouched.",
+    "This removes the diagram from Mermaid-AI. Any file you saved it to is untouched.",
   "doc.deleteUnsaved":
     "This diagram has changes that are not saved to a file. Deleting it loses them. Any file you saved it to earlier is untouched.",
   "doc.switchTo": "Switch to {name}",
@@ -584,7 +584,7 @@ export const en = {
   "ai.opencodeSessionGone": "That OpenCode conversation is gone — pick another one.",
   "ai.opencodeFolderGone": "That project folder is gone — pick another conversation.",
   "ai.opencodeAuth":
-    "OpenCode has no credentials for this conversation's model. Name a working model in the mermaid-mcp-canvas.opencodeModel setting, or sign in to OpenCode first.",
+    "OpenCode has no credentials for this conversation's model. Name a working model in the mermaid-ai.opencodeModel setting, or sign in to OpenCode first.",
   "ai.remoteService": "Service",
   "ai.remoteNone": "No service yet. Add one to start.",
   "ai.remoteAdd": "Add service",
@@ -612,7 +612,7 @@ export const en = {
     "Address: Singapore as given; Beijing is https://dashscope.aliyuncs.com/compatible-mode/v1, Hong Kong https://cn-hongkong.dashscope.aliyuncs.com/compatible-mode/v1, and any region (Virginia, Frankfurt, Tokyo…) can be reached at your workspace's own address, https://<workspace-id>.<region>.maas.aliyuncs.com/compatible-mode/v1. The API key must come from the same region, or the service answers 401. Models are named like qwen-plus.",
   "ai.vaults": "Vaults ({count})",
   "ai.vaultsHint":
-    "Keep a service's keys in your cloud's vault instead of on this computer. Mermaid MCP Canvas reads them with the vault's command-line tool, as you are signed in to it, keeps them in memory only, and asks you before it first sends one anywhere.",
+    "Keep a service's keys in your cloud's vault instead of on this computer. Mermaid-AI reads them with the vault's command-line tool, as you are signed in to it, keeps them in memory only, and asks you before it first sends one anywhere.",
   "ai.vaultPick": "Vault",
   "ai.vaultAdd": "Add vault",
   "ai.vaultRemove": "Remove vault",
@@ -650,10 +650,19 @@ export const en = {
   "ai.secretFileSaved": "Loaded — choose another file to replace it",
   "ai.secretNoFile": "No file loaded yet",
   "ai.settingsDone": "Back to the conversation",
+  "ai.composerResize": "Resize the input box",
+  "ai.composerResizeHint": "Drag to resize the input box; double-click to reset",
+  "prompt.tab": "Prompt",
+  "prompt.hint":
+    "The instruction the Chat sends before every request. Change it to steer how answers are written; blank falls back to the default. Applies to the next request.",
+  "prompt.label": "System prompt",
+  "prompt.default": "Default",
+  "prompt.defaultHint": "Put the built-in prompt back",
+  "prompt.save": "Save",
+  "prompt.saveHint": "Save this prompt for the next request",
   "ai.vaultAuthorize": "Authorize…",
-  "ai.vaultAuthorizedYes": "Authorized: Mermaid MCP Canvas may send it to this service.",
-  "ai.vaultAuthorizedNo":
-    "Not authorized yet: Mermaid MCP Canvas will not read it until you do.",
+  "ai.vaultAuthorizedYes": "Authorized: Mermaid-AI may send it to this service.",
+  "ai.vaultAuthorizedNo": "Not authorized yet: Mermaid-AI will not read it until you do.",
   "ai.vaultNotAuthorized":
     "A secret from a vault is not authorized yet: authorize it in this service's settings.",
   "ai.vaultDenied": "Not authorized: nothing was read from the vault.",
@@ -726,7 +735,7 @@ export const en = {
   "ai.oauthIssuer": "Authorization server",
   "ai.oauthIssuerHint": "Leave empty to find it from the service",
   "ai.oauthClientId": "Client ID",
-  "ai.oauthRegister": "Register Mermaid MCP Canvas with the server when there is no client ID",
+  "ai.oauthRegister": "Register Mermaid-AI with the server when there is no client ID",
   "ai.oauthClientSecret": "Client secret (confidential clients only)",
   "ai.oauthScopes": "Scopes",
   "ai.oauthResource": "Resource",
@@ -742,7 +751,7 @@ export const en = {
   "ai.oauthFailed": "Sign-in failed: {error}",
   "ai.remoteProblemFlow": "Choose how to sign in.",
   "ai.remoteProblemIssuer": "The authorization server address must be https.",
-  "ai.remoteProblemClient": "Enter a client ID, or let Mermaid MCP Canvas register itself.",
+  "ai.remoteProblemClient": "Enter a client ID, or let Mermaid-AI register itself.",
   "ai.oauthFlowMachine": "As this app, with no person (client credentials)",
   "ai.oauthClientAuth": "Client authentication",
   "ai.oauthClientAuthAuto": "Automatic",
@@ -813,7 +822,7 @@ export const en = {
   "editor.fontSmaller": "Smaller text",
   "editor.fontLarger": "Larger text",
   "editor.fontReset": "Reset the text size",
-  "editor.metaFolded": "Layout data Mermaid MCP Canvas writes into the file. Click to open.",
+  "editor.metaFolded": "Layout data Mermaid-AI writes into the file. Click to open.",
   "shortcuts.editor": "Code editor",
 
   "error.title": "Something went wrong",

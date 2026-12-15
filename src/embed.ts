@@ -1,16 +1,17 @@
 import { useGraphStore } from "./store";
 import { buildExport, DEFAULT_EXPORT_OPTIONS, type ExportOptions } from "./export";
 import { vscodeApi } from "./host";
+import { hostDocId, patchDoc, readDocCode, useWorkspace, writeDocCode } from "./workspace";
 
 /**
- * Embed mode: when loaded as `/?embed=1` inside an iframe, Mermaid MCP Canvas speaks a
+ * Embed mode: when loaded as `/?embed=1` inside an iframe, Mermaid-AI speaks a
  * small postMessage protocol with the host page (draw.io style):
  *
- *   host → mermaid-mcp-canvas : { type: "load",   code }        load a mermaid diagram
+ *   host → mermaid-ai : { type: "load",   code }        load a mermaid diagram
  *                    { type: "getCode" }             ask for the current code
  *                    { type: "queryState" }          ask what the canvas holds
  *                    { type: "export", options? }    render an export
- *   mermaid-mcp-canvas → host : { type: "ready" }               bridge is listening
+ *   mermaid-ai → host : { type: "ready" }               bridge is listening
  *                    { type: "loaded" }              load completed
  *                    { type: "change", code }        user edited (debounced);
  *                                                    only after the first load,
@@ -114,8 +115,8 @@ function transport(): Transport | null {
   const allowed = parseAllowedOrigins(location.search);
   if (allowed === null) {
     console.error(
-      "[mermaid-mcp-canvas] Embed bridge disabled: no valid `origin` parameter. " +
-        "Load Mermaid MCP Canvas as `?embed=1&origin=https://your.app` so it knows which " +
+      "[mermaid-ai] Embed bridge disabled: no valid `origin` parameter. " +
+        "Load Mermaid-AI as `?embed=1&origin=https://your.app` so it knows which " +
         "origin may read and write the diagram. Use `origin=*` for local " +
         "development only.",
     );
@@ -124,8 +125,8 @@ function transport(): Transport | null {
   const anyOrigin = allowed === ANY_ORIGIN;
   if (anyOrigin) {
     console.warn(
-      "[mermaid-mcp-canvas] Embed bridge running with `origin=*`: any page framing " +
-        "Mermaid MCP Canvas can read and modify the diagram. Do not use this in production.",
+      "[mermaid-ai] Embed bridge running with `origin=*`: any page framing " +
+        "Mermaid-AI can read and modify the diagram. Do not use this in production.",
     );
   }
 
@@ -152,7 +153,7 @@ export function initEmbedBridge(): void {
   const post = host.post;
 
   // `change` means the user edited the host's document. Before the first
-  // `load` the canvas holds Mermaid MCP Canvas's own starting diagram, and while a load
+  // `load` the canvas holds Mermaid-AI's own starting diagram, and while a load
   // is applying the new code is the host's own text: neither is an edit, and
   // a host that saves every `change` would write them into its file.
   let hostLoaded = false;
@@ -179,7 +180,16 @@ export function initEmbedBridge(): void {
             // fire mid-load and send the old text over the host's new one.
             clearTimeout(timer);
             try {
-              await s.applyCode(String(msg.code ?? ""), { record: true });
+              const owner = hostDocId();
+              if (owner && useWorkspace.getState().activeId !== owner) {
+                // The host's file, but not the document on screen (one opened
+                // from an answer). Store it for the host's document and leave
+                // the canvas alone; switching back will pick it up.
+                writeDocCode(owner, String(msg.code ?? ""));
+                patchDoc(owner, { updatedAt: Date.now() });
+              } else {
+                await s.applyCode(String(msg.code ?? ""), { record: true });
+              }
             } finally {
               if (token === loadToken) loading = false;
             }
@@ -191,12 +201,24 @@ export function initEmbedBridge(): void {
             post({ type: "loaded" });
             break;
           }
-          case "getCode":
+          case "getCode": {
             // Before the first load there is no document of the host's to
             // report — the canvas is empty — and a host that saves the reply
             // would write an empty diagram over its file.
-            post(hostLoaded ? { type: "code", code: s.code } : { type: "code" });
+            if (!hostLoaded) {
+              post({ type: "code" });
+              break;
+            }
+            const owner = hostDocId();
+            // The host asks about its own file, which is not necessarily the
+            // document on screen when a local one is showing.
+            const code =
+              owner && useWorkspace.getState().activeId !== owner
+                ? (readDocCode(owner) ?? "")
+                : s.code;
+            post({ type: "code", code });
             break;
+          }
           case "queryState": {
             // What the extension's bridge asks an open canvas: the document
             // as it is drawn here — code, kind, parse trouble and the nodes
@@ -235,13 +257,21 @@ export function initEmbedBridge(): void {
     })();
   });
 
-  // Push edits to the host, debounced.
+  // Push edits to the host, debounced — but only the host's own document. A
+  // document opened from an answer is local: switching to it or editing it
+  // must not reach the file the host has open.
   useGraphStore.subscribe((state) => {
     if (state.code === last) return;
     last = state.code;
     if (!hostLoaded || loading) return;
+    const owner = hostDocId();
+    if (owner && useWorkspace.getState().activeId !== owner) return;
+    // Name the text now. A switch to a local document replaces `last`, and a
+    // timer that read it when it fired would send the local document's code
+    // to the file the host still has open.
+    const pending = last;
     clearTimeout(timer);
-    timer = setTimeout(() => post({ type: "change", code: last }), 300);
+    timer = setTimeout(() => post({ type: "change", code: pending }), 300);
   });
 
   post({ type: "ready" });

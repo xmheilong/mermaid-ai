@@ -124,7 +124,7 @@ export interface ShapeNodeData extends Record<string, unknown> {
    *
    *   A@{ img: "https://…/aws.svg", label: "AWS", pos: "t", w: 60, h: 60 }
    *
-   * The one form of icon that survives leaving Mermaid MCP Canvas. Every other kind is
+   * The one form of icon that survives leaving Mermaid-AI. Every other kind is
    * a *name* that the tool doing the drawing must already have a pack for,
    * and the official Mermaid Live Editor registers none — so `logos:aws`
    * renders there as a "?" box while this renders as the logo.
@@ -147,7 +147,7 @@ export interface ShapeNodeData extends Record<string, unknown> {
   imgConstrained?: boolean;
   /**
    * Mermaid's `icon:` form, kept only so that re-serialising a file written
-   * elsewhere does not throw it away. Mermaid MCP Canvas does not offer it: it names an
+   * elsewhere does not throw it away. Mermaid-AI does not offer it: it names an
    * icon pack the reader may not have, which is the problem `img` solves.
    */
   icon?: string;

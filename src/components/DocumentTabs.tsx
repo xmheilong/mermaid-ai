@@ -3,7 +3,7 @@ import { Modal } from "./Modal";
 import { DocumentList } from "./DocumentList";
 import { KindBadge } from "./KindBadge";
 import { useDocKinds } from "./useDocKinds";
-import { useWorkspace } from "../workspace";
+import { hostDocId, useWorkspace } from "../workspace";
 import {
   closeAllDocs,
   createDoc,
@@ -36,6 +36,8 @@ export function DocumentTabs() {
   const t = useT();
   const docs = useWorkspace((s) => s.docs);
   const activeId = useWorkspace((s) => s.activeId);
+  // The host's document cannot be closed from the strip (see `deleteDoc`).
+  const host = hostDocId();
   const code = useGraphStore((s) => s.code);
   const savedCode = useFileStore((s) => s.savedCode);
   const renaming = useDocDialogs((s) => s.renaming);
@@ -260,14 +262,16 @@ export function DocumentTabs() {
                       </em>
                     )}
                   </button>
-                  <button
-                    type="button"
-                    className="doc-tab-close"
-                    aria-label={t("doc.closeNamed", { name: d.name })}
-                    onClick={() => setConfirmDelete(d.id)}
-                  >
-                    <span aria-hidden="true">×</span>
-                  </button>
+                  {d.id !== host && (
+                    <button
+                      type="button"
+                      className="doc-tab-close"
+                      aria-label={t("doc.closeNamed", { name: d.name })}
+                      onClick={() => setConfirmDelete(d.id)}
+                    >
+                      <span aria-hidden="true">×</span>
+                    </button>
+                  )}
                 </span>
               );
             })}
@@ -305,9 +309,11 @@ export function DocumentTabs() {
           <span aria-hidden="true">+</span>
         </button>
         {docs.length > 1 && <DocumentList onAnnounce={setMoved} />}
-        {docs.length > 1 && (
+        {docs.length > 1 && !host && (
           /* Only with something to close. One document and a "close all" is
-             a button that says the same thing as the × beside it. */
+             a button that says the same thing as the × beside it. In a host
+             webview it would only close the local documents, so it is left
+             out rather than made to mean slightly less. */
           <button
             type="button"
             className="doc-tab-close-all"

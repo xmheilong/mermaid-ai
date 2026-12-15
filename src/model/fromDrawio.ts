@@ -64,7 +64,7 @@ export interface DrawioImport {
 /** The families a draw.io drawing can be read as. */
 export type DrawioAs = "flowchart" | "architecture";
 
-/** Style markers that give away a family Mermaid MCP Canvas cannot yet convert. */
+/** Style markers that give away a family Mermaid-AI cannot yet convert. */
 const FAMILY_MARKS: Array<[RegExp, "sequence" | "er" | "class"]> = [
   [/umlLifeline|umlFrame|shape=umlActor/i, "sequence"],
   [/entityRelationEdgeStyle|shape=table\b|childLayout=tableLayout/i, "er"],
@@ -108,7 +108,7 @@ function pageModel(diagram: Element): Element {
     const bytes = Uint8Array.from(atob(payload), (c) => c.charCodeAt(0));
     xml = decodeURIComponent(new TextDecoder().decode(inflateSync(bytes)));
   } catch {
-    throw new Error("this page is compressed in a way Mermaid MCP Canvas cannot read");
+    throw new Error("this page is compressed in a way Mermaid-AI cannot read");
   }
   const model = parseXml(xml).querySelector("mxGraphModel");
   if (!model) throw new Error("this page holds no diagram");

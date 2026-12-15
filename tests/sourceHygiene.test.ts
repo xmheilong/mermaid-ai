@@ -27,7 +27,7 @@ import { describe, expect, it } from "vitest";
 // `tests` project does. Vitest still collects it: the e2e scripts beside it
 // are `e2e-*.mts` and match no test pattern.
 const ROOT = resolve(import.meta.dirname, "..");
-const DIRS = ["src", "tests", "scripts", "mcp"];
+const DIRS = ["src", "tests", "scripts"];
 const EXTENSIONS = [".ts", ".tsx", ".mts", ".mjs", ".css", ".json"];
 const SKIP = new Set(["node_modules", "dist", "out", "media"]);
 

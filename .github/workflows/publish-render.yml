@@ -1,6 +1,6 @@
 name: Publish the renderer
 
-# `mermaid-mcp-canvas-render` is the editor's drawing engine, packaged so other tools can
+# `mermaid-ai-render` is the editor's drawing engine, packaged so other tools can
 # import it. It ships from here rather than from `release.yml` for the reason
 # the extension does: the three artifacts fail differently, and a rejected
 # publish of one should not leave a half-finished release of another behind it.

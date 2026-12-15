@@ -11,7 +11,7 @@ import { usePrefs } from "../prefs";
 import { t } from "../i18n";
 
 /**
- * The metadata Mermaid MCP Canvas writes into the file, folded away by default.
+ * The metadata Mermaid-AI writes into the file, folded away by default.
  *
  * `%% graph:positions`, `waypoints`, `styles` and `icons` are how a diagram
  * keeps its arrangement in a file that has to stay valid Mermaid — they are

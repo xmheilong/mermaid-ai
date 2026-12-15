@@ -71,7 +71,7 @@ interface DesktopBridge {
 }
 
 function desktop(): DesktopBridge | null {
-  return (globalThis as { mermaidMcpCanvas?: DesktopBridge }).mermaidMcpCanvas ?? null;
+  return (globalThis as { mermaidAi?: DesktopBridge }).mermaidAi ?? null;
 }
 
 /** The desktop bridge, for the modules that need it beyond open and save. */
@@ -90,7 +90,7 @@ const MMD_TYPES = [
 /**
  * What **Import** accepts. Open deliberately does not: opening a file means
  * editing it and saving it back, and none of these is ever written back —
- * Mermaid MCP Canvas writes Mermaid. Keeping them apart is what stops "Open" from
+ * Mermaid-AI writes Mermaid. Keeping them apart is what stops "Open" from
  * quietly meaning two different things.
  */
 const IMPORT_TYPES = [
@@ -137,7 +137,7 @@ export interface PickedFile {
   bytes?: Uint8Array;
 }
 
-/** The zip signature, which is how every binary format Mermaid MCP Canvas reads opens. */
+/** The zip signature, which is how every binary format Mermaid-AI reads opens. */
 function isZip(bytes: Uint8Array): boolean {
   return bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04;
 }

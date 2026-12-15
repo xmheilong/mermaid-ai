@@ -3,7 +3,7 @@
  *
  * `parseDiagram` bakes a marker colour into every edge it builds, so it needs
  * this — and it used to get it from `theme.ts`, which is a Zustand store. That
- * put **Zustand in the parse path**, and therefore in `mermaid-mcp-canvas-render`, a
+ * put **Zustand in the parse path**, and therefore in `mermaid-ai-render`, a
  * package whose whole argument is that it is not an application.
  *
  * The resolved theme is still the store's to decide. It just pushes the answer

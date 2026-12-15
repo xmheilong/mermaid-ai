@@ -1,5 +1,5 @@
 name: Bug report
-description: Something in the editor, parser, export, embed API or MCP server is wrong
+description: Something in the editor, parser, export or embed API is wrong
 labels: [bug]
 body:
   - type: markdown
@@ -45,7 +45,6 @@ body:
         - Web (npm run dev / self-hosted)
         - Desktop app (Electron)
         - Embedded in another app (?embed=1)
-        - MCP server
     validations:
       required: true
 
@@ -68,7 +67,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Mermaid MCP Canvas version or commit
+      label: Mermaid-AI version or commit
     validations:
       required: true
 

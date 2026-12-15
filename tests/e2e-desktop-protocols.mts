@@ -236,7 +236,7 @@ const service = createServer(async (req, res) => {
 await new Promise<void>((resolve) => service.listen(0, "127.0.0.1", resolve));
 const base = `http://127.0.0.1:${(service.address() as AddressInfo).port}`;
 
-const userData = mkdtempSync(join(tmpdir(), "mcp-canvas-protocols-"));
+const userData = mkdtempSync(join(tmpdir(), "mermaid-ai-protocols-"));
 const app = await electron.launch({
   args: ["desktop/main.cjs", `--user-data-dir=${userData}`],
 });

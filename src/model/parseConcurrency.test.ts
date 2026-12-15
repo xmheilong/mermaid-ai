@@ -7,7 +7,7 @@ import { parseDiagram } from "./diagram";
  * Mermaid's per-kind parser databases are module singletons, cleared at the
  * start of every parse, and `withMermaid` in `fromMermaid.ts` serialises every
  * route to Mermaid because of it. This matters more than it did when that lock
- * was written for one person typing: `mermaid-mcp-canvas-render` is imported by build
+ * was written for one person typing: `mermaid-ai-render` is imported by build
  * steps that render a whole directory, and a reader who reaches for
  * `Promise.all` lands here.
  *

@@ -155,7 +155,7 @@ const VAULT_TTL_MS = 30 * 60_000;
 
 /** The key a secret is filed under; one namespace per connection. */
 export function secretKey(connectionId: string, field: string): string {
-  return `mermaid-mcp-canvas.ai.${connectionId}.${field}`;
+  return `mermaid-ai.ai.${connectionId}.${field}`;
 }
 
 export class AiHost {
@@ -467,7 +467,7 @@ export class AiHost {
     if (!this.connections.has(connectionId)) return { problem: "invalid" };
     if (!this.env.pickFile) return { problem: "unsupported" };
     const picked = await this.env.pickFile({
-      title: `Mermaid MCP Canvas — ${fieldName(this.locale, field)}`,
+      title: `Mermaid-AI — ${fieldName(this.locale, field)}`,
       extensions: FILE_EXTENSIONS[field],
     });
     if (!picked) return { cancelled: true };

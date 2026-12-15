@@ -1,9 +1,9 @@
 {
-  "name": "mermaid-mcp-canvas",
+  "name": "mermaid-ai",
   "owner": { "name": "xmheilong" },
   "plugins": [
     {
-      "name": "mermaid-mcp-canvas",
+      "name": "mermaid-ai",
       "source": "./extensions/codebuddy",
       "description": "Preview and edit Mermaid diagrams on a local canvas — two-way sync with the .mmd/.mermaid file or Markdown mermaid blocks."
     }

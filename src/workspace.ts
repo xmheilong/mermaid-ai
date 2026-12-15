@@ -6,7 +6,7 @@ import { isEmbedded } from "./host";
  *
  * Before this there was one `graph:code` key in localStorage, so opening a
  * second diagram replaced the first and working on five meant five browser
- * tabs. That is the first thing anyone hits who uses Mermaid MCP Canvas for real work
+ * tabs. That is the first thing anyone hits who uses Mermaid-AI for real work
  * rather than for one drawing.
  *
  * Two deliberate choices in how this is stored:
@@ -35,11 +35,26 @@ const INDEX_VERSION = 1;
  *
  * This used to read `?embed=1` itself, which was the whole of embedding until
  * a VS Code webview became the second kind: there is no query string to put
- * the flag in there, so the check silently answered no and Mermaid MCP Canvas wrote the
+ * the flag in there, so the check silently answered no and Mermaid-AI wrote the
  * host's file into its own storage — the copy it would then show, briefly,
  * the next time it opened. One predicate now answers for both.
  */
 export const EMBEDDED = isEmbedded();
+
+/**
+ * The document the host owns in embed mode, if any.
+ *
+ * A webview (or a framed `?embed=1` page) is handed exactly one document; the
+ * others the canvas opens are local. Knowing which one is the host's is what
+ * keeps a scratch document's text out of the file the host has open. Set once,
+ * when the embedded workspace is built.
+ */
+let hostDoc: string | null = null;
+
+/** Which document the host owns in embed mode, or null outside one. */
+export function hostDocId(): string | null {
+  return hostDoc;
+}
 
 /**
  * What is known about a document without loading its source.
@@ -80,7 +95,24 @@ function newId(): string {
   return `d${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 }
 
+/**
+ * Document sources held in memory.
+ *
+ * The workspace keeps every document's code, normally in localStorage. In
+ * embed mode the host owns the file and that storage is deliberately left
+ * alone, so a second document — one opened from an answer — had nowhere to
+ * live: `writeDocCode` returned before writing anything, and switching to it
+ * found no code and fell back to the sample. A map holds it for the life of
+ * the page, which is enough for tabs to switch between documents while the
+ * file on the other end stays the host's.
+ */
+const codes = new Map<string, string>();
+
 function readDocCode(id: string): string | null {
+  const held = codes.get(id);
+  if (held !== undefined) return held;
+  // The host's copy lives on the other side of the bridge, not here.
+  if (EMBEDDED) return null;
   try {
     return localStorage.getItem(DOC_PREFIX + id);
   } catch {
@@ -89,6 +121,9 @@ function readDocCode(id: string): string | null {
 }
 
 export function writeDocCode(id: string, code: string): void {
+  codes.set(id, code);
+  // The host owns the file in embed mode; the document is remembered in the
+  // map above and never mirrored into this origin's storage.
   if (EMBEDDED) return;
   try {
     localStorage.setItem(DOC_PREFIX + id, code);
@@ -98,6 +133,7 @@ export function writeDocCode(id: string, code: string): void {
 }
 
 function removeDocCode(id: string): void {
+  codes.delete(id);
   try {
     localStorage.removeItem(DOC_PREFIX + id);
   } catch {
@@ -140,6 +176,8 @@ function blankDoc(name: string): DocMeta {
 export function loadWorkspace(fallbackCode: string): { state: WorkspaceState; code: string } {
   if (EMBEDDED) {
     const doc = blankDoc("Untitled");
+    // The one document a host hands the canvas is the one it owns.
+    hostDoc = doc.id;
     return { state: { docs: [doc], activeId: doc.id }, code: fallbackCode };
   }
 

@@ -5,7 +5,7 @@
 **Please do not open a public issue for security problems.**
 
 Report privately through GitHub's **Report a vulnerability** button, under this
-repository's [_Security_ tab](https://github.com/xmheilong/mermaid-mcp-canvas/security/advisories/new).
+repository's [_Security_ tab](https://github.com/xmheilong/mermaid-ai/security/advisories/new).
 That opens a private advisory visible only to you and the maintainers: it is
 the only channel we ask you to use, so that a report never sits in a public
 issue while a fix is being written.
@@ -28,7 +28,7 @@ the changelog unless they prefer otherwise.
 
 ## Supported versions
 
-Mermaid MCP Canvas is pre-1.0. Only the latest release receives security fixes.
+Mermaid-AI is pre-1.0. Only the latest release receives security fixes.
 
 | Version | Supported |
 | ------- | --------- |
@@ -37,11 +37,11 @@ Mermaid MCP Canvas is pre-1.0. Only the latest release receives security fixes.
 
 ## Threat model
 
-Mermaid MCP Canvas has **no backend**. The web build is static files, the desktop app is
+Mermaid-AI has **no backend**. The web build is static files, the desktop app is
 that same build in an Electron window, and diagrams live in the user's own
 files or `localStorage`. There is no account system, no telemetry, and no
-network call to an Mermaid MCP Canvas-operated service. That removes most of the usual
-web-application attack surface, and it means a compromise of an Mermaid MCP Canvas
+network call to a service operated by Mermaid-AI. That removes most of the usual
+web-application attack surface, and it means a compromise of a Mermaid-AI
 deployment cannot expose other users' diagrams — there is no shared store.
 
 What remains in scope:
@@ -62,20 +62,10 @@ be bypassed, or where an unauthorised origin can read diagram content.
 Embedders should always pin the origin:
 
 ```
-https://mermaid-mcp-canvas.example/?embed=1&origin=https://your.app
+https://mermaid-ai.example/?embed=1&origin=https://your.app
 ```
 
 `origin=*` disables the check and is intended for local development only.
-
-### The MCP server
-
-`mcp/server.ts` gives an LLM agent read/write access to `.mmd` files under
-`GRAPH_DIR`. Path traversal outside that root is refused, and invalid Mermaid
-is rejected before anything touches disk. Reports are in scope where either
-control can be bypassed.
-
-Note that the MCP server is, by design, a tool that writes files on behalf of
-an agent. Grant it a `GRAPH_DIR` you are comfortable with it modifying.
 
 ### The desktop shell
 
@@ -101,7 +91,7 @@ or where an edit is applied to a document other than the one being viewed.
 
 Generate sends the diagram and the user's request to a model the user
 configures ([docs/generate.md](docs/generate.md)) — never to a service of
-Mermaid MCP Canvas's. Two boundaries carry the weight:
+Mermaid-AI's. Two boundaries carry the weight:
 
 - **The web build reaches loopback only.** Its `connect-src` names
   `http://localhost:*` and `http://127.0.0.1:*` for this and nothing else, so
@@ -141,7 +131,7 @@ state, a substituted code or another issuer's response.
 
 ## Out of scope
 
-- Vulnerabilities in dependencies with no exploitable path in Mermaid MCP Canvas (report
+- Vulnerabilities in dependencies with no exploitable path in Mermaid-AI (report
   those upstream; we track them via Dependabot)
 - Findings that require the user to paste attacker-supplied code into a
   browser console

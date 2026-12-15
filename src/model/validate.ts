@@ -4,13 +4,10 @@ import { carryOverWaypoints, waypointKeys } from "./waypoints";
 
 /**
  * One place that answers "is this code drawable, and what does it become
- * once the file's existing layout is carried over?" — shared by the stdio
- * MCP server, and by the extension's bundled validator, so a write does the
- * same thing whichever transport asked for it.
+ * once the file's existing layout is carried over?"
  *
- * Needs mermaid, which needs a DOM at module-evaluation time: the stdio
- * server installs jsdom before importing this module, and the extension
- * runs the bundled copy under the jsdom it ships. Nothing here writes; the
+ * Needs mermaid, which needs a DOM at module-evaluation time: the caller
+ * installs jsdom before importing this module. Nothing here writes; the
  * caller does that with the code this returns.
  */
 export interface DiagramStructure {

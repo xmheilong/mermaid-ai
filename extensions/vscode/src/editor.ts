@@ -3,10 +3,10 @@ import { attachAi } from "./ai";
 import { webviewHtml } from "./webview";
 
 /** The custom editor's id, as `package.json` contributes it. */
-export const VIEW_TYPE = "mermaid-mcp-canvas.editor";
+export const VIEW_TYPE = "mermaid-ai.editor";
 
 /**
- * Mermaid MCP Canvas as an editor for `.mmd` files.
+ * Mermaid-AI as an editor for `.mmd` files.
  *
  * A `CustomTextEditorProvider` rather than a `CustomEditorProvider`, because
  * a Mermaid file *is* text and VS Code should keep owning it: the dirty dot,

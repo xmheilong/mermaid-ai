@@ -14,7 +14,7 @@ import { mkdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const BASE = process.env.MERMAID_MCP_CANVAS_URL ?? "http://localhost:4399";
+const BASE = process.env.MERMAID_AI_URL ?? "http://localhost:4399";
 const CHANNEL = process.env.PLAYWRIGHT_CHANNEL ?? undefined;
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(root, "docs", "images");
@@ -73,7 +73,7 @@ const SHOTS = [
     code: `sequenceDiagram
   autonumber
   actor User
-  participant Editor as Mermaid MCP Canvas
+  participant Editor as Mermaid-AI
   participant FS as Your filesystem
   participant Agent as LLM agent
 
@@ -86,7 +86,7 @@ const SHOTS = [
   User->>Editor: Ctrl+S
   Editor->>FS: write diagram.mmd
 
-  Agent->>FS: read diagram.mmd (MCP)
+  Agent->>FS: read diagram.mmd
   Agent->>FS: rewrite structure
   Note over FS,Agent: manual layout is carried over
   FS-->>Editor: reopened, positions intact

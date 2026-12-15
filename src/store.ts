@@ -29,6 +29,7 @@ import type {
   StateNode,
 } from "./model/types";
 import { DEFAULT_AI_MODEL, type AiModel, type AiTurn } from "./ai/types";
+import { useAiPrompt } from "./ai/prompt";
 import type { LocalStatus } from "./ai/transformers";
 
 /**
@@ -198,7 +199,7 @@ const onlyOneConnection = (source: string, target: string) =>
  * A connection from a node to itself, in the two families whose own mermaid
  * renderer makes a mess of one. Both accept it — it parses and it renders —
  * but what comes out is an arrowhead and a label at the corner of the box
- * rather than a loop. The file is right and Mermaid MCP Canvas draws the loop, so this
+ * rather than a loop. The file is right and Mermaid-AI draws the loop, so this
  * is not a refusal: refusing valid mermaid is not ours to do, and it is the
  * silent disagreement that is worth saying out loud.
  *
@@ -207,7 +208,7 @@ const onlyOneConnection = (source: string, target: string) =>
  */
 const loopWarning = (kind: DiagramKind, source: string, target: string): string | null =>
   source === target && (kind === "c4" || kind === "architecture")
-    ? `mermaid's ${kind === "c4" ? "C4" : "architecture"} renderer draws a connection from ${source} to itself as a stub at the corner of the node rather than as a loop — the file is valid, and Mermaid MCP Canvas draws the loop.`
+    ? `mermaid's ${kind === "c4" ? "C4" : "architecture"} renderer draws a connection from ${source} to itself as a stub at the corner of the node rather than as a loop — the file is valid, and Mermaid-AI draws the loop.`
     : null;
 
 /** A face, as the letter an architecture diagram writes it with. */
@@ -868,6 +869,14 @@ export const useGraphStore = create<GraphState>((set, get) => {
    * expects undo to reach across a reload.
    */
   const histories = new Map<string, { past: string[]; future: string[] }>();
+
+  /**
+   * One conversation per document, kept in memory only — the same bargain as
+   * `histories`. Switching tabs used to drop the thread, so opening an answer
+   * as its own document read as a chat that had been thrown away; the thread
+   * now waits under the document it belongs to and comes back with it.
+   */
+  const aiThreads = new Map<string, AiTurn[]>();
 
   const record = (oldCode: string) => {
     if (!oldCode || past[past.length - 1] === oldCode) return;
@@ -2037,11 +2046,22 @@ export const useGraphStore = create<GraphState>((set, get) => {
       future = next.future;
       syncHistoryFlags();
       // Each document owns its own AI conversation: a request is about the
-      // diagram on screen, so it dies when its diagram steps off. The guard
-      // keeps the first mount (aiDocId null) from being mistaken for a move.
-      if (get().aiDocId !== incomingId) {
+      // diagram on screen. The thread is stashed under the document leaving
+      // the screen rather than dropped, so returning to a tab brings its
+      // conversation back. `outgoingId` is the document the workspace just
+      // left; the first switch has no `aiDocId` yet, and using it here keeps
+      // that first document's conversation instead of losing it.
+      const leaving = outgoingId || get().aiDocId;
+      if (leaving !== incomingId) {
         aiRun?.abort();
-        set({ aiDocId: incomingId, aiTurns: [], aiHighlight: null });
+        if (leaving) aiThreads.set(leaving, get().aiTurns);
+        set({
+          aiDocId: incomingId,
+          aiTurns: aiThreads.get(incomingId) ?? [],
+          aiHighlight: null,
+        });
+      } else if (!get().aiDocId && incomingId) {
+        set({ aiDocId: incomingId });
       }
     },
 
@@ -2112,6 +2132,7 @@ export const useGraphStore = create<GraphState>((set, get) => {
           code: stripPositions(get().code),
           request: request.trim(),
           model: get().aiModel,
+          systemPrompt: useAiPrompt.getState().effectivePrompt(),
         };
         // Every turn is a question. Generate used to decide by wording
         // whether a request was a question or an instruction, and to put the
@@ -2150,7 +2171,13 @@ export const useGraphStore = create<GraphState>((set, get) => {
 
     requestFit: () => set({ fitSeq: get().fitSeq + 1 }),
 
-    aiClear: () => set({ aiTurns: [] }),
+    aiClear: () => {
+      // Clearing is for this document only, and the stash must forget it too:
+      // otherwise stepping away and back would bring the cleared thread back.
+      const id = get().aiDocId;
+      if (id) aiThreads.delete(id);
+      set({ aiTurns: [] });
+    },
 
     copySelection: () => {
       const nodes = get().nodes.filter((n) => n.selected && !isGroup(n));

@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Versioning policy
 
-Archyne is pre-1.0, so the public surface can still change between minor
+Mermaid-AI is pre-1.0, so the public surface can still change between minor
 versions. The version number reaching `1.0.0-alpha.N` does not end that:
 semver orders a prerelease _before_ the release it prefixes, so
 `1.0.0-alpha.1` is still pre-1.0 and the alpha line continues. Once 1.0
@@ -17,8 +17,7 @@ itself ships, the following count as the public API for semver purposes:
   and `%% graph:waypoints` comments, which must always leave the file valid
   Mermaid
 - the **embed `postMessage` protocol** (`src/embed.ts`)
-- the **MCP tool names and their schemas** (`mcp/server.ts`)
-- the **`archyne-render` entry points** and the options they take, whose version
+- the **`mermaid-ai-render` entry points** and the options they take, whose version
   is the same as this one
 
 Breaking any of those requires a major version. The React component structure,
@@ -28,6 +27,24 @@ CSS class names and internal store shape are _not_ public API.
 
 ### Added
 
+- **An answer's diagram opens on the canvas from a double-click.** Generate
+  still applies nothing by itself, but the picture beside a turn is now a way
+  out of the conversation: double-click it and the suggestion becomes its own
+  document — a new tab, so the diagram it answers and that diagram's tab are
+  left where they were — and, being the active one, it is the drawing the next
+  turn is asked about. `createDocFromCode` in `src/documents.ts` is the entry
+  point; the preview passes `doubleClickZoom={false}` so React Flow does not
+  read the gesture as a zoom.
+
+- **The tab strip works inside a VS Code webview too.** The canvas is a
+  document switcher everywhere now, not only on the web and in the desktop
+  shell: `hostOwnsFile()` no longer hides `DocumentTabs`. A webview is bound
+  to one file, so only that document is mirrored back to the host — a
+  document opened from an answer lives in an in-memory code map
+  (`workspace.ts`) and a switch or edit in it is never posted as a `change`
+  (`embed.ts`), and the file's own document is protected from deletion and
+  from "close all".
+
 - **The desktop app borrows CodeBuddy and OpenCode sessions too.** The ACP
   client the VS Code extension carried (`extensions/vscode/src/acp.ts`,
   `opencode.ts`) now lives in the shared host bundle
@@ -36,16 +53,16 @@ CSS class names and internal store shape are _not_ public API.
   expose the five `acp*` calls, the Generate panel lists the conversations by
   project, and a chosen one is remembered per document in
   `acp-choices.json` under userData. A desktop conversation defaults to the
-  folder of the open file (`MERMAID_MCP_CANVAS_CODEBUDDY_COMMAND`,
-  `MERMAID_MCP_CANVAS_OPENCODE_COMMAND` and
-  `MERMAID_MCP_CANVAS_OPENCODE_MODEL` cover the extension's settings).
+  folder of the open file (`MERMAID_AI_CODEBUDDY_COMMAND`,
+  `MERMAID_AI_OPENCODE_COMMAND` and
+  `MERMAID_AI_OPENCODE_MODEL` cover the extension's settings).
 - **The Generate panel borrows OpenCode too.** OpenCode's CLI speaks the same
   ACP the CodeBuddy bridge already used (`opencode acp`), so the second engine
   is a second launch spec rather than a second client: the picker lists every
   conversation in OpenCode's global store, grouped by the folder it was started
   in, and the chosen one is remembered per document and per engine
   (`extensions/vscode/src/opencode.ts`). A new conversation keeps OpenCode's
-  model or the one named in `mermaid-mcp-canvas.opencodeModel` — OpenCode's
+  model or the one named in `mermaid-ai.opencodeModel` — OpenCode's
   config default may want an env key the window does not have, and the panel
   now says that plainly instead of failing with a bare ACP error. The READMEs
   record one gap that comes with it: the turn is written into the chosen
@@ -65,7 +82,34 @@ CSS class names and internal store shape are _not_ public API.
   different one. The list costs one `session/list` per window
   (`extensions/vscode/src/acp.ts`).
 
+- **The side panel has a Prompt tab beside Chat.** It shows the system prompt
+  the chat sends before every request, starting on the built-in words the chat
+  already used, so the box is not blank to invent from. Edits stay in the box as
+  a draft until **Save** is pressed, so a half-typed prompt never reaches the
+  next turn; **Save** is disabled until something changes, and a saved prompt
+  persists across reloads. A blank box falls back to the default and the
+  **Default** button puts the built-in prompt back and drops the stored
+  override. The tab and its controls are translated into all seven locales
+  (`src/ai/prompt.ts`, `src/components/PromptPanel.tsx`).
+
 ### Changed
+
+- **The Chat input spans the sidebar's full width, with its own height
+  split.** Dragging the divider between the conversation and the input resizes
+  the input (Arrow keys, Shift for a larger step, and Home/End or double-click
+  reset it), and the height is remembered. The engine picker moved to the
+  input's bottom-left, the conversation picker sits between it and Send on the
+  bottom-right; the local server's settings stay open while the engine picker
+  remains reachable (`src/components/AiPanel.tsx`, `src/styles.css`).
+
+- **The project is now Mermaid-AI.** The MCP server and the agent write path
+  are gone, so the MCP in the old name described nothing that still exists.
+  The package is `mermaid-ai`, the VS Code extension `xmheilong.mermaid-ai`
+  (settings namespace `mermaid-ai.*`, view type `mermaid-ai.editor`), the
+  renderer `mermaid-ai-render`, the desktop app id `dev.mermaid-ai.app`, and
+  the desktop environment variables and IPC channels use `MERMAID_AI` and
+  `mermaid-ai:`. Settings saved under `mermaid-mcp-canvas.*` are not read;
+  enter them once more in the new namespace.
 
 - **The answering prompt says each rule once.** A Generate turn sent the model
   two overlapping instructions: the American-English preamble written by the
@@ -81,6 +125,32 @@ CSS class names and internal store shape are _not_ public API.
   provider, are gone with the edit path they served.
 
 ### Fixed
+
+- **Opening an answer in a new tab keeps the conversation.** The thread used
+  to be dropped whenever a different document came on screen, so the tab a
+  double-clicked answer created arrived with an empty chat. Each document now
+  keeps its own thread in memory (`aiThreads` in `src/store.ts`) and gets it
+  back on return, and the new tab opened from an answer carries the thread
+  that produced it instead of starting blank.
+
+- **The chat and ACP conversation follow the diagram on screen.** The first
+  canvas-tab switch in a fresh window dropped the outgoing diagram's thread
+  (`aiDocId` was still null), so coming back showed an empty chat;
+  `swapHistory` now stashes the thread under the document that is actually
+  leaving. The ACP conversation picker and its remembered choice are also per
+  document now: switching diagrams reloads the list and shows that diagram's
+  choice instead of carrying the previous one across, and the document key is
+  passed through the desktop and VS Code hosts — including a separate key for
+  each fence panel in one Markdown file (`src/ai/acpHost.ts`,
+  `src/ai/hostBridge.ts`, `src/components/AiPanel.tsx`,
+  `extensions/vscode/src/aiCalls.ts`, `extensions/vscode/src/fenceEditor.ts`,
+  `desktop/preload.cjs`, `desktop/ai.cjs`).
+
+- **The answer fills the chat column.** An assistant bubble hugged its longest
+  line (`align-self: flex-start`, `min-width: 60%`) while only the question
+  sat as a bubble on its own side; the answer now stretches to the width of
+  the Generate panel (`src/styles.css`), so its prose, code and preview use
+  the space the sidebar gives them.
 
 - **The conversation follows its own end again.** An answer that ran past the
   bottom of the Generate panel stayed out of sight: nothing scrolled, so a long

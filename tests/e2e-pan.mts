@@ -154,7 +154,7 @@ async function standalone(touch: boolean) {
   return { context, page };
 }
 
-/** Mermaid MCP Canvas in an iframe of a host page, loaded with `load` on `ready`. */
+/** Mermaid-AI in an iframe of a host page, loaded with `load` on `ready`. */
 async function embedded(params: string) {
   const context = await browser.newContext({ viewport: { width: 1400, height: 900 } });
   const page = await context.newPage();

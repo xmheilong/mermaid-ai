@@ -11,7 +11,7 @@
  *
  * VS Code is downloaded once by @vscode/test-electron (cached in
  * `.vscode-test/`) and driven by Playwright as the Electron app it is; the
- * Mermaid MCP Canvas webview is an iframe inside the workbench. Fresh profile and
+ * Mermaid-AI webview is an iframe inside the workbench. Fresh profile and
  * extensions directories, so the person's own VS Code is never touched.
  *
  * Run:  npm run build, then in extensions/vscode `npm run build`, then
@@ -96,7 +96,7 @@ const base = `http://127.0.0.1:${(service.address() as AddressInfo).port}`;
 
 /* ---------- a throwaway VS Code ---------- */
 
-const root = mkdtempSync(join(tmpdir(), "mcp-canvas-vsc-"));
+const root = mkdtempSync(join(tmpdir(), "mermaid-ai-vsc-"));
 const userData = join(root, "user-data");
 const workspace = join(root, "workspace");
 mkdirSync(join(userData, "User"), { recursive: true });
@@ -106,7 +106,7 @@ writeFileSync(
   JSON.stringify({
     // The editor contributes at "option" priority, so a person picks it —
     // here, the way a person would make it stick.
-    "workbench.editorAssociations": { "*.mmd": "mermaid-mcp-canvas.editor" },
+    "workbench.editorAssociations": { "*.mmd": "mermaid-ai.editor" },
     "workbench.startupEditor": "none",
     "security.workspace.trust.enabled": false,
     "extensions.autoUpdate": false,
@@ -145,8 +145,8 @@ await app.evaluate(({ shell }) => {
   };
 });
 
-/** The Mermaid MCP Canvas page: the frame, inside the webview's frames, that holds `.app`. */
-async function mcpCanvasFrame(): Promise<Frame> {
+/** The Mermaid-AI page: the frame, inside the webview's frames, that holds `.app`. */
+async function mermaidAiFrame(): Promise<Frame> {
   // Generous: a first start initialises a fresh profile and activates the
   // extension, and on a cold machine that alone has taken over a minute.
   const deadline = Date.now() + 180_000;
@@ -162,10 +162,10 @@ async function mcpCanvasFrame(): Promise<Frame> {
     }
     await window.waitForTimeout(500);
   }
-  throw new Error("The Mermaid MCP Canvas webview never appeared.");
+  throw new Error("The Mermaid-AI webview never appeared.");
 }
-const page = await mcpCanvasFrame();
-check("the .mmd opens in the Mermaid MCP Canvas webview", true, "");
+const page = await mermaidAiFrame();
+check("the .mmd opens in the Mermaid-AI webview", true, "");
 
 // The webview starts in Chinese; these assertions name controls in English.
 // Pick English from the toolbar's language list, the way a person would.

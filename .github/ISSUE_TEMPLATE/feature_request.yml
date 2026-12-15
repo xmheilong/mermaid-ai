@@ -13,7 +13,7 @@ body:
     id: problem
     attributes:
       label: The problem
-      description: What are you trying to do that Mermaid MCP Canvas makes hard or impossible?
+      description: What are you trying to do that Mermaid-AI makes hard or impossible?
     validations:
       required: true
 

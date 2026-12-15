@@ -8,7 +8,7 @@
  * and a turn streams back to the page over `ai:event`.
  *
  * Run:  npm run build, then npx tsx tests/e2e-desktop-acp.mts
- * (Opens a Mermaid MCP Canvas window for a few seconds. A fake CLI speaks ACP
+ * (Opens a Mermaid-AI window for a few seconds. A fake CLI speaks ACP
  * for OpenCode, so no real agent or login is touched.)
  */
 import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -85,7 +85,7 @@ createInterface({ input: process.stdin }).on("line", (line) => {
 });
 `;
 
-const directory = mkdtempSync(join(tmpdir(), "mcp-canvas-acp-e2e-"));
+const directory = mkdtempSync(join(tmpdir(), "mermaid-ai-acp-e2e-"));
 const fake = join(directory, "opencode-fake.mjs");
 const fakeLog = join(directory, "fake.log");
 writeFileSync(fake, FAKE);
@@ -97,7 +97,7 @@ const app = await electron.launch({
   args: ["desktop/main.cjs", `--user-data-dir=${userData}`],
   env: {
     ...process.env,
-    MERMAID_MCP_CANVAS_OPENCODE_COMMAND: fake,
+    MERMAID_AI_OPENCODE_COMMAND: fake,
     FAKE_SESSIONS: JSON.stringify([
       {
         sessionId: "existing",

@@ -63,7 +63,7 @@ describe("the PDF container", () => {
     const pdf = buildPdf(solid(2, 2, [0, 0, 0], 10), { page: "fit", pixelRatio: 1 });
     const body = text(pdf);
     const info = Number(body.match(/\/Info (\d+) 0 R/)![1]);
-    expect(body).toContain(`${info} 0 obj\n<< /Producer (Mermaid MCP Canvas)`);
+    expect(body).toContain(`${info} 0 obj\n<< /Producer (Mermaid-AI)`);
   });
 });
 

@@ -10,6 +10,7 @@ import {
   activeDoc,
   blankDoc,
   EMBEDDED,
+  hostDocId,
   patchDoc,
   readDocCode,
   removeDocCode,
@@ -95,6 +96,36 @@ export async function createDoc(kind?: DiagramKind): Promise<string> {
   return doc.id;
 }
 
+/**
+ * Create a document from given source and show it.
+ *
+ * Used when an answer the Generate panel showed is opened on the canvas: the
+ * suggestion becomes its own document instead of replacing the one it was
+ * written about, so the diagram it answers — and its tab — are left as they
+ * were. The suggestion carries no arrangement of its own (the prompt hands
+ * the model the document without one), so it is laid out fresh.
+ */
+export async function createDocFromCode(code: string, name?: string): Promise<string> {
+  captureActive();
+  const doc = blankDoc(name?.trim() || nextUntitledName());
+  writeDocCode(doc.id, code);
+
+  // The conversation that produced the answer comes with it: the new tab is
+  // the same line of thinking about the same diagram, and an empty chat read
+  // as one that had been thrown away. The document left behind keeps its own.
+  const carried = useGraphStore.getState().aiTurns;
+
+  const previousId = useWorkspace.getState().activeId;
+  useWorkspace.setState((s) => ({ docs: [...s.docs, doc], activeId: doc.id }));
+  writeIndex(useWorkspace.getState());
+
+  useGraphStore.getState().swapHistory(previousId, doc.id);
+  if (carried.length > 0) useGraphStore.setState({ aiTurns: carried });
+  adoptBinding(doc);
+  await useGraphStore.getState().applyCode(code, { forceLayout: true, record: false });
+  return doc.id;
+}
+
 /** "Untitled", then "Untitled 2", "Untitled 3" — whichever is free. */
 function nextUntitledName(): string {
   const taken = new Set(useWorkspace.getState().docs.map((d) => d.name));
@@ -141,6 +172,9 @@ export async function duplicateDoc(id: string): Promise<string> {
  * rather than an empty workspace, because there is nowhere else to go.
  */
 export async function deleteDoc(id: string): Promise<void> {
+  // The host's document is the file itself; closing it would leave a webview
+  // with nothing the extension can write back to.
+  if (id === hostDocId()) return;
   const { docs, activeId } = useWorkspace.getState();
   if (!docs.some((d) => d.id === id)) return;
 
@@ -471,6 +505,21 @@ export async function adoptFileHere(file: DesktopFile): Promise<void> {
  */
 export async function closeAllDocs(): Promise<void> {
   const { docs } = useWorkspace.getState();
+  const host = hostDocId();
+  // In a host webview the file's document is not the canvas's to close: keep
+  // it and drop only the local ones.
+  if (host) {
+    for (const doc of docs) {
+      if (doc.id === host) continue;
+      removeDocCode(doc.id);
+      forgetWatched(doc.id);
+    }
+    const kept = docs.filter((d) => d.id === host);
+    useWorkspace.setState({ docs: kept, activeId: "" });
+    if (kept.length > 0) await switchTo(host);
+    else await createDoc();
+    return;
+  }
   for (const doc of docs) {
     removeDocCode(doc.id);
     forgetWatched(doc.id);

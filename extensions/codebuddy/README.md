@@ -1,7 +1,7 @@
-# Mermaid MCP Canvas for CodeBuddy
+# Mermaid-AI for CodeBuddy
 
-A CodeBuddy plugin that puts [Mermaid MCP Canvas](https://github.com/xmheilong/mermaid-mcp-canvas) —
-a visual editor for Mermaid diagrams — one command away. Mermaid MCP Canvas runs entirely
+A CodeBuddy plugin that puts [Mermaid-AI](https://github.com/xmheilong/mermaid-ai) —
+a visual editor for Mermaid diagrams — one command away. Mermaid-AI runs entirely
 locally: the editor is static files, makes no network requests, and the
 diagram stays two-way synced with the ordinary `.mmd` / `.mermaid` file (or a
 
@@ -11,10 +11,10 @@ diagram stays two-way synced with the ordinary `.mmd` / `.mermaid` file (or a
 
 | Component | Invocation | What it does |
 |---|---|---|
-| Skill `mermaid-canvas` | `/mermaid-mcp-canvas:mermaid-canvas`, or auto-invoked when a diagram needs seeing | Starts the local canvas editor for the diagram in context and explains the two-way sync |
-| Command `preview` | `/mermaid-mcp-canvas:preview <file.mmd> [--port <n>]` | Starts the canvas editor for an explicit file and reports the URL |
+| Skill `mermaid-canvas` | `/mermaid-ai:mermaid-canvas`, or auto-invoked when a diagram needs seeing | Starts the local canvas editor for the diagram in context and explains the two-way sync |
+| Command `preview` | `/mermaid-ai:preview <file.mmd> [--port <n>]` | Starts the canvas editor for an explicit file and reports the URL |
 
-Under the hood both run `npx -y mermaid-mcp-canvas@latest <file> --no-open` — no global
+Under the hood both run `npx -y mermaid-ai@latest <file> --no-open` — no global
 install, nothing outside the project, the diagram never leaves the machine.
 
 ## Install
@@ -23,7 +23,7 @@ From the official marketplace:
 
 ```
 
-/plugin install mermaid-mcp-canvas@codebuddy-plugins-official
+/plugin install mermaid-ai@codebuddy-plugins-official
 
 ```
 
@@ -31,8 +31,8 @@ Or from a checkout of this repository:
 
 ```
 
-/plugin marketplace add xmheilong/mermaid-mcp-canvas
-/plugin install mermaid-mcp-canvas@xmheilong
+/plugin marketplace add xmheilong/mermaid-ai
+/plugin install mermaid-ai@xmheilong
 
 ```
 
@@ -40,7 +40,7 @@ Or from a checkout of this repository:
 
 ```
 
-/mermaid-mcp-canvas:preview docs/architecture.mmd
+/mermaid-ai:preview docs/architecture.mmd
 
 ```
 
@@ -55,7 +55,7 @@ Test the plugin from this directory without installing it:
 ```
 
 codebuddy --plugin-dir ./extensions/codebuddy
-/mermaid-mcp-canvas:preview some-file.mmd
+/mermaid-ai:preview some-file.mmd
 
 ```
 
@@ -63,5 +63,5 @@ Run `/reload-plugins` after edits to pick up changes without restarting.
 
 ## License
 
-MIT, same as Mermaid MCP Canvas itself. See `extensions/vscode/LICENSE`.
+MIT, same as Mermaid-AI itself. See `extensions/vscode/LICENSE`.
 ```

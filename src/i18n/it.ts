@@ -2,7 +2,7 @@ import type { Messages } from "./en";
 
 /** Italian. */
 export const messages: Messages = {
-  "app.name": "Mermaid MCP Canvas",
+  "app.name": "Mermaid-AI",
   "app.tagline": "editor visuale di diagrammi",
   "app.loading": "caricamento del motore dei diagrammi…",
 
@@ -15,7 +15,7 @@ export const messages: Messages = {
   "kind.c4": "Modello C4",
   "kind.requirement": "Diagramma dei requisiti (SysML)",
 
-  "toolbar.about": "Informazioni su Mermaid MCP Canvas e licenze",
+  "toolbar.about": "Informazioni su Mermaid-AI e licenze",
   "toolbar.aboutTitle": "Informazioni e licenze",
   "toolbar.shapesDrawer": "Forme",
   "toolbar.codeDrawer": "Codice",
@@ -223,9 +223,9 @@ export const messages: Messages = {
   "export.cancel": "Annulla",
   "export.confirm": "Esporta {format}",
 
-  "about.title": "Informazioni su Mermaid MCP Canvas",
+  "about.title": "Informazioni su Mermaid-AI",
   "about.trademark":
-    "Mermaid MCP Canvas è un progetto indipendente. Non è affiliato, approvato né sponsorizzato da Mermaid o Mermaid Chart. «Mermaid» è un marchio del rispettivo titolare, usato qui solo per descrivere il formato di file che Mermaid MCP Canvas legge e scrive.",
+    "Mermaid-AI è un progetto indipendente. Non è affiliato, approvato né sponsorizzato da Mermaid o Mermaid Chart. «Mermaid» è un marchio del rispettivo titolare, usato qui solo per descrivere il formato di file che Mermaid-AI legge e scrive.",
   "about.close": "Chiudi",
   "about.version": "versione {version}",
 
@@ -401,7 +401,7 @@ export const messages: Messages = {
 
   "unsupported.title": "Sola lettura: diagrammi {type}",
   "unsupported.body":
-    "Mermaid MCP Canvas non ha ancora un editor visuale per questa famiglia di diagrammi, quindi l'area di disegno è in sola lettura. Il codice Mermaid resta del tutto modificabile e il salvataggio lascia il file esattamente com'è.",
+    "Mermaid-AI non ha ancora un editor visuale per questa famiglia di diagrammi, quindi l'area di disegno è in sola lettura. Il codice Mermaid resta del tutto modificabile e il salvataggio lascia il file esattamente com'è.",
   "unsupported.badge": "{type} (sola lettura)",
   "unsupported.paletteHint":
     "Questa famiglia di diagrammi è in sola lettura. Modificala come codice Mermaid nel pannello a fianco.",
@@ -413,7 +413,7 @@ export const messages: Messages = {
   "doc.menuLabel": "Diagramma: {name} — cambia o gestisci",
   "doc.openDocuments": "Diagrammi aperti",
   "doc.closeNamed": "Chiudi {name}",
-  "doc.tabsHint": "Diagrammi aperti in Mermaid MCP Canvas",
+  "doc.tabsHint": "Diagrammi aperti in Mermaid-AI",
   "doc.tabsPrev": "Mostra i diagrammi precedenti",
   "doc.tabsNext": "Mostra i diagrammi successivi",
   "doc.list": "Tutti i diagrammi",
@@ -437,10 +437,10 @@ export const messages: Messages = {
   "doc.nameLabel": "Nome",
   "doc.renameConfirm": "Rinomina",
   "doc.renameHint":
-    "È un'etichetta interna ad Mermaid MCP Canvas. Il file su disco non viene rinominato.",
+    "È un'etichetta interna ad Mermaid-AI. Il file su disco non viene rinominato.",
   "doc.deleteTitle": "Eliminare “{name}”?",
   "doc.deleteBody":
-    "Rimuove il diagramma da Mermaid MCP Canvas. Il file su cui l'hai salvato resta intatto.",
+    "Rimuove il diagramma da Mermaid-AI. Il file su cui l'hai salvato resta intatto.",
   "doc.deleteUnsaved":
     "Questo diagramma ha modifiche non salvate su file. Eliminandolo vanno perse. Il file salvato in precedenza resta intatto.",
   "doc.switchTo": "Passa a {name}",
@@ -588,7 +588,7 @@ export const messages: Messages = {
   "ai.opencodeFolderGone":
     "Quella cartella di progetto non c'è più: scegli un'altra conversazione.",
   "ai.opencodeAuth":
-    "OpenCode non ha credenziali per il modello di questa conversazione. Indica un modello valido nell'impostazione mermaid-mcp-canvas.opencodeModel, oppure accedi a OpenCode.",
+    "OpenCode non ha credenziali per il modello di questa conversazione. Indica un modello valido nell'impostazione mermaid-ai.opencodeModel, oppure accedi a OpenCode.",
   "ai.remoteService": "Servizio",
   "ai.remoteNone": "Nessun servizio ancora. Aggiungine uno per iniziare.",
   "ai.remoteAdd": "Aggiungi servizio",
@@ -616,7 +616,7 @@ export const messages: Messages = {
     "Indirizzo: Singapore come indicato; Pechino è https://dashscope.aliyuncs.com/compatible-mode/v1, Hong Kong https://cn-hongkong.dashscope.aliyuncs.com/compatible-mode/v1, e ogni regione (Virginia, Francoforte, Tokyo…) si raggiunge all'indirizzo del tuo workspace, https://<workspace-id>.<region>.maas.aliyuncs.com/compatible-mode/v1. La chiave API deve essere della stessa regione, altrimenti il servizio risponde 401. I modelli si chiamano come qwen-plus.",
   "ai.vaults": "Casseforti ({count})",
   "ai.vaultsHint":
-    "Tieni le chiavi di un servizio nella cassaforte del tuo cloud invece che su questo computer. Mermaid MCP Canvas le legge con lo strumento da riga di comando della cassaforte, con l'accesso che hai già fatto, le tiene solo in memoria e ti chiede conferma prima di inviarne una per la prima volta.",
+    "Tieni le chiavi di un servizio nella cassaforte del tuo cloud invece che su questo computer. Mermaid-AI le legge con lo strumento da riga di comando della cassaforte, con l'accesso che hai già fatto, le tiene solo in memoria e ti chiede conferma prima di inviarne una per la prima volta.",
   "ai.vaultPick": "Cassaforte",
   "ai.vaultAdd": "Aggiungi cassaforte",
   "ai.vaultRemove": "Rimuovi cassaforte",
@@ -654,10 +654,21 @@ export const messages: Messages = {
   "ai.secretFileSaved": "Caricato — scegli un altro file per sostituirlo",
   "ai.secretNoFile": "Nessun file caricato",
   "ai.settingsDone": "Torna alla conversazione",
+  "ai.composerResize": "Ridimensiona il campo di input",
+  "ai.composerResizeHint":
+    "Trascina per ridimensionare il campo di input; doppio clic per ripristinare",
+  "prompt.tab": "Prompt",
+  "prompt.hint":
+    "L'istruzione di sistema che la chat invia prima di ogni richiesta. Modificala per guidare il modo di rispondere; se vuota si usa quella predefinita. Vale dalla prossima richiesta.",
+  "prompt.label": "Istruzione di sistema",
+  "prompt.default": "Predefinito",
+  "prompt.defaultHint": "Ripristina l'istruzione predefinita",
+  "prompt.save": "Salva",
+  "prompt.saveHint": "Salva questa istruzione per la richiesta successiva",
   "ai.vaultAuthorize": "Autorizza…",
-  "ai.vaultAuthorizedYes": "Autorizzato: Mermaid MCP Canvas può inviarlo a questo servizio.",
+  "ai.vaultAuthorizedYes": "Autorizzato: Mermaid-AI può inviarlo a questo servizio.",
   "ai.vaultAuthorizedNo":
-    "Non ancora autorizzato: Mermaid MCP Canvas non lo leggerà finché non lo autorizzi.",
+    "Non ancora autorizzato: Mermaid-AI non lo leggerà finché non lo autorizzi.",
   "ai.vaultNotAuthorized":
     "Un segreto della cassaforte non è ancora autorizzato: autorizzalo nelle impostazioni di questo servizio.",
   "ai.vaultDenied": "Non autorizzato: dalla cassaforte non è stato letto nulla.",
@@ -730,7 +741,7 @@ export const messages: Messages = {
   "ai.oauthIssuer": "Server di autorizzazione",
   "ai.oauthIssuerHint": "Lascia vuoto per trovarlo dal servizio",
   "ai.oauthClientId": "Client ID",
-  "ai.oauthRegister": "Registra Mermaid MCP Canvas presso il server se manca il client ID",
+  "ai.oauthRegister": "Registra Mermaid-AI presso il server se manca il client ID",
   "ai.oauthClientSecret": "Client secret (solo per client riservati)",
   "ai.oauthScopes": "Scope",
   "ai.oauthResource": "Resource",
@@ -746,8 +757,7 @@ export const messages: Messages = {
   "ai.oauthFailed": "Accesso non riuscito: {error}",
   "ai.remoteProblemFlow": "Scegli come accedere.",
   "ai.remoteProblemIssuer": "L'indirizzo del server di autorizzazione deve essere https.",
-  "ai.remoteProblemClient":
-    "Inserisci un client ID, oppure lascia che Mermaid MCP Canvas si registri.",
+  "ai.remoteProblemClient": "Inserisci un client ID, oppure lascia che Mermaid-AI si registri.",
   "ai.oauthFlowMachine": "Come questa app, senza una persona (client credentials)",
   "ai.oauthClientAuth": "Autenticazione del client",
   "ai.oauthClientAuthAuto": "Automatica",
@@ -818,8 +828,7 @@ export const messages: Messages = {
   "editor.fontSmaller": "Testo più piccolo",
   "editor.fontLarger": "Testo più grande",
   "editor.fontReset": "Ripristina la dimensione del testo",
-  "editor.metaFolded":
-    "Dati di disposizione che Mermaid MCP Canvas scrive nel file. Clic per aprire.",
+  "editor.metaFolded": "Dati di disposizione che Mermaid-AI scrive nel file. Clic per aprire.",
   "shortcuts.editor": "Editor del codice",
 
   "error.title": "Qualcosa è andato storto",

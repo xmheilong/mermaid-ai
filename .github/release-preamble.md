@@ -1,19 +1,19 @@
 ## Downloads
 
-| Platform          | File                                                                                                                                                        |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Windows           | `mermaid-mcp-canvas-Setup-<version>.exe`                                                                                                                    |
-| macOS             | `mermaid-mcp-canvas-<version>-arm64.dmg` (Apple Silicon) or `-x64.dmg` (Intel)                                                                              |
-| Linux             | `mermaid-mcp-canvas-<version>-x86_64.AppImage`, or `mermaid-mcp-canvas-<version>-amd64.deb`                                                                 |
-| VS Code extension | `mermaid-mcp-canvas-<version>.vsix` (the extension's own version, e.g. `1.10.19` — no prerelease suffix); install via _Extensions → … → Install from VSIX…_ |
+| Platform          | File                                                                                                                                                |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Windows           | `mermaid-ai-Setup-<version>.exe`                                                                                                                    |
+| macOS             | `mermaid-ai-<version>-arm64.dmg` (Apple Silicon) or `-x64.dmg` (Intel)                                                                              |
+| Linux             | `mermaid-ai-<version>-x86_64.AppImage`, or `mermaid-ai-<version>-amd64.deb`                                                                         |
+| VS Code extension | `mermaid-ai-<version>.vsix` (the extension's own version, e.g. `1.10.19` — no prerelease suffix); install via _Extensions → … → Install from VSIX…_ |
 
 Or run it without installing anything:
 
 ```sh
-npx mermaid-mcp-canvas
+npx mermaid-ai
 ```
 
-The web version needs no download at all: <https://xmheilong.github.io/mermaid-mcp-canvas/>
+The web version needs no download at all: <https://xmheilong.github.io/mermaid-ai/>
 
 ### These installers are not code-signed
 
@@ -28,18 +28,18 @@ Stated up front rather than discovered at the download prompt:
 
 Windows signing is applied for through SignPath Foundation, and macOS needs
 an Apple Developer membership; the
-[code signing policy](https://github.com/xmheilong/mermaid-mcp-canvas/blob/main/CODE_SIGNING.md)
+[code signing policy](https://github.com/xmheilong/mermaid-ai/blob/main/CODE_SIGNING.md)
 has the status. Until then, the honest options are the web version, `npx
-mermaid-mcp-canvas`, or accepting the warnings above.
+mermaid-ai`, or accepting the warnings above.
 
 **Code signing policy:** free code signing provided by
 [SignPath.io](https://about.signpath.io), certificate by
 [SignPath Foundation](https://signpath.org) —
-[what is signed, who approves it, and the privacy policy](https://github.com/xmheilong/mermaid-mcp-canvas/blob/main/CODE_SIGNING.md).
+[what is signed, who approves it, and the privacy policy](https://github.com/xmheilong/mermaid-ai/blob/main/CODE_SIGNING.md).
 
 Everything runs locally either way — no server, no accounts, and no network
-requests of Mermaid MCP Canvas's own. See the
-[security policy](https://github.com/xmheilong/mermaid-mcp-canvas/blob/main/SECURITY.md)
+requests of Mermaid-AI's own. See the
+[security policy](https://github.com/xmheilong/mermaid-ai/blob/main/SECURITY.md)
 for the threat model.
 
 <!-- Absolute, not relative. This file is pasted into a GitHub Release body,

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useGraphStore } from "../store";
 import { CodeEditor } from "./CodeEditor";
+import { PromptPanel } from "./PromptPanel";
 import { formatActiveEditor, revealLines } from "./editorCommands";
 import { codeLinesForSelection } from "../model/codeLines";
 import { MermaidPreview } from "./MermaidPreview";
@@ -165,6 +166,16 @@ export function CodePanel() {
         >
           {t("ai.tab")}
         </button>
+        <button
+          className={tab === "prompt" ? "tab active" : "tab"}
+          role="tab"
+          id="tab-prompt"
+          aria-selected={tab === "prompt"}
+          aria-controls="panel-prompt"
+          onClick={() => setTab("prompt")}
+        >
+          {t("prompt.tab")}
+        </button>
       </div>
       {tab === "code" ? (
         <div id="panel-code" role="tabpanel" aria-labelledby="tab-code" className="tabpanel">
@@ -176,6 +187,15 @@ export function CodePanel() {
               App.tsx is always mounted and owns the announcement. */}
           {parseError && <div className="parse-error">{parseError}</div>}
           {!parseError && warning && <div className="parse-warning">{warning}</div>}
+        </div>
+      ) : tab === "prompt" ? (
+        <div
+          id="panel-prompt"
+          role="tabpanel"
+          aria-labelledby="tab-prompt"
+          className="tabpanel"
+        >
+          <PromptPanel />
         </div>
       ) : (
         <div

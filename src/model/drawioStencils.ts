@@ -10,7 +10,7 @@
  *
  * The library is not in this repository. Its folder carries a restriction of
  * its own beyond the Apache licence (no use in Atlassian products without
- * permission), and Mermaid MCP Canvas is MIT, so it is not redistributed here. It is
+ * permission), and Mermaid-AI is MIT, so it is not redistributed here. It is
  * fetched from draw.io's own repository when a drawing that uses it is
  * imported, at a pinned commit, and read as data: the file is JavaScript, and
  * none of it is run — the string literals holding each package are picked out

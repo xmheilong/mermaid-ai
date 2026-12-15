@@ -1,4 +1,4 @@
-# Mermaid MCP Canvas for VS Code
+# Mermaid-AI for VS Code
 
 > 简体中文用户：本文后半是[完整中文说明](#简体中文使用说明)，含 agent 协作与排障。
 
@@ -13,8 +13,8 @@ no network call of its own.
 
 ## Getting started
 
-Open a `.mmd` or `.mermaid` file, then run **Mermaid MCP Canvas: Open on the canvas**
-from the command palette, or use **Reopen Editor With…** and pick Mermaid MCP Canvas.
+Open a `.mmd` or `.mermaid` file, then run **Mermaid-AI: Open on the canvas**
+from the command palette, or use **Reopen Editor With…** and pick Mermaid-AI.
 
 The text editor stays the default. The canvas is a second way to look at the
 file, not a replacement for reading it — and edits go both ways: move a node
@@ -40,21 +40,21 @@ flowchart TD
 Click it and the canvas takes over the editor, on that block alone. What you
 draw is written back into the same fence, with the rest of the document — and
 the block's own indentation, if it sits inside a list item — left alone. The
-command palette has the same thing as **Mermaid MCP Canvas: Open the Mermaid block at the
+command palette has the same thing as **Mermaid-AI: Open the Mermaid block at the
 cursor on the canvas**, which is also how to reach it without a mouse.
 
 Tilde fences and longer backtick fences work. A ` ```mermaid ` block nested
 inside a wider fence is example text about Mermaid rather than Mermaid, and is
 skipped, as is a block with no closing fence. Set
-`mermaid-mcp-canvas.codeLens.enabled` to `false` to turn the action off.
+`mermaid-ai.codeLens.enabled` to `false` to turn the action off.
 
-If the block is deleted while its canvas is open, Mermaid MCP Canvas stops writing to the
+If the block is deleted while its canvas is open, Mermaid-AI stops writing to the
 file and says so once, rather than guessing at a neighbouring block. The panel
 stays open so you can copy your work out of it.
 
 ## Saving is VS Code's
 
-While VS Code owns the file, Mermaid MCP Canvas stands aside from it: no Save, no Save
+While VS Code owns the file, Mermaid-AI stands aside from it: no Save, no Save
 as…, no Open, no Reload from disk, no New diagram, and no document tabs of its
 own. <kbd>Ctrl</kbd>+<kbd>S</kbd> and <kbd>Ctrl</kbd>+<kbd>O</kbd> reach VS
 Code rather than being intercepted, and nothing is kept in the extension's own
@@ -66,7 +66,7 @@ out of them.
 
 ## Your agent can read the diagram — it cannot change it
 
-The canvas is yours. There is **no MCP server and no listening port**: the
+The canvas is yours. There is **no server and no listening port**: the
 extension never hands an agent a way to write your document, so there is
 nothing to configure and no port two windows could fight over.
 
@@ -95,7 +95,7 @@ answer in the canvas panel is always there, so nothing is lost.
 
 ## Known limitations
 
-- **Mermaid MCP Canvas is alpha, and this carries it.** The accessibility report is
+- **Mermaid-AI is alpha, and this carries it.** The accessibility report is
   self-assessed, the translations have not been reviewed by native speakers,
   and there has been no independent security review.
 - **The canvas's undo history is its own.** Closing the editor tab and
@@ -105,10 +105,10 @@ answer in the canvas panel is always there, so nothing is lost.
 
 ## Elsewhere
 
-Mermaid MCP Canvas also runs as a [web app](https://xmheilong.github.io/mermaid-mcp-canvas/), a desktop
-application and `npx mermaid-mcp-canvas`. Source, issues and
+Mermaid-AI also runs as a [web app](https://xmheilong.github.io/mermaid-ai/), a desktop
+application and `npx mermaid-ai`. Source, issues and
 the full changelog are at
-[github.com/xmheilong/mermaid-mcp-canvas](https://github.com/xmheilong/mermaid-mcp-canvas).
+[github.com/xmheilong/mermaid-ai](https://github.com/xmheilong/mermaid-ai).
 
 MIT licensed.
 
@@ -124,7 +124,7 @@ Markdown 里的 ` ```mermaid ` 代码块。文件还是那个普通文件：脏�
 ### 快速上手
 
 1. 安装扩展后，打开一个 `.mmd` / `.mermaid` 文件——右上角点 **Open on the canvas**
-   即在旁边分屏打开画布；或用 **Reopen Editor With…** 选 Mermaid MCP Canvas。
+   即在旁边分屏打开画布；或用 **Reopen Editor With…** 选 Mermaid-AI。
 2. **双向同步**：在画布上拖节点、连线、重命名，文件自动改写；在文本编辑器里打字，
    画布半秒内跟着重绘。
 3. **Markdown 里的图**：` ```mermaid ` 代码块上方会出现 **Open on canvas** 按钮，
@@ -134,7 +134,7 @@ Markdown 里的 ` ```mermaid ` 代码块。文件还是那个普通文件：脏�
 
 ### agent 只能读你的图，改不了
 
-画布是你的。这里**没有 MCP 服务器，也没有监听端口**：扩展不向 agent 提供写文档的
+画布是你的。这里**没有服务器，也没有监听端口**：扩展不向 agent 提供写文档的
 途径，所以没有要配置的东西，也没有两个窗口能抢的端口。
 
 agent 能做的是"读"和"说"。在 Generate 面板把引擎选成 **CodeBuddy 会话**或

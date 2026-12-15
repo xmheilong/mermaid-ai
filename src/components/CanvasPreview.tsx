@@ -77,7 +77,15 @@ const FIT = { padding: 0.06, duration: 0 };
  * arrived off-centre and half out of frame. `onNodesInitialized` fires once
  * the real sizes are known, and that is the fit that counts.
  */
-function Flow({ nodes, edges }: { nodes: AnyNode[]; edges: FlowEdge[] }) {
+function Flow({
+  nodes,
+  edges,
+  doubleClickZoom = true,
+}: {
+  nodes: AnyNode[];
+  edges: FlowEdge[];
+  doubleClickZoom?: boolean;
+}) {
   const { fitView } = useReactFlow();
   const measured = useNodesInitialized();
   // Stacked as the canvas stacks them, or a box lying across two lanes is
@@ -113,6 +121,9 @@ function Flow({ nodes, edges }: { nodes: AnyNode[]; edges: FlowEdge[] }) {
       nodesDraggable={false}
       nodesConnectable={false}
       elementsSelectable={false}
+      // Repurposed when a double-click is an "open"; kept otherwise, as it is
+      // one of the ways a large drawing is read here.
+      zoomOnDoubleClick={doubleClickZoom}
       proOptions={{ hideAttribution: true }}
     >
       <Background gap={18} />
@@ -122,13 +133,24 @@ function Flow({ nodes, edges }: { nodes: AnyNode[]; edges: FlowEdge[] }) {
 }
 
 /**
- * A read-only Mermaid MCP Canvas canvas for a Mermaid document. *
+ * A read-only Mermaid-AI canvas for a Mermaid document. *
  * Shown beside Mermaid's own rendering because the two do not look alike, and
  * the one that matters when deciding whether to accept an import is the one
  * the diagram will actually be edited on. React Flow brings its own zoom and
  * pan, which is the other half of being able to judge a large drawing.
  */
-export function CanvasPreview({ code }: { code: string }) {
+export function CanvasPreview({
+  code,
+  doubleClickZoom = true,
+}: {
+  code: string;
+  /**
+   * Whether a double-click zooms the drawing. Off when the caller wants the
+   * double-click for something else — the Generate panel opens an answer on
+   * the canvas with it — so React Flow does not swallow it as a zoom.
+   */
+  doubleClickZoom?: boolean;
+}) {
   const t = useT();
   // Keyed by the code they were built from, so a change shows the spinner
   // again without the effect having to reset state on the way in.
@@ -217,7 +239,7 @@ export function CanvasPreview({ code }: { code: string }) {
       {/* The edge components route from the whole graph, not from their own
           two endpoints, so they need to be told which graph this is. */}
       <StaticGraphProvider graph={{ nodes: graph.nodes, edges: graph.edges, kind: graph.kind }}>
-        <Flow nodes={graph.nodes} edges={graph.edges} />
+        <Flow nodes={graph.nodes} edges={graph.edges} doubleClickZoom={doubleClickZoom} />
       </StaticGraphProvider>
     </ReactFlowProvider>
   );

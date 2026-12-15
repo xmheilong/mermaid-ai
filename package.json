@@ -1,10 +1,10 @@
 {
-  "name": "mermaid-mcp-canvas",
-  "version": "1.10.19-alpha.1",
+  "name": "mermaid-ai",
+  "version": "1.11.3-alpha.1",
   "license": "MIT",
   "type": "module",
   "bin": {
-    "mermaid-mcp-canvas": "bin/mermaid-mcp-canvas.mjs"
+    "mermaid-ai": "bin/mermaid-ai.mjs"
   },
   "files": [
     "bin",
@@ -20,12 +20,12 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/xmheilong/mermaid-mcp-canvas.git"
+    "url": "git+https://github.com/xmheilong/mermaid-ai.git"
   },
   "bugs": {
-    "url": "https://github.com/xmheilong/mermaid-mcp-canvas/issues"
+    "url": "https://github.com/xmheilong/mermaid-ai/issues"
   },
-  "homepage": "https://xmheilong.github.io/mermaid-mcp-canvas/",
+  "homepage": "https://xmheilong.github.io/mermaid-ai/",
   "keywords": [
     "mermaid",
     "diagram",
@@ -37,7 +37,6 @@
     "sequence-diagram",
     "architecture-diagram",
     "local-first",
-    "mcp",
     "editor"
   ],
   "scripts": {
@@ -99,7 +98,7 @@
     "test:e2e:vscode-ai": "tsx tests/e2e-vscode-ai.mts",
     "test:e2e:slide": "tsx tests/e2e-slide.mts",
     "test:e2e:metrics": "tsx tests/e2e-metrics.mts",
-    "start": "node bin/mermaid-mcp-canvas.mjs",
+    "start": "node bin/mermaid-ai.mjs",
     "prepublishOnly": "npm run build",
     "desktop": "electron desktop/main.cjs",
     "desktop:build": "npm run build && electron-builder --win"
@@ -113,7 +112,6 @@
     "@iconify-json/simple-icons": "^1.2.92",
     "@iconify-json/tabler": "^1.2.38",
     "@iconify/utils": "^3.1.4",
-    "@modelcontextprotocol/sdk": "^1.30.0",
     "@xyflow/react": "^12.8.0",
     "codemirror": "^6.0.2",
     "codemirror-lang-mermaid": "^0.5.0",

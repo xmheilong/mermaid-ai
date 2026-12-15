@@ -129,10 +129,10 @@ describe("a node drawn with a picture", () => {
   });
 
   it("hands back an `icon:` node unchanged rather than dropping it", async () => {
-    // Mermaid MCP Canvas never writes one — it names a pack the reader may not have —
+    // Mermaid-AI never writes one — it names a pack the reader may not have —
     // but a file that arrives with one must not lose it on the next save.
     // Nor gain anything: the sizing an `img` node is given is for the shape
-    // Mermaid MCP Canvas draws, and this is not that shape.
+    // Mermaid-AI draws, and this is not that shape.
     const code = 'flowchart LR\n  a@{ icon: "logos:aws", label: "AWS", pos: "b" }\n';
     const out = serializeDiagram(await parseDiagram(code));
     expect(out).toContain('icon: "logos:aws"');

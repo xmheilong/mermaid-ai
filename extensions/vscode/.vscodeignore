@@ -1,12 +1,9 @@
 # Sources and build inputs: the package ships `out/` and `media/app/`.
-# There are no runtime dependencies — jsdom left with the validator — so this
-# is dev tooling only and must not ship.
+# There are no runtime dependencies, so everything here is dev tooling and
+# must not ship.
 node_modules/**
 src/**
-# Built by `bundle-validator` for the MCP write path, which no longer exists.
-media/validator/**
 scripts/**
-validatorEntry.ts
 tsconfig.json
 .gitignore
 **/*.map

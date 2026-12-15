@@ -155,7 +155,7 @@ const line = (stdout: string) => stdout.replace(/\r?\n$/, "");
 
 /**
  * The command that reads one secret with the vendor's own CLI — the
- * person's sign-in, the person's profile, nothing kept by Mermaid MCP Canvas.
+ * person's sign-in, the person's profile, nothing kept by Mermaid-AI.
  * The vault and the reference must have passed `vaultProblem` and
  * `refProblem`.
  */

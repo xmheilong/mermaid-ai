@@ -54,7 +54,7 @@ async function setup(asOptions: AsOptions, auth: Partial<Connection["auth"]> = {
       type: "oauth",
       flow: "authorization_code",
       issuer: as.base,
-      clientId: "mcp-canvas-test",
+      clientId: "mermaid-ai-test",
       // An API scope only: with `openid` the host demands an ID token, as OIDC
       // requires, and this stand-in issues access tokens.
       scopes: "models.read",

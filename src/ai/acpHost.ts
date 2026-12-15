@@ -90,8 +90,8 @@ export interface AcpHostEnv {
 /** A chosen conversation, remembered per document and engine, never synced. */
 function choiceKey(engine: AcpEngine, document: string): string {
   return engine === "codebuddy"
-    ? `mermaid-mcp-canvas.acpChoice:${document}`
-    : `mermaid-mcp-canvas.acpChoice:${engine}:${document}`;
+    ? `mermaid-ai.acpChoice:${document}`
+    : `mermaid-ai.acpChoice:${engine}:${document}`;
 }
 
 /** Two projects with the same folder name are shown by their full path. */
@@ -117,11 +117,11 @@ export class AcpHost {
     return Promise.resolve(acpAvailability(this.env.folder(), this.configured(engine)));
   }
 
-  async sessions(engine: AcpEngine): Promise<AcpSessionsInfo> {
+  async sessions(engine: AcpEngine, document?: string): Promise<AcpSessionsInfo> {
     const projects = disambiguated(
       engine === "opencode" ? await this.opencodeProjects() : await this.codebuddyProjects(),
     );
-    const choice = await this.choice(engine);
+    const choice = await this.choice(engine, document);
     if (choice) {
       let project = projects.find((p) => p.folder === choice.folder);
       if (!project) {
@@ -154,10 +154,10 @@ export class AcpHost {
     };
   }
 
-  async choose(engine: AcpEngine, value: unknown): Promise<void> {
-    if (value === "auto") return this.remember(engine, null);
+  async choose(engine: AcpEngine, value: unknown, document?: string): Promise<void> {
+    if (value === "auto") return this.remember(engine, null, document);
     if (value === "new") {
-      return this.remember(engine, { folder: this.env.folder(), mode: "new" });
+      return this.remember(engine, { folder: this.env.folder(), mode: "new" }, document);
     }
     if (value && typeof value === "object") {
       const chosen = value as { folder?: unknown; sessionId?: unknown };
@@ -167,11 +167,15 @@ export class AcpHost {
         typeof chosen.sessionId === "string" &&
         chosen.sessionId
       ) {
-        return this.remember(engine, {
-          folder: chosen.folder,
-          mode: "session",
-          sessionId: chosen.sessionId,
-        });
+        return this.remember(
+          engine,
+          {
+            folder: chosen.folder,
+            mode: "session",
+            sessionId: chosen.sessionId,
+          },
+          document,
+        );
       }
     }
     throw new Error("Unknown conversation choice.");
@@ -182,6 +186,7 @@ export class AcpHost {
     requestId: string,
     messages: unknown[],
     emit: (event: unknown) => void,
+    document?: string,
   ): Promise<void> {
     const controller = new AbortController();
     this.running.set(requestId, controller);
@@ -197,7 +202,7 @@ export class AcpHost {
             : "The CodeBuddy CLI (buddycn) was not found.",
         );
       }
-      const choice = await this.choice(engine);
+      const choice = await this.choice(engine, document);
       const folder = choice?.folder ?? this.env.folder();
       if (choice && !this.reachable(engine, folder)) {
         // Sending anyway would let the CLI fall back to another window or
@@ -224,7 +229,7 @@ export class AcpHost {
       // The new conversation exists now: bind this document to it, so the
       // next turn continues the thread instead of starting another.
       if (choice?.mode === "new" && used) {
-        await this.remember(engine, { folder, mode: "session", sessionId: used });
+        await this.remember(engine, { folder, mode: "session", sessionId: used }, document);
       }
       emit({ type: "ai:done", requestId, text });
     } catch (err) {
@@ -280,8 +285,13 @@ export class AcpHost {
     return groupByFolder(sessions, this.env.folder()).slice(0, 12);
   }
 
-  private async choice(engine: AcpEngine): Promise<StoredChoice | null> {
-    const stored = await this.env.store.get(choiceKey(engine, this.env.document()));
+  /** The bucket a choice is stored under: the active document, or the host's own. */
+  private documentKey(document?: string): string {
+    return document && document.trim() ? document : this.env.document();
+  }
+
+  private async choice(engine: AcpEngine, document?: string): Promise<StoredChoice | null> {
+    const stored = await this.env.store.get(choiceKey(engine, this.documentKey(document)));
     if (!stored || typeof stored !== "object") return null;
     const value = stored as { folder?: unknown; mode?: unknown; sessionId?: unknown };
     if (typeof value.folder !== "string" || !value.folder) return null;
@@ -292,8 +302,15 @@ export class AcpHost {
     return null;
   }
 
-  private async remember(engine: AcpEngine, choice: StoredChoice | null): Promise<void> {
-    await this.env.store.set(choiceKey(engine, this.env.document()), choice ?? undefined);
+  private async remember(
+    engine: AcpEngine,
+    choice: StoredChoice | null,
+    document?: string,
+  ): Promise<void> {
+    await this.env.store.set(
+      choiceKey(engine, this.documentKey(document)),
+      choice ?? undefined,
+    );
   }
 
   private configured(engine: AcpEngine): string | undefined {

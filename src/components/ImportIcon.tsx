@@ -13,7 +13,7 @@ import { Modal } from "./Modal";
  *
  * The vendors publish their icons as loose files, so importing them is the
  * path their terms are written for, and the icons travel in the diagram
- * rather than inside Mermaid MCP Canvas.
+ * rather than inside Mermaid-AI.
  *
  * Offered in two places, because it was first offered in only one and that
  * turned out to be the wrong one. In the inspector it points the selected

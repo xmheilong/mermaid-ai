@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="public/logo.svg" alt="Mermaid MCP Canvas" width="120">
+  <img src="public/logo.svg" alt="Mermaid-AI" width="120">
 </p>
 
-# Mermaid MCP Canvas — Mermaid 图表的可视化编辑器
+# Mermaid-AI — Mermaid 图表的可视化编辑器
 
 [English](README.en.md) | 简体中文
 
@@ -20,43 +20,43 @@
 > 的修改版（fork），由 xmheilong 维护；原始版权声明见 [LICENSE](LICENSE)。
 
 <p align="center">
-  <a href="https://github.com/xmheilong/mermaid-mcp-canvas/actions/workflows/ci.yml"><img src="https://github.com/xmheilong/mermaid-mcp-canvas/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/xmheilong/mermaid-ai/actions/workflows/ci.yml"><img src="https://github.com/xmheilong/mermaid-ai/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT"></a>
 </p>
 
 ## 立即体验
 
-**[打开在线演示 →](https://xmheilong.github.io/mermaid-mcp-canvas/)** —— 就是同一个静态构建，直接在
+**[打开在线演示 →](https://xmheilong.github.io/mermaid-ai/)** —— 就是同一个静态构建，直接在
 浏览器里跑。不上传任何东西。
 
 或者本地运行，无需克隆、无需构建：
 
 ```sh
-npx mermaid-mcp-canvas                 # 打开 http://localhost:4173
-npx mermaid-mcp-canvas diagram.mmd     # …并载入一张已有的图
+npx mermaid-ai                 # 打开 http://localhost:4173
+npx mermaid-ai diagram.mmd     # …并载入一张已有的图
 ```
 
 或者装进你正在用的编辑器里：
 
 ```sh
-code --install-extension xmheilong.mermaid-mcp-canvas
+code --install-extension xmheilong.mermaid-ai
 ```
 
-Mermaid MCP Canvas 注册为 `.mmd` 的可选编辑器，文件仍归 VS Code 管——它的脏点、撤销、保存、
+Mermaid-AI 注册为 `.mmd` 的可选编辑器，文件仍归 VS Code 管——它的脏点、撤销、保存、
 与 `HEAD` 的 diff 都不变。Markdown 里的 ` ```mermaid ` 代码块上方会出现
 **Open on canvas** 按钮——Mermaid 图大多住在 Markdown 里：图就地在画布上编辑，
 文档其余部分原样不动。扩展已上架
-[Marketplace](https://marketplace.visualstudio.com/items?itemName=xmheilong.mermaid-mcp-canvas)
-和 [Open VSX](https://open-vsx.org/extension/xmheilong/mermaid-mcp-canvas)（适用于 VSCodium、
+[Marketplace](https://marketplace.visualstudio.com/items?itemName=xmheilong.mermaid-ai)
+和 [Open VSX](https://open-vsx.org/extension/xmheilong/mermaid-ai)（适用于 VSCodium、
 Cursor、Windsurf、Gitpod 和 Theia）。
 
 Windows、macOS 和 Linux 的桌面构建附在每个
-[release](https://github.com/xmheilong/mermaid-mcp-canvas/releases/latest) 页面。它们**尚未做代码
+[release](https://github.com/xmheilong/mermaid-ai/releases/latest) 页面。它们**尚未做代码
 签名**——Windows 会警告，macOS 需要一条 `xattr` 命令——每个 release 页面都有说明；
-网页版和 `npx mermaid-mcp-canvas` 则完全没这个问题。
+网页版和 `npx mermaid-ai` 则完全没这个问题。
 
 <p align="center">
-  <img src="docs/images/editor-flowchart-light.png" alt="Mermaid MCP Canvas 正在编辑一张流程图：左侧形状面板，中间画布，右侧 Mermaid 源码" width="100%">
+  <img src="docs/images/editor-flowchart-light.png" alt="Mermaid-AI 正在编辑一张流程图：左侧形状面板，中间画布，右侧 Mermaid 源码" width="100%">
 </p>
 
 <table>
@@ -80,7 +80,7 @@ Windows、macOS 和 Linux 的桌面构建附在每个
 npm install
 npm run dev            # 开发模式，http://localhost:5173
 npm run build          # 生产构建到 dist/（纯静态，任意 web 服务器可托管）
-npm start              # 本地起服务托管构建产物（同 npx mermaid-mcp-canvas）
+npm start              # 本地起服务托管构建产物（同 npx mermaid-ai）
 npm test               # 解析器/序列化器往返测试
 npm run desktop        # 桌面应用（构建产物外的 Electron 壳）
 npm run desktop:build  # Windows 安装包（NSIS）输出到 release/
@@ -91,7 +91,7 @@ npm run desktop:build  # Windows 安装包（NSIS）输出到 release/
 写回同一个文件**——浏览器里也一样，在支持 File System Access API 的引擎上；其他
 引擎上保存退化为下载。
 
-Mermaid MCP Canvas 没有可视化编辑器的图族——`gantt`、`pie`、`mindmap` 等——也能打开，以只读
+Mermaid-AI 没有可视化编辑器的图族——`gantt`、`pie`、`mindmap` 等——也能打开，以只读
 方式渲染，Mermaid 代码完全可编辑，保存时文件原样保留。
 
 ## 导入非 Mermaid 文件
@@ -101,7 +101,7 @@ Mermaid MCP Canvas 没有可视化编辑器的图族——`gantt`、`pie`、`min
 
 **每次转换都会先给你看。** 导入器跑完后，结果进入预览——用 Mermaid 自己的渲染器画出
 的图、转换成了什么类型、带过来多少元素和连线、以及每一条注意事项：跳过的页、没有
-对应物的元素、看起来像另一种图的画。预览打开在只读的 Mermaid MCP Canvas 画布上——和编辑器用的
+对应物的元素、看起来像另一种图的画。预览打开在只读的 Mermaid-AI 画布上——和编辑器用的
 是同一批组件，所以所见即所得，支持缩放和平移——两个按钮可切换到 Mermaid 原生渲染和
 生成的源码。当一种来源可以被读成不止一种图——PlantUML 可以是三种，draw.io 可以是
 两种——**Read as** 允许你推翻自动识别，先看看另一种读法再决定。取消不付任何代价，
@@ -205,7 +205,7 @@ Lucid 的**组**是选择分组——让成员一起移动和缩放，而不是 
 
 > Windows 注意：如果 `desktop:build` 报 `EPERM … rename win-unpacked`，说明项目在
 > Defender 保护的文件夹里（比如「文档」）。把输出指到别处构建：
-> `npx electron-builder --win -c.directories.output=%LOCALAPPDATA%\mcp-canvas-release`
+> `npx electron-builder --win -c.directories.output=%LOCALAPPDATA%\mermaid-ai-release`
 
 ## Generate —— 问这张图,图还是你的
 
@@ -217,7 +217,7 @@ Lucid 的**组**是选择分组——让成员一起移动和缩放，而不是 
 代码是建议，不是编辑——所以没有"应用"按钮，也没有"撤销这一轮"，因为没有任何东西
 被放到画布上。
 
-Mermaid MCP Canvas 不自带模型也不运营服务，Generate 用你自己选的：
+Mermaid-AI 不自带模型也不运营服务，Generate 用你自己选的：
 
 - **你自己电脑上的模型** —— Ollama、LM Studio 或任何说 OpenAI API 的服务器，所有
   构建都有。网页版只能访问 `localhost`，所以图不会离开你的机器。
@@ -228,15 +228,15 @@ Mermaid MCP Canvas 不自带模型也不运营服务，Generate 用你自己选�
 - **CodeBuddy 会话**，桌面应用和 VS Code 扩展里 —— 借用你已经登录的 CodeBuddy 窗口，走 ACP；
   面板按项目列出每个窗口的对话，你选哪条它就写进哪条，不需要 key，也不需要选模型。
 - **OpenCode 会话**，桌面应用和 VS Code 扩展里 —— 同样走 ACP，借 OpenCode 里已有的对话，列表按项目
-  分组。新开的对话用 OpenCode 自己的默认模型；要指定就用 `mermaid-mcp-canvas.opencodeModel`
-  （例如 `agnes/agnes-3.0-flash`），桌面端可用环境变量 `MERMAID_MCP_CANVAS_OPENCODE_MODEL`
-  （CLI 路径可用 `MERMAID_MCP_CANVAS_CODEBUDDY_COMMAND` / `MERMAID_MCP_CANVAS_OPENCODE_COMMAND` 指定）。
+  分组。新开的对话用 OpenCode 自己的默认模型；要指定就用 `mermaid-ai.opencodeModel`
+  （例如 `agnes/agnes-3.0-flash`），桌面端可用环境变量 `MERMAID_AI_OPENCODE_MODEL`
+  （CLI 路径可用 `MERMAID_AI_CODEBUDDY_COMMAND` / `MERMAID_AI_OPENCODE_COMMAND` 指定）。
 
 配置方法、网页版需要的 CORS 设置、密钥存放在哪里：[docs/generate.md](docs/generate.md)。
 
 ## 嵌入到别的应用
 
-在 iframe 里用 `?embed=1` 加载应用，通过 `postMessage` 与它对话。嵌入模式下 Mermaid MCP Canvas
+在 iframe 里用 `?embed=1` 加载应用，通过 `postMessage` 与它对话。嵌入模式下 Mermaid-AI
 从不碰 localStorage——数据归宿主。
 
 桥接是**默认拒绝**的：必须用 `&origin=https://your.app` 声明你的 origin，图表内容
@@ -244,12 +244,9 @@ Mermaid MCP Canvas 不自带模型也不运营服务，Generate 用你自己选�
 开发。
 
 ```html
-<iframe
-  id="mf"
-  src="https://mermaid-mcp-canvas.your.host/?embed=1&origin=https://your.app"
-></iframe>
+<iframe id="mf" src="https://mermaid-ai.your.host/?embed=1&origin=https://your.app"></iframe>
 <script>
-  const MF = "https://mermaid-mcp-canvas.your.host";
+  const MF = "https://mermaid-ai.your.host";
   const mf = document.getElementById("mf").contentWindow;
   window.addEventListener("message", (e) => {
     if (e.origin !== MF) return; // 发送方也要校验
@@ -266,7 +263,7 @@ Mermaid MCP Canvas 不自带模型也不运营服务，Generate 用你自己选�
 ```
 
 编辑器发出的消息：`ready`、`loaded`、`change {code}`、`code {code}`、
-`exported {format, dataUrl}`、`error {message}`。嵌入时 Mermaid MCP Canvas 不打开自己的图：画布
+`exported {format, dataUrl}`、`error {message}`。嵌入时 Mermaid-AI 不打开自己的图：画布
 等待宿主的第一个 `load`。在那之前 `code` 不携带 `code`，`change` 只在其后的编辑才发。
 `/embed-demo.html` 附带一个可运行的示例。
 
@@ -275,13 +272,13 @@ Mermaid MCP Canvas 不自带模型也不运营服务，Generate 用你自己选�
 与手型不同——手型从任何地方都能平移且框线不动——`&pan=drag` 只从空白画布平移：框
 和线照常移动与选择。
 
-嵌入时 Mermaid MCP Canvas 从 "system" 主题起步，除非用户保存过别的：iframe 里这就是宿主页面的
+嵌入时 Mermaid-AI 从 "system" 主题起步，除非用户保存过别的：iframe 里这就是宿主页面的
 `color-scheme`，所以在你的页面上设 `color-scheme: light` 或 `dark`，编辑器就会跟随，
 包括它变化的时候。
 
 ## 与 agent 协作 —— 只读
 
-这里**没有 MCP 服务器，也没有常驻端口**。原因很简单：画布的写权限只在你手里。
+这里**没有服务器，也没有常驻端口**。原因很简单：画布的写权限只在你手里。
 
 - 桌面应用或 VS Code 里把引擎选成 **CodeBuddy 会话**或 **OpenCode 会话**：一轮把当前的 Mermaid
   源码交给那个 agent，回答回到对话里——说明，加上它建议的那张图（只读预览）。代码块
@@ -380,7 +377,7 @@ SVG 导出。
 
 ## 面向审阅者与采购方
 
-Mermaid MCP Canvas 按构造就是本地优先：没有后端、没有账号、没有遥测，也没有必须联网取的东西
+Mermaid-AI 按构造就是本地优先：没有后端、没有账号、没有遥测，也没有必须联网取的东西
 ——Mermaid 的渲染器和图标集全部随构建携带。你的图表永远不会离开这台机器。
 
 只有一种请求会出网，而且只有你点名要求时：从你粘贴的链接导入图标。内容安全策略里
@@ -411,24 +408,24 @@ Mermaid MCP Canvas 按构造就是本地优先：没有后端、没有账号、�
 
 ## 许可证
 
-[MIT](LICENSE) —— 适用于 Mermaid MCP Canvas 自己的代码。第三方依赖许可见
+[MIT](LICENSE) —— 适用于 Mermaid-AI 自己的代码。第三方依赖许可见
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)；均与 MIT 分发兼容（elkjs 是
 EPL-2.0，原样作为库使用；Iconify 集合是 CC0/MIT/Apache-2.0，图中的 logo 仍归其所有
-者商标）。完整明细也在应用内：⋯ 菜单的 **About Mermaid MCP Canvas**。
+者商标）。完整明细也在应用内：⋯ 菜单的 **About Mermaid-AI**。
 
 **有一件内置的东西不是 MIT。** `src/icons-azure.generated.json` 里的 636 个 Azure
 架构图标是微软的，按
 [其条款](https://learn.microsoft.com/azure/architecture/icons/) 随附，允许用于架构
-图、培训材料和文档。Mermaid MCP Canvas 的 MIT 授权不及于它们。[`NOTICE`](NOTICE) 完整陈述了
+图、培训材料和文档。Mermaid-AI 的 MIT 授权不及于它们。[`NOTICE`](NOTICE) 完整陈述了
 条款——重新分发构建之前先读它。
 
 ## 商标
 
-Mermaid MCP Canvas 是独立项目，**与** Mermaid、Mermaid Chart 或 Microsoft **无隶属、背书或赞
+Mermaid-AI 是独立项目，**与** Mermaid、Mermaid Chart 或 Microsoft **无隶属、背书或赞
 助关系**。Microsoft、Azure 和 Azure 图标是 Microsoft 集团公司的商标，此处仅用于标
 识其发布的图标。
 
-"Mermaid" 是其所有者的商标。它出现在这里和界面里，只是为了描述 Mermaid MCP Canvas 读写文件的
+"Mermaid" 是其所有者的商标。它出现在这里和界面里，只是为了描述 Mermaid-AI 读写文件的
 格式——这种用法表明的是兼容性而非出处。Mermaid 库本身按其
 [MIT 许可](https://github.com/mermaid-js/mermaid) 使用，该许可授予的是代码的权利而
 非名称的权利。

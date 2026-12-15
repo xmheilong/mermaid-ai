@@ -3,7 +3,7 @@
 // closing the window are a no.
 const api =
   /** @type {{ text(): Promise<any>; answer(allowed: boolean): void; fit(height: number): void }} */ (
-    /** @type {any} */ (window).mcpCanvasConfirm
+    /** @type {any} */ (window).mermaidAiConfirm
   );
 
 void api.text().then((text) => {

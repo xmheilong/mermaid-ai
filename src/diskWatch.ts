@@ -1,10 +1,10 @@
 /**
  * Noticing that a file changed underneath us.
  *
- * The MCP server writes `.mmd` files straight to disk, so an agent asked to
- * restructure a diagram edits the same file the user has open. Without this
- * the editor keeps showing the version it read at open time, and the next
- * save overwrites the agent's work without either side being told.
+ * An agent or an editor outside the app may edit the same `.mmd` file the
+ * user has open. Without this the editor keeps showing the version it read
+ * at open time, and the next save overwrites that work without either side
+ * being told.
  *
  * **Polling, not watching.** The browser has no filesystem notification API —
  * a `FileSystemFileHandle` can only be asked how old the file is. Doing the

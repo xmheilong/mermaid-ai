@@ -23,7 +23,7 @@ const STARTUP_MS = 10_000;
 /**
  * VS Code 1.143 sometimes opens a file named on its command line — which is
  * what a double click in the file manager does — as text, before it applies
- * the person's `workbench.editorAssociations`, even when that says Mermaid MCP Canvas;
+ * the person's `workbench.editorAssociations`, even when that says Mermaid-AI;
  * intermittently, so a race on its side — and then without asking for this
  * editor, so nothing would start the extension but the `mermaid` language it
  * contributes for those files (`onLanguage:mermaid`). For the first seconds
@@ -83,7 +83,7 @@ export function activate(context: vscode.ExtensionContext): void {
   reopenAssociated(context);
 
   context.subscriptions.push(
-    vscode.commands.registerCommand("mermaid-mcp-canvas.open", async (uri?: vscode.Uri) => {
+    vscode.commands.registerCommand("mermaid-ai.open", async (uri?: vscode.Uri) => {
       const target = uri ?? vscode.window.activeTextEditor?.document.uri;
       if (!target) {
         void vscode.window.showInformationMessage("Open a .mmd file first.");

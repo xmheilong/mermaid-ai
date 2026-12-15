@@ -1,5 +1,5 @@
 /**
- * Build `mermaid-mcp-canvas-render` from the application's own sources.
+ * Build `mermaid-ai-render` from the application's own sources.
  *
  * There is no second copy of the renderer. `src/render/` in the repository root
  * is the renderer, the editor draws with the same modules, and this bundles two
@@ -92,7 +92,7 @@ const bundled = Object.keys(result.metafile.inputs).map((f) => f.split("\\").joi
 const smuggled = FORBIDDEN.filter((name) => bundled.some((f) => f.includes(name)));
 if (smuggled.length > 0) {
   console.error(
-    `\nmermaid-mcp-canvas-render pulled in ${smuggled.join(", ")} — that is an application, not a library.\n` +
+    `\nmermaid-ai-render pulled in ${smuggled.join(", ")} — that is an application, not a library.\n` +
       "Read the import chain from the entry, or run `npx esbuild --analyze`.",
   );
   process.exit(1);
@@ -102,5 +102,5 @@ const sizes = Object.entries(result.metafile.outputs)
   .filter(([f]) => f.endsWith(".js"))
   .map(([f, o]) => `  ${(o.bytes / 1024).toFixed(1)} KB  ${f.replace(/\\/g, "/")}`)
   .sort();
-console.log("built mermaid-mcp-canvas-render:");
+console.log("built mermaid-ai-render:");
 for (const s of sizes) console.log(s);

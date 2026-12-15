@@ -26,7 +26,7 @@ afterEach(() => {
 });
 
 describe("embed bridge `change`", () => {
-  it("is not sent for Mermaid MCP Canvas's own starting diagram, nor for the loaded text", async () => {
+  it("is not sent for Mermaid-AI's own starting diagram, nor for the loaded text", async () => {
     const { initEmbedBridge } = await import("./embed");
     initEmbedBridge();
     expect(types()).toEqual(["ready"]);

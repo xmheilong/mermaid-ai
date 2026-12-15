@@ -1,7 +1,7 @@
 /**
  * A diagram as a self-contained SVG string.
  *
- * This is the shape that makes Mermaid MCP Canvas importable. The editor can already be
+ * This is the shape that makes Mermaid-AI importable. The editor can already be
  * embedded — an iframe and a `postMessage` protocol (`src/embed.ts`) — but an
  * application can only ever be *embedded*, and every Markdown preview that
  * draws diagrams bundles a library or shells out to a binary instead. Mermaid
@@ -17,7 +17,7 @@
  *
  * ## What it does not do yet
  *
- * Every family Mermaid MCP Canvas edits: flowchart, state, ER, class, C4, architecture,
+ * Every family Mermaid-AI edits: flowchart, state, ER, class, C4, architecture,
  * sequence and requirement. A kind it does not know is refused rather than half-drawn — see
  * `SUPPORTED`.
  *

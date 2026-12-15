@@ -8,7 +8,7 @@ import type { Loopback } from "./oauth";
  * address rather than `localhost`, as the RFC recommends — a name can be
  * resolved elsewhere, and some systems try IPv6 first.
  *
- * It answers the browser with a page saying the sign-in reached Mermaid MCP Canvas and
+ * It answers the browser with a page saying the sign-in reached Mermaid-AI and
  * the tab can be closed, and answers anything else with a 404, so a stray
  * request (a favicon) cannot end the wait.
  */
@@ -62,7 +62,7 @@ export async function nodeLoopback(): Promise<Loopback> {
  */
 const DONE_PAGE = `<!doctype html>
 <meta charset="utf-8">
-<title>Mermaid MCP Canvas</title>
+<title>Mermaid-AI</title>
 <style>body{font:16px system-ui,sans-serif;margin:15vh auto;max-width:28rem;color:#222}</style>
-<h1>Back to Mermaid MCP Canvas</h1>
-<p>The sign-in reached Mermaid MCP Canvas. You can close this tab.</p>`;
+<h1>Back to Mermaid-AI</h1>
+<p>The sign-in reached Mermaid-AI. You can close this tab.</p>`;

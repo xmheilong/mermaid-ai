@@ -26,15 +26,15 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
             Mermaid
           </a>{" "}
           file — portable, versionable, and readable by humans and AI agents alike. Everything
-          runs locally: your diagrams never leave your machine, and the only request Mermaid MCP
-          Canvas ever makes is fetching an icon from a link you paste.
+          runs locally: your diagrams never leave your machine, and the only request Mermaid-AI
+          ever makes is fetching an icon from a link you paste.
         </p>
         <p>
-          Mermaid MCP Canvas is free software, released under the <strong>MIT License</strong> —
-          you may use, modify, and redistribute it, commercially too, as long as the license
-          notice travels with it. It is built on the shoulders of open-source projects such as
-          React, React&nbsp;Flow, Mermaid, the Eclipse Layout Kernel, and Iconify, each under a
-          license compatible with this one. The complete inventory, with every notice, lives in{" "}
+          Mermaid-AI is free software, released under the <strong>MIT License</strong> — you may
+          use, modify, and redistribute it, commercially too, as long as the license notice
+          travels with it. It is built on the shoulders of open-source projects such as React,
+          React&nbsp;Flow, Mermaid, the Eclipse Layout Kernel, and Iconify, each under a license
+          compatible with this one. The complete inventory, with every notice, lives in{" "}
           <em>THIRD-PARTY-NOTICES.md</em> alongside the source code. Icon collections are openly
           licensed (CC0, MIT, Apache-2.0), though the vendor logos they depict remain trademarks
           of their respective owners.
@@ -58,10 +58,10 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
         <p>
           {/* SignPath Foundation asks for the policy to be reachable, under
               this name, from the project's home page — which is this app. */}
-          How the desktop installers are signed, who approves each release, and what Mermaid MCP
-          Canvas sends over the network are set out in its{" "}
+          How the desktop installers are signed, who approves each release, and what Mermaid-AI
+          sends over the network are set out in its{" "}
           <a
-            href="https://github.com/xmheilong/mermaid-mcp-canvas/blob/main/CODE_SIGNING.md"
+            href="https://github.com/xmheilong/mermaid-ai/blob/main/CODE_SIGNING.md"
             target="_blank"
             rel="noreferrer"
           >

@@ -10,7 +10,7 @@
  * therefore *said* that, which is not what anyone wrote.
  *
  * This is deliberately not `dangerouslySetInnerHTML`: diagram text is
- * untrusted — it arrives from files, from imports, and from agents over MCP —
+ * untrusted — it arrives from files, from imports, and from agents —
  * so the string is split into lines and the handful of named entities are
  * decoded, and everything else stays literal text. There is no path here that
  * can put markup from a diagram into the document.

@@ -1,4 +1,11 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import * as path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -321,8 +328,9 @@ describe("which CodeBuddy window answers", () => {
       JSON.stringify({ socket: "/tmp/s.sock", token: "t", cwd, pid: process.pid, updatedAt }),
     );
   const clear = () => {
-    for (const name of ["a", "b"])
-      rmSync(path.join(endpoints, `${name}.json`), { force: true });
+    for (const name of readdirSync(endpoints)) {
+      if (name.endsWith(".json")) rmSync(path.join(endpoints, name), { force: true });
+    }
   };
 
   afterAll(() => {
@@ -333,28 +341,54 @@ describe("which CodeBuddy window answers", () => {
     rmSync(home, { recursive: true, force: true });
   });
 
-  it("names the window that has this folder open", () => {
+  it("names the window that covers this folder by the window's own cwd", () => {
+    clear();
     publish("a", alpha, 1);
     publish("b", beta, 2);
     expect(acpAvailability(deep, process.execPath)).toEqual({ available: true, detail: "" });
-    // The folder asked for is what the CLI is given; it resolves the window.
-    expect(attachArgs(deep)).toEqual(["--acp", deep]);
+    // A window with the parent folder open covers `deep`, but the CLI only
+    // matches the window's exact cwd: naming `deep` would launch a new window.
+    expect(attachArgs(deep)).toEqual(["--acp", alpha]);
+    expect(acpAvailability(beta, process.execPath)).toEqual({ available: true, detail: "" });
+    expect(attachArgs(beta)).toEqual(["--acp", beta]);
   });
 
-  it("falls back to the most recently used window when none has it", () => {
-    expect(acpAvailability(path.join(home, "elsewhere"), process.execPath)).toEqual({
+  it("falls back to the most recently used window when none covers it", () => {
+    clear();
+    publish("a", alpha, 1);
+    publish("b", beta, 2);
+    const elsewhere = path.join(home, "elsewhere");
+    expect(acpAvailability(elsewhere, process.execPath)).toEqual({
       available: true,
       detail: "other-window",
     });
-    // No folder on the command line is what makes the CLI pick that window.
-    expect(attachArgs(path.join(home, "elsewhere"))).toEqual(["--acp"]);
+    // No folder on the command line is what makes the CLI pick that window,
+    // and with a live window to pick it attaches instead of launching one.
+    expect(attachArgs(elsewhere)).toEqual(["--acp"]);
   });
 
-  it("is unavailable only when no CodeBuddy window is running", () => {
+  it("is unavailable and never spawns the CLI when no CodeBuddy window is running", async () => {
     clear();
-    expect(acpAvailability(path.join(home, "elsewhere"), process.execPath)).toEqual({
+    const elsewhere = path.join(home, "elsewhere");
+    expect(acpAvailability(elsewhere, process.execPath)).toEqual({
       available: false,
       detail: "no-window",
     });
+    // With no live endpoint the CLI would launch a new CodeBuddy IDE window
+    // instead of attaching, so no arguments are returned and nothing spawns.
+    expect(attachArgs(elsewhere)).toBeNull();
+    await expect(
+      acpGenerate({
+        command: path.join(home, "not-a-real-cli"),
+        folder: elsewhere,
+        prompt: "hello",
+      }),
+    ).rejects.toMatchObject({ name: "AcpGoneError", reason: "folder-gone" });
+    await expect(
+      acpListSessions({
+        command: path.join(home, "not-a-real-cli"),
+        folder: elsewhere,
+      }),
+    ).rejects.toMatchObject({ name: "AcpGoneError", reason: "folder-gone" });
   });
 });

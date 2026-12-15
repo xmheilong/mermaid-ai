@@ -2,7 +2,7 @@
  * Reading a draw.io **cloud architecture** drawing as `architecture-beta`.
  *
  * A VPC with subnets and a database is not a flowchart, and converting it to
- * one throws away the thing that makes it readable: the icons. Mermaid MCP Canvas has an
+ * one throws away the thing that makes it readable: the icons. Mermaid-AI has an
  * architecture editor with 16 600 vendor icons in it, so the shape *stencil*
  * a cell was drawn with — `mxgraph.aws4.rds`, `mxgraph.azure.sql_database` —
  * is worth far more than the rectangle it would otherwise become.
@@ -24,7 +24,7 @@ import { idFactory } from "./importShared";
  *
  * Ordered: the first hit wins, so the specific names come before the generic
  * ones. The five built-ins are the fallbacks; everything else is an Iconify
- * name that Mermaid MCP Canvas already bundles.
+ * name that Mermaid-AI already bundles.
  */
 const ICONS: Array<[RegExp, string]> = [
   // No trailing word boundary on the long names: a stencil is
@@ -136,7 +136,7 @@ export function buildArchitecture(
   incoming: ArchEdgeIn[],
 ): { code: string; nodes: number; edges: number; dropped: number } {
   /**
-   * `architecture-beta` has no coordinates, but Mermaid MCP Canvas's own layout comment
+   * `architecture-beta` has no coordinates, but Mermaid-AI's own layout comment
    * does — and it is read for every diagram family. So the drawing keeps the
    * arrangement it was made in, instead of being handed to a layout engine
    * that turns a wide picture into a tall column.

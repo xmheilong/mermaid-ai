@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildExplainChat, explainDiagram } from "./explain";
+import { DEFAULT_SYSTEM_PROMPT } from "./prompt";
 import {
   DEFAULT_AI_MODEL,
   type AiProvider,
@@ -61,6 +62,18 @@ describe("explainDiagram", () => {
     await expect(explainDiagram(REQUEST, p)).rejects.toMatchObject({
       name: "AiNotConfiguredError",
     });
+  });
+
+  it("asks with the custom system prompt when one is chosen", async () => {
+    const { provider: p, seen } = provider("ok");
+    await explainDiagram({ ...REQUEST, systemPrompt: "Answer in one short sentence." }, p);
+    expect(seen.chat?.[0].content).toBe("Answer in one short sentence.");
+  });
+
+  it("falls back to the built-in prompt when the custom one is blank", async () => {
+    const { provider: p, seen } = provider("ok");
+    await explainDiagram({ ...REQUEST, systemPrompt: "   " }, p);
+    expect(seen.chat?.[0].content).toBe(DEFAULT_SYSTEM_PROMPT);
   });
 });
 

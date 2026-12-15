@@ -17,7 +17,7 @@ function asWebview() {
 }
 
 /**
- * What Mermaid MCP Canvas offers when somebody else owns the file.
+ * What Mermaid-AI offers when somebody else owns the file.
  *
  * The rule is not "hide the file menu" but a line between two kinds of
  * control: binding to a file, and editing the diagram in front of you. The

@@ -29,12 +29,12 @@ describe("Modal", () => {
 
   it("keeps a visually hidden title as the accessible name", () => {
     render(
-      <Modal title="About Mermaid MCP Canvas" onClose={() => {}} hideTitle>
+      <Modal title="About Mermaid-AI" onClose={() => {}} hideTitle>
         <button>Close</button>
       </Modal>,
     );
-    expect(screen.getByRole("dialog", { name: "About Mermaid MCP Canvas" })).toBeDefined();
-    expect(screen.getByRole("heading", { name: "About Mermaid MCP Canvas" }).className).toBe(
+    expect(screen.getByRole("dialog", { name: "About Mermaid-AI" })).toBeDefined();
+    expect(screen.getByRole("heading", { name: "About Mermaid-AI" }).className).toBe(
       "visually-hidden",
     );
   });

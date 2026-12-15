@@ -23,7 +23,7 @@ function serving(bodies: Record<string, string | { svg: string; delayMs: number 
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  delete (globalThis as { mermaidMcpCanvas?: unknown }).mermaidMcpCanvas;
+  delete (globalThis as { mermaidAi?: unknown }).mermaidAi;
 });
 
 describe("fetching icons in the browser", () => {
@@ -103,7 +103,7 @@ describe("fetching through the desktop shell", () => {
       icons: [{ name: "vnet", svg: "<svg/>" }],
       failed: [],
     }));
-    (globalThis as { mermaidMcpCanvas?: unknown }).mermaidMcpCanvas = {
+    (globalThis as { mermaidAi?: unknown }).mermaidAi = {
       fetchIcons: fetchIconsBridge,
     };
     const asked = serving({});
@@ -117,7 +117,7 @@ describe("fetching through the desktop shell", () => {
   });
 
   it("reports every link as failed when the shell could not do it", async () => {
-    (globalThis as { mermaidMcpCanvas?: unknown }).mermaidMcpCanvas = {
+    (globalThis as { mermaidAi?: unknown }).mermaidAi = {
       fetchIcons: vi.fn(async () => {
         throw new Error("offline");
       }),

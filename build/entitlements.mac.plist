@@ -7,7 +7,7 @@
   executable pages at runtime and its helper processes load frameworks that
   are not signed by the same team, so without these three the app is signed,
   is accepted by Gatekeeper, and then dies on launch — which is a worse
-  failure than being refused, because it looks like a bug in Mermaid MCP Canvas.
+  failure than being refused, because it looks like a bug in Mermaid-AI.
 
   These are the same defaults electron-builder applies when it signs an app
   itself; they are spelled out here because scripts/mac-adhoc-sign.mjs does

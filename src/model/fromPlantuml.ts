@@ -107,7 +107,7 @@ const UNSUPPORTED: Array<[RegExp, string]> = [
   [/^\s*object\s+\w/im, "an object"],
 ];
 
-/** Which family this source is. Throws for one Mermaid MCP Canvas cannot convert. */
+/** Which family this source is. Throws for one Mermaid-AI cannot convert. */
 export function plantumlFamily(source: string): PlantumlFamily {
   const body = source.replace(/\/'[\s\S]*?'\//g, "");
   for (const [pattern, family] of FAMILY) {
@@ -116,7 +116,7 @@ export function plantumlFamily(source: string): PlantumlFamily {
   for (const [pattern, what] of UNSUPPORTED) {
     if (pattern.test(body)) {
       throw new Error(
-        `this is ${what} diagram — Mermaid MCP Canvas reads PlantUML sequence, class and state diagrams`,
+        `this is ${what} diagram — Mermaid-AI reads PlantUML sequence, class and state diagrams`,
       );
     }
   }

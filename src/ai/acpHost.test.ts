@@ -1,5 +1,7 @@
 import {
   chmodSync,
+  existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   realpathSync,
@@ -109,6 +111,39 @@ interface TestStore extends AcpChoiceStore {
   data: Map<string, unknown>;
 }
 
+/** Runs against a temporary home, so ~/.codebuddy/ide-acp is the test's own. */
+async function withHome<T>(home: string, run: () => Promise<T>): Promise<T> {
+  const saved = { home: process.env.HOME, profile: process.env.USERPROFILE };
+  process.env.HOME = home;
+  process.env.USERPROFILE = home;
+  try {
+    return await run();
+  } finally {
+    if (saved.home === undefined) delete process.env.HOME;
+    else process.env.HOME = saved.home;
+    if (saved.profile === undefined) delete process.env.USERPROFILE;
+    else process.env.USERPROFILE = saved.profile;
+  }
+}
+
+/** A temporary home with one live endpoint published for `cwd`. */
+function homeWithWindow(cwd: string): string {
+  const home = mkdtempSync(path.join(tmpdir(), "acp-host-home-"));
+  const endpoints = path.join(home, ".codebuddy", "ide-acp");
+  mkdirSync(endpoints, { recursive: true });
+  writeFileSync(
+    path.join(endpoints, "window.json"),
+    JSON.stringify({
+      socket: "/tmp/acp-host-test.sock",
+      token: "test",
+      cwd,
+      pid: process.pid,
+      updatedAt: Date.now(),
+    }),
+  );
+  return home;
+}
+
 function memoryStore(): TestStore {
   const data = new Map<string, unknown>();
   return {
@@ -161,7 +196,7 @@ describe("AcpHost", () => {
     const log = readFileSync(process.env.FAKE_LOG, "utf8");
     expect(log).toContain("model agnes/agnes-3.0-flash");
     expect(log).toContain("prompt fresh");
-    expect(store.data.get("mermaid-mcp-canvas.acpChoice:opencode:doc-new")).toEqual({
+    expect(store.data.get("mermaid-ai.acpChoice:opencode:doc-new")).toEqual({
       folder: directory,
       mode: "session",
       sessionId: "fresh",
@@ -188,7 +223,7 @@ describe("AcpHost", () => {
     expect(listed.projects[1].sessions.map((s) => s.sessionId)).toEqual(["one", "three"]);
 
     await acp.choose("opencode", { folder: directory, sessionId: "one" });
-    expect(store.data.get("mermaid-mcp-canvas.acpChoice:opencode:doc-list")).toEqual({
+    expect(store.data.get("mermaid-ai.acpChoice:opencode:doc-list")).toEqual({
       folder: directory,
       mode: "session",
       sessionId: "one",
@@ -214,21 +249,73 @@ describe("AcpHost", () => {
     ]);
   });
 
+  it("keeps one conversation choice per active document bucket", async () => {
+    const { acp, store } = host({ document: "host-document" });
+    await acp.choose("opencode", { folder: directory, sessionId: "one" }, "doc:other");
+    expect(store.data.get("mermaid-ai.acpChoice:opencode:doc:other")).toEqual({
+      folder: directory,
+      mode: "session",
+      sessionId: "one",
+    });
+    expect(store.data.has("mermaid-ai.acpChoice:opencode:host-document")).toBe(false);
+
+    await acp.choose("opencode", { folder: directory, sessionId: "two" }, "doc:other");
+    expect(store.data.get("mermaid-ai.acpChoice:opencode:doc:other")).toMatchObject({
+      sessionId: "two",
+    });
+    await acp.choose("opencode", "auto", "doc:other");
+    expect(store.data.has("mermaid-ai.acpChoice:opencode:doc:other")).toBe(false);
+  });
+
   it.skipIf(process.platform === "win32")(
-    "answers through CodeBuddy's CLI when no conversation is chosen",
+    "answers through CodeBuddy's CLI in the newest window when none covers this folder",
     async () => {
       process.env.FAKE_SESSIONS = "[]";
       process.env.FAKE_ANSWER = "flowchart LR\n  x --> y";
-      const { acp } = host({ document: "doc-codebuddy" });
+      const another = path.join(directory, "another-project");
+      const home = homeWithWindow(another);
+      try {
+        await withHome(home, async () => {
+          const { acp } = host({ document: "doc-codebuddy" });
+          const events: unknown[] = [];
+          await acp.chat("codebuddy", "r3", [{ role: "user", content: "add a node" }], (e) =>
+            events.push(e),
+          );
+          expect(events).toEqual([
+            { type: "ai:chunk", requestId: "r3", text: "flowchart LR\n  x --> y" },
+            { type: "ai:done", requestId: "r3", text: "flowchart LR\n  x --> y" },
+          ]);
+        });
+      } finally {
+        rmSync(home, { recursive: true, force: true });
+      }
+    },
+  );
 
-      const events: unknown[] = [];
-      await acp.chat("codebuddy", "r3", [{ role: "user", content: "add a node" }], (e) =>
-        events.push(e),
-      );
-      expect(events).toEqual([
-        { type: "ai:chunk", requestId: "r3", text: "flowchart LR\n  x --> y" },
-        { type: "ai:done", requestId: "r3", text: "flowchart LR\n  x --> y" },
-      ]);
+  it.skipIf(process.platform === "win32")(
+    "refuses to spawn CodeBuddy's CLI when no window is running",
+    async () => {
+      const home = mkdtempSync(path.join(tmpdir(), "acp-host-home-"));
+      const log = path.join(directory, `log-${++seq}.txt`);
+      process.env.FAKE_LOG = log;
+      process.env.FAKE_SESSIONS = "[]";
+      process.env.FAKE_ANSWER = "should not be reached";
+      try {
+        await withHome(home, async () => {
+          const { acp } = host({ document: "doc-codebuddy-none" });
+          const events: unknown[] = [];
+          await acp.chat("codebuddy", "r4", [{ role: "user", content: "hi" }], (e) =>
+            events.push(e),
+          );
+          expect(events).toEqual([
+            { type: "ai:error", requestId: "r4", reason: "folder-gone", detail: "" },
+          ]);
+        });
+        // Spawning with no window would make the CLI open a new CodeBuddy window.
+        expect(existsSync(log)).toBe(false);
+      } finally {
+        rmSync(home, { recursive: true, force: true });
+      }
     },
   );
 });

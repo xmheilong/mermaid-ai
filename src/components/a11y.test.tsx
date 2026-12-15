@@ -53,8 +53,8 @@ describe("accessibility", () => {
 
   it("a dialog with a visually hidden title still has an accessible name", async () => {
     const { container } = render(
-      <Modal title="About Mermaid MCP Canvas" onClose={() => {}} hideTitle>
-        <p>Mermaid MCP Canvas is free software.</p>
+      <Modal title="About Mermaid-AI" onClose={() => {}} hideTitle>
+        <p>Mermaid-AI is free software.</p>
         <div className="modal-actions">
           <button>Close</button>
         </div>

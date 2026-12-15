@@ -1,7 +1,7 @@
 import type { DiagramKind } from "../model/types";
 
 /**
- * The models Mermaid MCP Canvas can run, each small enough to be on a machine that is not
+ * The models Mermaid-AI can run, each small enough to be on a machine that is not
  * a resource hog. The repo names pair with a Hugging Face `onnx-community`
  * export; the model itself is fetched on demand and not part of this build.
  * Qwen2.5-Coder is Apache-2.0.
@@ -50,6 +50,8 @@ export interface AiRequest {
   request: string;
   /** Which model to run. */
   model: AiModel;
+  /** The system prompt to ask with; the built-in one when absent or blank. */
+  systemPrompt?: string;
 }
 
 export interface GenerateOptions {

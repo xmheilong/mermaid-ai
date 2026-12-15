@@ -67,9 +67,9 @@ export default tseslint.config(
     },
   },
 
-  // Node-side code: MCP server, browser-driven tests, tooling.
+  // Node-side code: browser-driven tests and tooling.
   {
-    files: ["mcp/**/*.ts", "tests/**/*.mts", "scripts/**/*.mjs", "*.config.{ts,js}"],
+    files: ["tests/**/*.mts", "scripts/**/*.mjs", "*.config.{ts,js}"],
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     languageOptions: {
       ecmaVersion: 2022,

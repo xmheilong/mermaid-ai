@@ -84,7 +84,7 @@ const MARKDOWN = [
   "",
 ].join("\n");
 
-const work = await mkdtemp(join(tmpdir(), "mcp-canvas-recipes-"));
+const work = await mkdtemp(join(tmpdir(), "mermaid-ai-recipes-"));
 try {
   // A consumer's directory: the published package, by name, plus the jsdom two
   // of the three recipes tell the reader to install.

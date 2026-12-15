@@ -3,11 +3,10 @@ release
 build
 node_modules
 package-lock.json
-# Generated into the VS Code extension: compiler output, the copy of the
-# built app it packages, and the minified validator bundle.
+# Generated into the VS Code extension: compiler output and the copy of the
+# built app it packages.
 extensions/*/out
 extensions/*/media/app
-extensions/*/media/validator
 src/icon-names.generated.json
 # Written by scripts/build-box-model.mjs and compared byte for byte by
 # `npm run boxmodel:check`, so it must be exactly what the script emits.

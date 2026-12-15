@@ -3,7 +3,7 @@
  *
  * The crop is cut into the picture itself rather than kept beside it as a
  * window onto the whole: Mermaid's image shape has no notion of a crop, so a
- * window would be Mermaid MCP Canvas's alone, and the Live Editor, GitHub and every
+ * window would be Mermaid-AI's alone, and the Live Editor, GitHub and every
  * export would show the picture uncut. The cut picture is what the file
  * holds, and undo is what brings the rest back.
  */

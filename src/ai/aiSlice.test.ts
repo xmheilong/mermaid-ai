@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useGraphStore } from "../store";
 import { fakeProvider } from "./fake";
 import { splitAnswer } from "./answer";
+import { DEFAULT_SYSTEM_PROMPT, useAiPrompt } from "./prompt";
 import { DEFAULT_AI_MODEL } from "./types";
 
 const START = "flowchart TD\n  a[Start] --> b[Done]\n";
@@ -110,6 +111,20 @@ describe("the Generate conversation slice", () => {
     expect(turns.map((t) => t.id)).toEqual([...new Set(turns.map((t) => t.id))]);
   });
 
+  it("sends the prompt edited in the Prompt tab with the next turn", async () => {
+    const generate = vi.spyOn(fakeProvider, "generate");
+    useAiPrompt.setState({ prompt: "Answer as a terse checklist." });
+    try {
+      await useGraphStore.getState().aiGenerate("why?");
+      expect(generate.mock.calls[0][0][0]).toMatchObject({
+        role: "system",
+        content: "Answer as a terse checklist.",
+      });
+    } finally {
+      useAiPrompt.setState({ prompt: DEFAULT_SYSTEM_PROMPT });
+    }
+  });
+
   it("reports a failed turn and leaves the document alone", async () => {
     vi.spyOn(fakeProvider, "generate").mockRejectedValueOnce(new Error("the engine is down"));
     const before = useGraphStore.getState().code;
@@ -168,16 +183,17 @@ describe("the Generate conversation slice", () => {
     expect(useGraphStore.getState().aiDocId).toBe("doc-b");
     await useGraphStore.getState().aiGenerate("a sign-in flow as a sequence diagram");
     expect(useGraphStore.getState().aiTurns).toHaveLength(1);
-    // And back: the first document's thread is gone with it.
+    // And back: the first document's thread comes back with it.
     useGraphStore.getState().swapHistory("doc-b", "doc-a");
-    expect(useGraphStore.getState().aiTurns).toEqual([]);
+    expect(useGraphStore.getState().aiTurns).toHaveLength(1);
+    expect(useGraphStore.getState().aiTurns[0].request).toBe("make the checkout clearer");
   });
 
   it("switching to the document already here keeps the thread", async () => {
-    useGraphStore.getState().swapHistory("", "doc-a");
+    useGraphStore.getState().swapHistory("", "doc-same");
     await useGraphStore.getState().aiGenerate("make the checkout clearer");
     expect(useGraphStore.getState().aiTurns).toHaveLength(1);
-    useGraphStore.getState().swapHistory("doc-a", "doc-a");
+    useGraphStore.getState().swapHistory("doc-same", "doc-same");
     expect(useGraphStore.getState().aiTurns).toHaveLength(1);
   });
 });

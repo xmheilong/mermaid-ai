@@ -2,7 +2,7 @@ import * as vscode from "vscode";
 import { findMermaidFences } from "./fences";
 
 /** The command a lens runs. Takes the document and the line it was drawn over. */
-export const OPEN_FENCE = "mermaid-mcp-canvas.openFence";
+export const OPEN_FENCE = "mermaid-ai.openFence";
 
 /**
  * "Open on canvas", over every Mermaid block in a Markdown file.
@@ -22,15 +22,13 @@ export class FenceLensProvider implements vscode.CodeLensProvider {
     // VS Code re-asks on every document change by itself; the setting is the
     // one thing it cannot know has changed.
     this.watching = vscode.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration("mermaid-mcp-canvas.codeLens.enabled")) this.changed.fire();
+      if (e.affectsConfiguration("mermaid-ai.codeLens.enabled")) this.changed.fire();
     });
   }
 
   provideCodeLenses(document: vscode.TextDocument): vscode.CodeLens[] {
     if (
-      !vscode.workspace
-        .getConfiguration("mermaid-mcp-canvas")
-        .get<boolean>("codeLens.enabled", true)
+      !vscode.workspace.getConfiguration("mermaid-ai").get<boolean>("codeLens.enabled", true)
     ) {
       return [];
     }
@@ -38,7 +36,7 @@ export class FenceLensProvider implements vscode.CodeLensProvider {
       (fence) =>
         new vscode.CodeLens(new vscode.Range(fence.openLine, 0, fence.openLine, 0), {
           title: "Open on canvas",
-          tooltip: "Edit this Mermaid block in Mermaid MCP Canvas",
+          tooltip: "Edit this Mermaid block in Mermaid-AI",
           command: OPEN_FENCE,
           // The line, not the range. Between this lens being drawn and being
           // clicked the document may have changed, and a range would then

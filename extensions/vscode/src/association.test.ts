@@ -6,21 +6,18 @@ import { associated, patternsFor } from "./association";
 describe("which files the person associated with the canvas", () => {
   it("finds this editor's patterns, in the current and in the older form", () => {
     expect(
-      patternsFor(
-        { "*.mmd": "mermaid-mcp-canvas.editor", "*.md": "default" },
-        "mermaid-mcp-canvas.editor",
-      ),
+      patternsFor({ "*.mmd": "mermaid-ai.editor", "*.md": "default" }, "mermaid-ai.editor"),
     ).toEqual(["*.mmd"]);
     expect(
       patternsFor(
         [
-          { viewType: "mermaid-mcp-canvas.editor", filenamePattern: "*.mermaid" },
+          { viewType: "mermaid-ai.editor", filenamePattern: "*.mermaid" },
           { viewType: "other", filenamePattern: "*.mmd" },
         ],
-        "mermaid-mcp-canvas.editor",
+        "mermaid-ai.editor",
       ),
     ).toEqual(["*.mermaid"]);
-    expect(patternsFor(undefined, "mermaid-mcp-canvas.editor")).toEqual([]);
+    expect(patternsFor(undefined, "mermaid-ai.editor")).toEqual([]);
   });
 
   it("matches a pattern with no slash against the name, one with a slash against the path", () => {

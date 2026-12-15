@@ -1,7 +1,7 @@
 /**
  * Reading a Visio `.vsdx` drawing into a Mermaid flowchart.
  *
- * The most awkward format Mermaid MCP Canvas reads, for reasons that are all Visio's:
+ * The most awkward format Mermaid-AI reads, for reasons that are all Visio's:
  * the file is an OPC package (a zip of XML with a relationship graph on the
  * side), a shape's position is the centre of it measured in **inches from the
  * bottom-left of the page**, and what a shape *is* lives in a master in

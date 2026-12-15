@@ -142,10 +142,10 @@ function readEndpoints(): AcpEndpoint[] {
 /**
  * The endpoint of the window that has `folder` open, or null.
  *
- * Several windows (and several workspaces) publish at once, so the match is
- * the one the CLI makes: the deepest published folder that is `folder` or one
- * of its ancestors, among live processes. The window that has the whole
- * workspace open wins over one opened on a subfolder.
+ * Several windows (and several workspaces) publish at once. The CLI itself
+ * only matches a published `cwd` exactly, so a window of a workspace that
+ * contains `folder` is the one to attach to, and the caller passes that
+ * window's own `cwd` to the CLI. The deepest published folder wins.
  */
 export function findEndpoint(folder: string): AcpEndpoint | null {
   const target = resolved(folder);
@@ -255,16 +255,29 @@ export function acpAvailability(folder: string, explicit?: string): AcpAvailabil
 }
 
 /**
- * How to ask the CLI to attach to a conversation.
+ * How to ask the CLI to attach to a conversation, or null when no CodeBuddy
+ * window is running to attach to.
  *
- * With a window for this folder, name it: the CLI picks that window. Without
- * one, name nothing and the CLI takes the most recently used window — which is
- * how a Generate turn still answers when CodeBuddy is open on another project,
- * instead of the feature existing only inside the project CodeBuddy happens to
- * have. The panel says which of the two it got.
+ * The CLI matches `--acp <folder>` only against a window whose published
+ * `cwd` is exactly that path; any other path — a subfolder, a folder nobody
+ * has open — makes it launch a new CodeBuddy IDE window instead of
+ * attaching. So the window's own `cwd` is what is named. When no window
+ * covers the folder, nothing is named and the CLI takes the most recently
+ * used live window. When no window is live at all, there is nothing to
+ * attach to: naming nothing would make the CLI launch a new window, so this
+ * returns null and the caller must not spawn it.
  */
-export function attachArgs(folder: string): string[] {
-  return findEndpoint(folder) ? ["--acp", resolved(folder)] : ["--acp"];
+export function attachArgs(folder: string): string[] | null {
+  const endpoint = findEndpoint(folder);
+  if (endpoint) return ["--acp", endpoint.cwd];
+  return newestWindow() ? ["--acp"] : null;
+}
+
+function noWindow(): AcpGoneError {
+  return new AcpGoneError(
+    "folder-gone",
+    "No CodeBuddy window is running — start CodeBuddy and try again.",
+  );
 }
 
 /** How long listing the conversations of a window may take. */
@@ -309,7 +322,9 @@ function sessionInfo(raw: unknown): AcpSessionInfo | null {
  */
 export async function acpListSessions(request: AcpListRequest): Promise<AcpSessionInfo[]> {
   const timeout = request.timeoutMs ?? LIST_TIMEOUT_MS;
-  const child = spawn(request.command, request.args ?? attachArgs(request.folder), {
+  const args = request.args ?? attachArgs(request.folder);
+  if (!args) throw noWindow();
+  const child = spawn(request.command, args, {
     cwd: request.folder,
     stdio: ["pipe", "pipe", "pipe"],
     windowsHide: true,
@@ -594,6 +609,7 @@ function aborted(): Error {
 export async function acpGenerate(turn: AcpTurn): Promise<string> {
   if (turn.signal?.aborted) throw aborted();
   const args = turn.args ?? attachArgs(turn.folder);
+  if (!args) throw noWindow();
   const child = spawn(turn.command, args, {
     cwd: turn.folder,
     stdio: ["pipe", "pipe", "pipe"],

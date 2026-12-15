@@ -1,8 +1,8 @@
 {
-  "config.title": "Mermaid MCP Canvas",
+  "config.title": "Mermaid-AI",
   "config.codeLens.description": "Show an \"Open on canvas\" action above Mermaid code blocks in Markdown files.",
-  "customEditor.displayName": "Mermaid MCP Canvas",
-  "command.category": "Mermaid MCP Canvas",
+  "customEditor.displayName": "Mermaid-AI",
+  "command.category": "Mermaid-AI",
   "command.open.title": "Open on the canvas",
   "command.openFence.title": "Open the Mermaid block at the cursor on the canvas",
   "config.codebuddyCommand.description": "The CodeBuddy CLI that answers Generate turns over ACP (buddycn, codebuddy, or a full path). Leave empty to find it automatically.",

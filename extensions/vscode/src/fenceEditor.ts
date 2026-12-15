@@ -25,7 +25,7 @@ import { webviewHtml } from "./webview";
  * dirty dot, undo and Ctrl+S stay VS Code's — as they are for `.mmd`.
  */
 
-const VIEW_TYPE = "mermaid-mcp-canvas.fence";
+const VIEW_TYPE = "mermaid-ai.fence";
 
 /**
  * What an empty block opens as.
@@ -88,7 +88,13 @@ export class FencePanels {
     const binding = new FenceBinding(panel, document, fence);
     this.bindings.add(binding);
     // Generate's calls, answered here so no secret ever enters the webview.
-    const ai = attachAi(panel.webview, document.uri);
+    // Each fence panel is its own canvas with its own conversation: two
+    // Mermaid blocks in the same Markdown file must not share one choice.
+    const ai = attachAi(
+      panel.webview,
+      document.uri,
+      `${document.uri.toString()}#mermaid-${fence.index + 1}`,
+    );
     panel.onDidDispose(() => {
       ai.dispose();
       binding.dispose();
@@ -209,7 +215,7 @@ class FenceBinding {
       // the file have diverged, and quietly dropping later edits that happen to
       // be writable would be worse than saying so once.
       this.detach(
-        "This diagram contains a line that would close the Markdown code fence, so Mermaid MCP Canvas stopped writing to the file.",
+        "This diagram contains a line that would close the Markdown code fence, so Mermaid-AI stopped writing to the file.",
       );
       return;
     }
@@ -268,7 +274,7 @@ class FenceBinding {
     this.panel.title = `${this.panel.title} (detached)`;
     void vscode.window.showWarningMessage(
       message ??
-        "The Mermaid block this canvas was editing is no longer in the file, so Mermaid MCP Canvas stopped writing to it.",
+        "The Mermaid block this canvas was editing is no longer in the file, so Mermaid-AI stopped writing to it.",
     );
   }
 

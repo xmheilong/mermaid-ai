@@ -195,7 +195,7 @@ async function clientFor(
   const response = await oauth.dynamicClientRegistrationRequest(
     as,
     {
-      client_name: "Mermaid MCP Canvas",
+      client_name: "Mermaid-AI",
       application_type: "native",
       redirect_uris: ["http://127.0.0.1/callback"],
       grant_types: [

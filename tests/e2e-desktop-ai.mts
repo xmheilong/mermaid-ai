@@ -13,7 +13,7 @@
  * is unit-tested in src/ai/host); the path through the shell is the same.
  *
  * Run:  npm run build, then npx tsx tests/e2e-desktop-ai.mts
- * (Opens an Mermaid MCP Canvas window for a few seconds. Needs a system keychain — the
+ * (Opens an Mermaid-AI window for a few seconds. Needs a system keychain — the
  * shell refuses to keep secrets without one — so on Linux run it inside a
  * desktop session.)
  */
@@ -76,7 +76,7 @@ await new Promise<void>((resolve) => service.listen(0, "127.0.0.1", resolve));
 const port = (service.address() as AddressInfo).port;
 const base = `http://127.0.0.1:${port}`;
 
-const userData = mkdtempSync(join(tmpdir(), "mcp-canvas-e2e-"));
+const userData = mkdtempSync(join(tmpdir(), "mermaid-ai-e2e-"));
 const app = await electron.launch({
   args: ["desktop/main.cjs", `--user-data-dir=${userData}`],
 });

@@ -772,7 +772,7 @@ function withoutFrame(styles: string[] | undefined): string[] {
 /**
  * A picture on a flowchart node, as a URL.
  *
- * This is the one icon form that survives leaving Mermaid MCP Canvas: every other kind
+ * This is the one icon form that survives leaving Mermaid-AI: every other kind
  * names a pack the reader must already have, and the official Mermaid Live
  * Editor registers none — so `logos:aws` draws a "?" there while this draws
  * the logo. Hence the picker writes a URL here rather than a name, and the
@@ -1279,6 +1279,11 @@ export function Inspector() {
   const edges = useGraphStore((s) => s.edges);
   const tab = useLayoutStore((s) => s.sourceTab);
 
+  // Element fields belong to the diagram, so the chat and prompt tabs leave
+  // the column to their own panels. The selection stays in the store: coming
+  // back to the Mermaid tab shows its fields again.
+  if (tab !== "code") return null;
+
   const node = nodes.find((n) => n.selected);
   const edge = edges.find((e) => e.selected);
   const selectedCount = nodes.filter((n) => n.selected).length;
@@ -1320,55 +1325,10 @@ export function Inspector() {
       </section>
     );
   }
-  // The diagram's own properties belong to the Mermaid source tab. The chat
-  // tab is about the conversation, and the panel sat under it taking the
-  // bottom of the column for something it never showed.
-  if (tab !== "code") return null;
-  return <DiagramMeta />;
-}
-
-/** Diagram-level properties, shown when nothing is selected. */
-function DiagramMeta() {
-  const t = useT();
-  const kind = useGraphStore((s) => s.kind);
-  const title = useGraphStore((s) => s.title);
-  const accTitle = useGraphStore((s) => s.accTitle);
-  const accDescr = useGraphStore((s) => s.accDescr);
-  const setDiagramMeta = useGraphStore((s) => s.setDiagramMeta);
-
-  return (
-    <section className="inspector">
-      <div className="panel-title">{t("insp.diagramTitle")}</div>
-      {kind === "c4" && (
-        <label>
-          {t("insp.title")}
-          <input
-            defaultValue={title}
-            key={`t-${title}`}
-            onBlur={(e) => setDiagramMeta({ title: e.target.value.trim() })}
-          />
-        </label>
-      )}
-      <label>
-        {t("inspector.accTitle")}
-        <input
-          defaultValue={accTitle}
-          key={`at-${accTitle}`}
-          onBlur={(e) => setDiagramMeta({ accTitle: e.target.value.trim() })}
-        />
-      </label>
-      <label>
-        {t("inspector.accDescr")}
-        <textarea
-          rows={2}
-          defaultValue={accDescr}
-          key={`ad-${accDescr}`}
-          onBlur={(e) => setDiagramMeta({ accDescr: e.target.value.trim() })}
-        />
-      </label>
-      <div className="inspector-empty">{t("inspector.empty")}</div>
-    </section>
-  );
+  // Nothing selected: the inspector has nothing to say. Diagram-wide
+  // properties used to sit here as empty inputs; they are edited in the
+  // Mermaid source instead.
+  return null;
 }
 
 /** The align commands, in the two sets of three the panel shows them in. */
