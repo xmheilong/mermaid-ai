@@ -6,7 +6,6 @@ import { Palette } from "./components/Palette";
 import { CanvasView } from "./components/CanvasView";
 import { CodePanel } from "./components/CodePanel";
 import { SideResizer } from "./components/SideResizer";
-import { Inspector } from "./components/Inspector";
 import { StatusAnnouncer } from "./components/StatusAnnouncer";
 import { loadInitialCode, useGraphStore } from "./store";
 import { measureNode } from "./measureNode";
@@ -303,7 +302,6 @@ export default function App() {
             <Suspense fallback={<p className="palette-hint">{t("ai.loading")}</p>}>
               <AiPanel />
             </Suspense>
-            <Inspector />
           </aside>
           {/* Rendered while a panel is open, and only reachable at the
               narrow breakpoint: above it these two are `display: none`,

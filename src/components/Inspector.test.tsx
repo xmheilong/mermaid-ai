@@ -3,7 +3,6 @@ import { cleanup, render } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useGraphStore } from "../store";
 import { useLayoutStore } from "../layoutStore";
-import { usePrefs } from "../prefs";
 import type { AnyNode } from "../model/types";
 import { Inspector } from "./Inspector";
 import { revealInspector } from "./inspectorReveal";
@@ -19,8 +18,7 @@ const shapeNode = {
 } as unknown as AnyNode;
 
 beforeEach(() => {
-  usePrefs.setState({ showInspector: true });
-  useLayoutStore.setState({ inspectorPeek: null });
+  useLayoutStore.setState({ codeOpen: true, inspectorOpen: true });
   useGraphStore.setState({
     kind: "flowchart",
     nodes: [shapeNode],
@@ -30,8 +28,8 @@ beforeEach(() => {
 });
 
 /**
- * The inspector sits under the chat in the side panel now, so it has no tabs
- * to hide behind: whatever is selected on the canvas shows its fields there.
+ * The inspector sits beside the Mermaid source in the code dock, so it has no
+ * tabs to hide behind: whatever is selected on the canvas shows its fields.
  */
 describe("the inspector's column", () => {
   it("renders nothing when no element is selected", () => {
@@ -40,27 +38,30 @@ describe("the inspector's column", () => {
     expect(container.firstChild).toBeNull();
   });
 
-  it("shows the selected element's fields beside the chat", () => {
+  it("shows the selected element's fields", () => {
     const { container } = render(<Inspector />);
     expect(container.firstChild).not.toBeNull();
     expect(document.getElementById("inspector-label")).not.toBeNull();
     expect(useGraphStore.getState().nodes[0].selected).toBe(true);
   });
 
-  it("stays hidden by default even when an element is selected", () => {
-    usePrefs.setState({ showInspector: false });
-    const { container } = render(<Inspector />);
-    expect(container.firstChild).toBeNull();
-  });
-
-  it("opens for an explicit rename even when the setting is off", () => {
-    usePrefs.setState({ showInspector: false });
+  it("opens the code dock and panel for an explicit rename even when hidden", () => {
+    useLayoutStore.setState({ codeOpen: false, inspectorOpen: false });
+    useGraphStore.setState({ nodes: [{ ...shapeNode, selected: false }], edges: [] });
     revealInspector("a", "node");
+    expect(useLayoutStore.getState().codeOpen).toBe(true);
+    expect(useLayoutStore.getState().inspectorOpen).toBe(true);
     const { container } = render(<Inspector />);
     expect(container.firstChild).not.toBeNull();
     expect((document.getElementById("inspector-label") as HTMLInputElement).value).toBe(
       "Start",
     );
+  });
+
+  it("hides itself from a control in its header", async () => {
+    render(<Inspector />);
+    await userEvent.setup().click(document.querySelector(".inspector-toggle") as HTMLElement);
+    expect(useLayoutStore.getState().inspectorOpen).toBe(false);
   });
 });
 

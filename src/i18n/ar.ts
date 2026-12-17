@@ -102,6 +102,10 @@ export const messages: Messages = {
   "panel.expand": "تكبير",
   "panel.expandHint": "فتح المعاينة بملء الشاشة",
   "panel.previewTitle": "معاينة المخطط",
+  "panel.inspector": "الخصائص",
+  "panel.hideInspector": "إخفاء لوحة خصائص العناصر",
+  "panel.openInspector": "تشغيل لوحة الخصائص (النقر على عنصر يفتحها والنقر على الفراغ يخفيها)",
+  "panel.closeInspector": "إيقاف لوحة الخصائص (النقر على العناصر لم يعد يفتحها)",
 
   "palette.shapes": "لوحة الأشكال",
   "palette.architecture": "لوحة البنية",
@@ -829,9 +833,6 @@ export const messages: Messages = {
   "panel.resizeCodeHint": "اسحب لتغيير الارتفاع، وانقر نقرًا مزدوجًا لإعادة الضبط",
   "settings.open": "الإعدادات…",
   "settings.title": "الإعدادات",
-  "settings.showInspector": "إظهار لوحة خصائص العنصر عند تحديده",
-  "settings.showInspectorHint":
-    "معطّل افتراضيًا. عند التفعيل، يؤدي تحديد عقدة أو اتصال إلى عرض خصائصه ومعلماته في اللوحة الجانبية.",
   "editor.check": "تحقق",
   "editor.checkHint": "تحقق من الكود وحدّث اللوحة (Ctrl+Shift+Enter)",
   "editor.checkCommand": "تحقق من كود Mermaid",

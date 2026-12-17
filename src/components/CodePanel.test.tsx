@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { en } from "../i18n/en";
 import { useLayoutStore } from "../layoutStore";
@@ -17,7 +17,7 @@ vi.mock("./MermaidPreview", () => ({
 afterEach(cleanup);
 
 beforeEach(() => {
-  useLayoutStore.setState({ codeOpen: true, codeHeight: null });
+  useLayoutStore.setState({ codeOpen: true, codeHeight: null, inspectorOpen: true });
   useCodeSearch.setState({
     query: "",
     replacement: "",
@@ -105,5 +105,115 @@ describe("the editor bar", () => {
     } finally {
       useGraphStore.setState({ checkCode: original });
     }
+  });
+
+  it("always shows the element properties panel beside the editor", () => {
+    const original = useGraphStore.getState();
+    useGraphStore.setState({
+      kind: "flowchart",
+      nodes: [
+        {
+          id: "a",
+          type: "shape",
+          position: { x: 0, y: 0 },
+          data: { label: "Start", shape: "square", direction: "TB" },
+          selected: true,
+        } as never,
+      ],
+      edges: [],
+      code: 'flowchart TD\n  a["Start"]\n',
+    });
+    try {
+      render(<CodePanel />);
+      expect(document.querySelector(".inspector")).not.toBeNull();
+      expect(document.querySelector(".inspector-toggle")).not.toBeNull();
+      expect(document.querySelector(".inspector-restore")).toBeNull();
+    } finally {
+      useGraphStore.setState(original);
+    }
+  });
+
+  it("folds the properties panel into a rail that opens it again", async () => {
+    useGraphStore.setState({
+      kind: "flowchart",
+      nodes: [
+        {
+          id: "a",
+          type: "shape",
+          position: { x: 0, y: 0 },
+          data: { label: "Start", shape: "square", direction: "TB" },
+          selected: true,
+        } as never,
+      ],
+      edges: [],
+      code: 'flowchart TD\n  a["Start"]\n',
+    });
+    const user = userEvent.setup();
+    render(<CodePanel />);
+    await user.click(document.querySelector(".inspector-toggle") as HTMLElement);
+    expect(useLayoutStore.getState().inspectorOpen).toBe(false);
+    expect(document.querySelector(".inspector")).toBeNull();
+    const restore = screen.getByRole("button", { name: en["panel.openInspector"] });
+    expect(restore.getAttribute("aria-pressed")).toBe("false");
+    await user.click(restore);
+    expect(useLayoutStore.getState().inspectorOpen).toBe(true);
+    expect(document.querySelector(".inspector")).not.toBeNull();
+    expect(document.querySelector(".inspector-restore")).toBeNull();
+  });
+
+  it("lets selection control the panel only while the switch is on", async () => {
+    const shape = {
+      id: "a",
+      type: "shape",
+      position: { x: 0, y: 0 },
+      data: { label: "Start", shape: "square", direction: "TB" },
+      selected: false,
+    } as never;
+    useGraphStore.setState({
+      kind: "flowchart",
+      nodes: [shape],
+      edges: [],
+      code: 'flowchart TD\n  a["Start"]\n',
+    });
+    const user = userEvent.setup();
+    render(<CodePanel />);
+
+    // Switch on, nothing selected: the rail stays visible in its "on" state.
+    const rail = () => document.querySelector(".inspector-restore") as HTMLButtonElement | null;
+    expect(document.querySelector(".inspector")).toBeNull();
+    expect(rail()?.classList.contains("on")).toBe(true);
+    expect(rail()?.getAttribute("aria-pressed")).toBe("true");
+
+    // Clicking an element opens the panel; clicking blank (no selection) hides it.
+    useGraphStore.setState({
+      nodes: [{ ...(shape as object), selected: true }] as never,
+    });
+    await screen.findByText(en["insp.label"]);
+    await user.click(document.querySelector(".inspector-toggle") as HTMLElement);
+    // Hiding also turns the switch off: selecting an element no longer opens it.
+    expect(useLayoutStore.getState().inspectorOpen).toBe(false);
+    expect(document.querySelector(".inspector")).toBeNull();
+    useGraphStore.setState({
+      nodes: [{ ...(shape as object), selected: false }] as never,
+    });
+    useGraphStore.setState({
+      nodes: [{ ...(shape as object), selected: true }] as never,
+    });
+    await waitFor(() => expect(document.querySelector(".inspector")).toBeNull());
+    expect(rail()?.classList.contains("on")).toBe(false);
+    expect(rail()?.getAttribute("aria-pressed")).toBe("false");
+
+    // Turning it back on opens the already-selected element immediately.
+    await user.click(screen.getByRole("button", { name: en["panel.openInspector"] }));
+    expect(useLayoutStore.getState().inspectorOpen).toBe(true);
+    expect(document.querySelector(".inspector")).not.toBeNull();
+
+    // Clearing the selection hides the panel but leaves the switch on.
+    useGraphStore.setState({
+      nodes: [{ ...(shape as object), selected: false }] as never,
+    });
+    await waitFor(() => expect(document.querySelector(".inspector")).toBeNull());
+    expect(rail()?.classList.contains("on")).toBe(true);
+    expect(rail()?.getAttribute("aria-pressed")).toBe("true");
   });
 });

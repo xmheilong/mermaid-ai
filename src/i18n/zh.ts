@@ -98,6 +98,10 @@ export const messages: Messages = {
   "panel.expand": "放大",
   "panel.expandHint": "全屏打开预览",
   "panel.previewTitle": "图表预览",
+  "panel.inspector": "属性",
+  "panel.hideInspector": "隐藏元素属性面板",
+  "panel.openInspector": "打开属性面板（点击元素弹出，点击空白隐藏）",
+  "panel.closeInspector": "关闭属性面板（点击元素不再弹出）",
 
   "palette.shapes": "形状面板",
   "palette.architecture": "架构面板",
@@ -809,9 +813,6 @@ export const messages: Messages = {
   "panel.resizeCodeHint": "拖动可调整高度，双击可恢复默认",
   "settings.open": "设置…",
   "settings.title": "设置",
-  "settings.showInspector": "选中元素时弹出属性面板",
-  "settings.showInspectorHint":
-    "默认关闭。开启后，选中节点或连线会在侧栏显示其属性与参数面板。",
   "editor.check": "检查",
   "editor.checkHint": "检查代码并更新画布（Ctrl+Shift+Enter）",
   "editor.checkCommand": "检查 Mermaid 代码",

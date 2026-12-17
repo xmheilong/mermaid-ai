@@ -15,11 +15,10 @@ import { IconField } from "./IconPicker";
 import type { RouteStyle } from "../model/edgeStyle";
 import type { NodeLook } from "../model/nodeStyle";
 import { useIconPrefs } from "../iconPrefs";
-import { useLayoutStore } from "../layoutStore";
-import { usePrefs } from "../prefs";
 import { labelToText, textToLabel } from "../model/label";
+import { useLayoutStore } from "../layoutStore";
 import { readableOn } from "../model/importShared";
-import { useEffect, useId, type ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import {
   C4_SHAPES,
   CLASS_MARKERS,
@@ -1274,26 +1273,33 @@ function EdgeFields({ edge }: { edge: FlowEdge }) {
   );
 }
 
+function InspectorHeader({ title }: { title: string }) {
+  const t = useT();
+  return (
+    <div className="panel-title inspector-title">
+      <span>{title}</span>
+      <button
+        type="button"
+        className="inspector-toggle"
+        title={t("panel.hideInspector")}
+        aria-label={t("panel.hideInspector")}
+        aria-expanded={true}
+        onClick={() => useLayoutStore.getState().setInspectorOpen(false)}
+      >
+        <span aria-hidden="true">›</span>
+      </button>
+    </div>
+  );
+}
+
 export function Inspector() {
   const t = useT();
   const nodes = useGraphStore((s) => s.nodes);
   const edges = useGraphStore((s) => s.edges);
-  const showInspector = usePrefs((s) => s.showInspector);
-  const peek = useLayoutStore((s) => s.inspectorPeek);
-  const setPeek = useLayoutStore((s) => s.setInspectorPeek);
 
   const node = nodes.find((n) => n.selected);
   const edge = edges.find((e) => e.selected);
   const selectedCount = nodes.filter((n) => n.selected).length;
-  const elementId = node?.id ?? edge?.id ?? null;
-
-  // A peek belongs to the element it was granted for; another selection (or
-  // none at all) puts the panel back behind the preference.
-  useEffect(() => {
-    if (peek !== null && peek !== elementId) setPeek(null);
-  }, [peek, elementId, setPeek]);
-
-  if (!showInspector && !(peek !== null && peek === elementId)) return null;
 
   // With several nodes selected the panel used to show the fields of
   // whichever happened to be first, which is misleading — editing them
@@ -1302,9 +1308,7 @@ export function Inspector() {
   if (selectedCount > 1) {
     return (
       <section className="inspector">
-        <div className="panel-title">
-          {t("insp.selection", { count: String(selectedCount) })}
-        </div>
+        <InspectorHeader title={t("insp.selection", { count: String(selectedCount) })} />
         <SelectionFields nodes={nodes} />
       </section>
     );
@@ -1313,11 +1317,13 @@ export function Inspector() {
   if (node) {
     return (
       <section className="inspector">
-        <div className="panel-title">
-          {node.type === "group"
-            ? t("insp.groupTitle", { id: node.id })
-            : t("insp.nodeTitle", { id: node.id })}
-        </div>
+        <InspectorHeader
+          title={
+            node.type === "group"
+              ? t("insp.groupTitle", { id: node.id })
+              : t("insp.nodeTitle", { id: node.id })
+          }
+        />
         <NodeFields node={node} />
       </section>
     );
@@ -1325,9 +1331,9 @@ export function Inspector() {
   if (edge) {
     return (
       <section className="inspector">
-        <div className="panel-title">
-          {t("insp.edgeTitle", { source: edge.source, target: edge.target })}
-        </div>
+        <InspectorHeader
+          title={t("insp.edgeTitle", { source: edge.source, target: edge.target })}
+        />
         <EdgeFields edge={edge} />
       </section>
     );

@@ -15,6 +15,7 @@ beforeEach(() => {
     sideOpen: false,
     codeOpen: true,
     codeHeight: null,
+    inspectorOpen: true,
   });
 });
 
@@ -167,5 +168,23 @@ describe("code dock", () => {
     expect(clampCodeHeight(10, 1440)).toBe(MIN_CODE_HEIGHT);
     expect(clampCodeHeight(2000, 1440)).toBe(1220);
     expect(clampCodeHeight(300, 1440)).toBe(300);
+  });
+});
+
+describe("the element properties panel", () => {
+  it("starts open and remembers being hidden", async () => {
+    expect(useLayoutStore.getState().inspectorOpen).toBe(true);
+    useLayoutStore.getState().toggleInspector();
+    expect(useLayoutStore.getState().inspectorOpen).toBe(false);
+    expect(JSON.parse(localStorage.getItem("graph:inspector") ?? "{}")).toEqual({
+      open: false,
+    });
+
+    vi.resetModules();
+    const fresh = await import("./layoutStore");
+    expect(fresh.useLayoutStore.getState().inspectorOpen).toBe(false);
+
+    fresh.useLayoutStore.getState().setInspectorOpen(true);
+    expect(localStorage.getItem("graph:inspector")).toBeNull();
   });
 });

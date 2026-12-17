@@ -100,6 +100,12 @@ export const messages: Messages = {
   "panel.expand": "Vergrößern",
   "panel.expandHint": "Vorschau im Vollbild öffnen",
   "panel.previewTitle": "Diagrammvorschau",
+  "panel.inspector": "Eigenschaften",
+  "panel.hideInspector": "Eigenschaftenbereich ausblenden",
+  "panel.openInspector":
+    "Eigenschaftenbereich einschalten (Klick auf ein Element öffnet ihn, Klick ins Leere blendet ihn aus)",
+  "panel.closeInspector":
+    "Eigenschaftenbereich ausschalten (Klick auf Elemente öffnet ihn nicht mehr)",
 
   "palette.shapes": "Formenpalette",
   "palette.architecture": "Architekturpalette",
@@ -865,9 +871,6 @@ export const messages: Messages = {
   "panel.resizeCodeHint": "Zum Ändern ziehen, Doppelklick setzt zurück",
   "settings.open": "Einstellungen…",
   "settings.title": "Einstellungen",
-  "settings.showInspector": "Eigenschaftenbereich beim Auswählen eines Elements anzeigen",
-  "settings.showInspectorHint":
-    "Standardmäßig aus. Wenn aktiv, werden beim Auswählen eines Knotens oder einer Verbindung dessen Eigenschaften und Parameter in der Seitenleiste angezeigt.",
   "editor.check": "Prüfen",
   "editor.checkHint": "Code prüfen und die Zeichenfläche aktualisieren (Ctrl+Shift+Enter)",
   "editor.checkCommand": "Mermaid-Code prüfen",

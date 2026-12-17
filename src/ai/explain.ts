@@ -23,9 +23,7 @@ export function buildExplainChat(request: AiRequest): ChatMessage[] {
   // pick a mode; an explicit blank one means the person cleared it and wants
   // no system message sent at all.
   const system =
-    request.systemPrompt === undefined
-      ? DEFAULT_SYSTEM_PROMPT
-      : request.systemPrompt.trim();
+    request.systemPrompt === undefined ? DEFAULT_SYSTEM_PROMPT : request.systemPrompt.trim();
   const messages: ChatMessage[] = [];
   if (system) messages.push({ role: "system", content: system });
   messages.push({

@@ -34,14 +34,6 @@ function check(label: string, ok: boolean, detail: string): void {
 
 const browser = await chromium.launch({ channel: CHANNEL, headless: true });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-// The suite reads the element inspector, which is opt-in now.
-await page.addInitScript(() => {
-  try {
-    localStorage.setItem("graph:prefs", JSON.stringify({ showInspector: true }));
-  } catch {
-    // Storage unavailable; the panel stays off and the suite would fail below.
-  }
-});
 const errors: string[] = [];
 page.on("pageerror", (e) => errors.push(String(e)));
 

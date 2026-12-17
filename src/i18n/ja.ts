@@ -99,6 +99,11 @@ export const messages: Messages = {
   "panel.expand": "拡大",
   "panel.expandHint": "プレビューを全画面で開く",
   "panel.previewTitle": "ダイアグラムのプレビュー",
+  "panel.inspector": "プロパティ",
+  "panel.hideInspector": "要素のプロパティパネルを隠す",
+  "panel.openInspector":
+    "プロパティパネルをオンにする（要素をクリックで表示、空白をクリックで非表示）",
+  "panel.closeInspector": "プロパティパネルをオフにする（要素をクリックしても表示しない）",
 
   "palette.shapes": "図形パレット",
   "palette.architecture": "アーキテクチャパレット",
@@ -836,9 +841,6 @@ export const messages: Messages = {
   "panel.resizeCodeHint": "ドラッグで高さを変更、ダブルクリックで既定に戻す",
   "settings.open": "設定…",
   "settings.title": "設定",
-  "settings.showInspector": "要素を選択したときにプロパティパネルを表示",
-  "settings.showInspectorHint":
-    "既定ではオフです。オンにすると、ノードや接続を選択したときにそのプロパティとパラメーターがサイドバーに表示されます。",
   "editor.check": "チェック",
   "editor.checkHint": "コードを確認してキャンバスを更新（Ctrl+Shift+Enter）",
   "editor.checkCommand": "Mermaid コードをチェック",

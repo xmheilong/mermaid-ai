@@ -89,14 +89,11 @@ CSS class names and internal store shape are _not_ public API.
   source**: it copies the selected text, opens the code dock if needed, fills
   it into the find box unchanged and searches (`src/components/AiPanel.tsx`).
 
-- **Element properties are opt-in.** Selecting a node or connection no longer
-  opens the inspector panel by default. **Settings → Show the element
-  properties panel on selection** (`选中元素时弹出属性面板`) turns it on and
-  remembers the choice in `graph:prefs` (`showInspector`); an explicit
-  double-click or the context menu's Rename / Edit label still opens the
-  inspector for that element (`src/prefs.ts`,
-  `src/components/SettingsDialog.tsx`, `src/components/Inspector.tsx`). The
-  option is translated into all seven locales.
+- **Element properties live beside the Mermaid source.** The inspector no
+  longer sits under the chat or waits behind a Settings checkbox: selecting a
+  node or connection fills it in the code dock's right column, with a header
+  control to fold it into a restore rail (`src/components/Inspector.tsx`,
+  `src/components/CodePanel.tsx`, `src/styles.css`).
 
 - **The Mermaid source has a Check button.** Editing code no longer parses
   after each pause: half-typed lines stay quiet on the canvas and in the error
@@ -175,6 +172,20 @@ CSS class names and internal store shape are _not_ public API.
   (`src/ai/prompt.ts`, `src/components/PromptPanel.tsx`).
 
 ### Changed
+
+- **The element properties panel sits beside the Mermaid source and is gated
+  by a switch.** The inspector lives to the right of the code editor inside
+  the code dock. When its switch is on, selecting a node or connection opens
+  it and clicking blank space hides it; the panel header's hide button turns
+  the switch off so selection no longer opens it. Off or with nothing
+  selected, a narrow vertical rail at the same edge stays visible (accented
+  while the switch is on) and clicking it toggles the switch back, so the
+  panel can never be lost (state remembered in `graph:inspector`). The
+  Settings dialog no longer carries the opt-in properties checkbox
+  (`showInspector`), and an explicit double-click or the context menu's
+  Rename / Edit label turns the switch on, expands the code dock and focuses
+  the label field (`src/components/CodePanel.tsx`,
+  `src/components/Inspector.tsx`, `src/styles.css`).
 
 - **The desktop installers no longer carry a second copy of `node_modules`.**
   The page libraries (React, Mermaid, Iconify, ELK, Transformers.js, …) are

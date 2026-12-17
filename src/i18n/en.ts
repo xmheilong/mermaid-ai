@@ -105,6 +105,12 @@ export const en = {
   "panel.expand": "Expand",
   "panel.expandHint": "Open the preview full screen",
   "panel.previewTitle": "Diagram preview",
+  "panel.inspector": "Properties",
+  "panel.hideInspector": "Hide the properties panel",
+  "panel.openInspector":
+    "Turn on the properties panel (clicking elements opens it, clicking blank hides it)",
+  "panel.closeInspector":
+    "Turn off the properties panel (clicking elements no longer opens it)",
 
   "palette.shapes": "Shape palette",
   "palette.architecture": "Architecture palette",
@@ -848,9 +854,6 @@ export const en = {
   "panel.resizeCodeHint": "Drag to resize, double-click to reset",
   "settings.open": "Settings…",
   "settings.title": "Settings",
-  "settings.showInspector": "Show the element properties panel on selection",
-  "settings.showInspectorHint":
-    "Off by default. When on, selecting a node or connection shows its properties and parameters under the chat.",
   "editor.check": "Check",
   "editor.checkHint": "Check the code and update the canvas (Ctrl+Shift+Enter)",
   "editor.checkCommand": "Check the Mermaid code",

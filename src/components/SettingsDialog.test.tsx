@@ -8,7 +8,6 @@ import {
   PROMPT_PRESETS,
   useAiPrompt,
 } from "../ai/prompt";
-import { usePrefs } from "../prefs";
 import { SettingsDialog } from "./SettingsDialog";
 
 afterEach(cleanup);
@@ -19,7 +18,6 @@ beforeEach(() => {
     mode: DEFAULT_PROMPT_MODE,
     draft: PROMPT_PRESETS[DEFAULT_PROMPT_MODE],
   });
-  usePrefs.setState({ showInspector: false });
   localStorage.removeItem("graph:prefs");
   localStorage.removeItem("graph:ai-prompts");
   localStorage.removeItem("graph:ai-prompt");
@@ -74,7 +72,9 @@ describe("the settings dialog's system prompt", () => {
     render(<SettingsDialog onClose={vi.fn()} />);
     const field = screen.getByLabelText(en["prompt.label"]) as HTMLTextAreaElement;
     const save = screen.getByRole("button", { name: en["prompt.save"] }) as HTMLButtonElement;
-    const reset = screen.getByRole("button", { name: en["prompt.default"] }) as HTMLButtonElement;
+    const reset = screen.getByRole("button", {
+      name: en["prompt.default"],
+    }) as HTMLButtonElement;
     await user.clear(field);
     await user.click(save);
     expect(useAiPrompt.getState().prompts.optimize).toBe("");
@@ -94,22 +94,5 @@ describe("the settings dialog's system prompt", () => {
     render(<SettingsDialog onClose={onClose} />);
     await user.click(screen.getByRole("button", { name: en["common.close"] }));
     expect(onClose).toHaveBeenCalledTimes(1);
-  });
-
-  it("offers the element properties panel, off by default, and remembers turning it on", async () => {
-    const user = userEvent.setup();
-    render(<SettingsDialog onClose={vi.fn()} />);
-    const toggle = screen.getByRole("checkbox", {
-      name: new RegExp(en["settings.showInspector"]),
-    }) as HTMLInputElement;
-    expect(toggle.checked).toBe(false);
-
-    await user.click(toggle);
-    expect(toggle.checked).toBe(true);
-    expect(usePrefs.getState().showInspector).toBe(true);
-    expect(
-      (JSON.parse(localStorage.getItem("graph:prefs") ?? "{}") as { showInspector?: boolean })
-        .showInspector,
-    ).toBe(true);
   });
 });

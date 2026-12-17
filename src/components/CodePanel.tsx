@@ -13,6 +13,7 @@ import { MermaidPreview } from "./MermaidPreview";
 import { Modal } from "./Modal";
 import { MAX_EDITOR_FONT_SIZE, MIN_EDITOR_FONT_SIZE, usePrefs } from "../prefs";
 import { clampCodeHeight, MIN_CODE_HEIGHT, useLayoutStore } from "../layoutStore";
+import { Inspector } from "./Inspector";
 import { useT } from "../i18n";
 
 /**
@@ -40,10 +41,7 @@ function CodeSearchBox() {
   const code = useGraphStore((s) => s.code);
   const t = useT();
   const inputRef = useRef<HTMLInputElement>(null);
-  const matches = useMemo(
-    () => findMatches(code, query, wholeWord),
-    [code, query, wholeWord],
-  );
+  const matches = useMemo(() => findMatches(code, query, wholeWord), [code, query, wholeWord]);
   const activeIndex = matches.length ? Math.max(0, Math.min(current, matches.length - 1)) : -1;
 
   useEffect(() => {
@@ -301,6 +299,8 @@ export function CodePanel() {
   const toggleCode = useLayoutStore((s) => s.toggleCode);
   const setCodeHeight = useLayoutStore((s) => s.setCodeHeight);
   const resetCodeHeight = useLayoutStore((s) => s.resetCodeHeight);
+  const inspectorOpen = useLayoutStore((s) => s.inspectorOpen);
+  const setInspectorOpen = useLayoutStore((s) => s.setInspectorOpen);
   const [expanded, setExpanded] = useState(false);
   const t = useT();
 
@@ -421,13 +421,30 @@ export function CodePanel() {
       <EditorBar open={open} onToggle={toggleCode} onExpand={() => setExpanded(true)} />
       {open && (
         <div className="code-body">
-          <CodeEditor value={code} onChange={setCodeFromEditor} />
-          {/* Not a live region: these are only rendered while the dock is open,
-              so announcing from here would go silent whenever it is collapsed.
-              `StatusAnnouncer` in App.tsx is always mounted and owns the
-              announcement. */}
-          {parseError && <div className="parse-error">{parseError}</div>}
-          {!parseError && warning && <div className="parse-warning">{warning}</div>}
+          <div className="code-editor-pane">
+            <CodeEditor value={code} onChange={setCodeFromEditor} />
+            {/* Not a live region: these are only rendered while the dock is open,
+                so announcing from here would go silent whenever it is collapsed.
+                `StatusAnnouncer` in App.tsx is always mounted and owns the
+                announcement. */}
+            {parseError && <div className="parse-error">{parseError}</div>}
+            {!parseError && warning && <div className="parse-warning">{warning}</div>}
+          </div>
+          {inspectorOpen && selectionSig !== "|" ? (
+            <Inspector />
+          ) : (
+            <button
+              type="button"
+              className={`inspector-restore${inspectorOpen ? " on" : ""}`}
+              title={t(inspectorOpen ? "panel.closeInspector" : "panel.openInspector")}
+              aria-label={t(inspectorOpen ? "panel.closeInspector" : "panel.openInspector")}
+              aria-pressed={inspectorOpen}
+              onClick={() => setInspectorOpen(!inspectorOpen)}
+            >
+              <span aria-hidden="true">{inspectorOpen ? "›" : "‹"}</span>
+              <span>{t("panel.inspector")}</span>
+            </button>
+          )}
         </div>
       )}
       {expanded && (

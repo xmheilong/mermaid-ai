@@ -27,6 +27,7 @@ import { create } from "zustand";
 const STORAGE_KEY = "graph:layout";
 const PANELS_KEY = "graph:panels";
 const CODE_KEY = "graph:code-dock";
+const INSPECTOR_KEY = "graph:inspector";
 
 /**
  * The stylesheet's drawer breakpoint (`@media (max-width: 900px)`), asked in
@@ -86,16 +87,16 @@ interface LayoutState {
   sideOpen: boolean;
   /** User-chosen width in px, or null to follow the stylesheet. */
   sideWidth: number | null;
-  /**
-   * The element whose inspector was opened explicitly (double-click or
-   * Rename) while the `showInspector` preference is off. Transient: it is
-   * never written to storage and only covers that one element.
-   */
-  inspectorPeek: string | null;
   /** Whether the Mermaid code dock under the canvas is expanded. */
   codeOpen: boolean;
   /** User-chosen height of the code dock in px, or null for the stylesheet. */
   codeHeight: number | null;
+  /**
+   * Whether the element properties panel on the right of the code dock is
+   * open. Starts open; when closed a narrow rail stays in its place to bring
+   * it back.
+   */
+  inspectorOpen: boolean;
   togglePalette: () => void;
   toggleSide: () => void;
   toggleCode: () => void;
@@ -103,7 +104,8 @@ interface LayoutState {
   closeDrawers: () => void;
   setSideWidth: (px: number) => void;
   resetSideWidth: () => void;
-  setInspectorPeek: (id: string | null) => void;
+  setInspectorOpen: (open: boolean) => void;
+  toggleInspector: () => void;
   setCodeHeight: (px: number) => void;
   resetCodeHeight: () => void;
 }
@@ -197,11 +199,30 @@ function persistCodeDock(dock: CodeDock) {
   }
 }
 
+function loadInspectorOpen(): boolean {
+  try {
+    const raw = localStorage.getItem(INSPECTOR_KEY);
+    if (!raw) return true;
+    return (JSON.parse(raw) as { open?: unknown }).open !== false;
+  } catch {
+    return true;
+  }
+}
+
+function persistInspector(open: boolean) {
+  try {
+    if (open) localStorage.removeItem(INSPECTOR_KEY);
+    else localStorage.setItem(INSPECTOR_KEY, JSON.stringify({ open }));
+  } catch {
+    // Storage unavailable; the choice still holds for this session.
+  }
+}
+
 export const useLayoutStore = create<LayoutState>((set, get) => ({
   ...initialPanels(),
   sideWidth: load(),
-  inspectorPeek: null,
   ...loadCodeDock(),
+  inspectorOpen: loadInspectorOpen(),
   togglePalette: () => {
     const narrow = drawers();
     const paletteOpen = !get().paletteOpen;
@@ -235,7 +256,16 @@ export const useLayoutStore = create<LayoutState>((set, get) => ({
     set({ sideWidth: null });
     persist(null);
   },
-  setInspectorPeek: (inspectorPeek) => set({ inspectorPeek }),
+  setInspectorOpen: (inspectorOpen) => {
+    if (get().inspectorOpen === inspectorOpen) return;
+    set({ inspectorOpen });
+    persistInspector(inspectorOpen);
+  },
+  toggleInspector: () => {
+    const inspectorOpen = !get().inspectorOpen;
+    set({ inspectorOpen });
+    persistInspector(inspectorOpen);
+  },
   setCodeHeight: (px) => {
     const codeHeight = clampCodeHeight(px);
     set({ codeHeight });

@@ -174,8 +174,7 @@ export const useAiPrompt = create<PromptState>((set, get) => {
       }
     },
     resetPrompt: (mode) => get().setPrompt(mode, PROMPT_PRESETS[mode]),
-    effectivePrompt: (mode) =>
-      effectiveSystemPrompt(get().prompts[mode ?? get().mode]),
+    effectivePrompt: (mode) => effectiveSystemPrompt(get().prompts[mode ?? get().mode]),
   };
 });
 

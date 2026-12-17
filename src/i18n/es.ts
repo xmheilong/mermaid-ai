@@ -100,6 +100,12 @@ export const messages: Messages = {
   "panel.expand": "Ampliar",
   "panel.expandHint": "Abrir la vista previa a pantalla completa",
   "panel.previewTitle": "Vista previa del diagrama",
+  "panel.inspector": "Propiedades",
+  "panel.hideInspector": "Ocultar el panel de propiedades",
+  "panel.openInspector":
+    "Activar el panel de propiedades (al hacer clic en un elemento se abre y al hacer clic en un espacio vacío se oculta)",
+  "panel.closeInspector":
+    "Desactivar el panel de propiedades (hacer clic en un elemento ya no lo abre)",
 
   "palette.shapes": "Paleta de formas",
   "palette.architecture": "Paleta de arquitectura",
@@ -847,9 +853,6 @@ export const messages: Messages = {
   "panel.resizeCodeHint": "Arrastra para cambiar la altura, doble clic para restablecer",
   "settings.open": "Configuración…",
   "settings.title": "Configuración",
-  "settings.showInspector": "Mostrar el panel de propiedades al seleccionar un elemento",
-  "settings.showInspectorHint":
-    "Desactivado de forma predeterminada. Si se activa, al seleccionar un nodo o una conexión se muestran sus propiedades y parámetros en la barra lateral.",
   "editor.check": "Comprobar",
   "editor.checkHint": "Comprueba el código y actualiza el lienzo (Ctrl+Shift+Enter)",
   "editor.checkCommand": "Comprobar el código Mermaid",
