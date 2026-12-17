@@ -28,6 +28,18 @@ VS Code. No server, no accounts, nothing leaves it. Self-host by serving the
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT"></a>
 </p>
 
+## Acknowledgements
+
+This project was built end-to-end by **Codebuddy + DeepSeek**.
+
+<p>
+  <a href="https://codebuddy.ai"><img src="docs/images/codebuddy-logo.png" alt="Codebuddy" height="40"></a>
+  &nbsp;&nbsp;
+  <a href="https://www.deepseek.com"><img src="docs/images/deepseek-logo.png" alt="DeepSeek" height="28"></a>
+</p>
+
+> The Codebuddy and DeepSeek names and trademarks belong to their respective owners. They are used here only to identify the tools used for this project, and do not imply official endorsement or affiliation.
+
 ## Try it
 
 **[Open the live demo →](https://xmheilong.github.io/mermaid-ai/)** — it is the same
@@ -479,9 +491,11 @@ included — a copy is also a picture for a slide and Mermaid for an editor,
 and a picture pasted onto a flowchart becomes an image node), **resizing** with drag handles or typed width and height,
 snap-to-grid, **alignment guides** while dragging, double-click any node or
 edge to rename it, drag-and-drop, direction switch, ELK auto-layout,
-`.mmd` open/save, **PNG/SVG/PDF export** of the canvas — to a file, or
-straight to the clipboard to paste into a document — copy code, localStorage
-autosave, live Mermaid preview tab.
+`.mmd` open/save (`Ctrl+S` save, `Ctrl+Shift+S` save as — also inside the source editor), **PNG/SVG/PDF export** of the canvas — to a file, or
+straight to the clipboard to paste into a document — copy code, a debounced
+localStorage recovery draft, and a debounced live preview of source edits (an
+unfinished line keeps the last good canvas with a quiet status, not a hard
+error).
 
 The source panel behaves like an editor: **drag its edge** to give the code
 more room (or the canvas more, and the width is remembered), **Ctrl+=** and

@@ -7,7 +7,7 @@ import { indentWithTab } from "@codemirror/commands";
 import { mermaid } from "codemirror-lang-mermaid";
 import { oneDark } from "@codemirror/theme-one-dark";
 import { useThemeStore } from "../theme";
-import { useGraphStore } from "../store";
+import { commitPreview, useGraphStore } from "../store";
 import { lightHighlight } from "./editorHighlight";
 import { mermaidFallback } from "./mermaidStream";
 import { formatDocument, registerEditorView } from "./editorCommands";
@@ -18,6 +18,9 @@ import { findMatches, useCodeSearch } from "./codeSearch";
 import { elementsAtLine } from "../model/codeLines";
 import { usePrefs } from "../prefs";
 import { t } from "../i18n";
+import { hostOwnsFile } from "../host";
+import { useFileStore } from "../files";
+import { toast, toastError } from "../toast";
 
 /** Dialects codemirror-lang-mermaid actually highlights. */
 const LIB_KINDS = new Set(["flowchart", "sequence"]);
@@ -48,6 +51,23 @@ function fontTheme(px: number) {
     // lining up with the lines they number.
     ".cm-gutters": { fontSize: `${Math.max(px - 1.5, 8)}px` },
   });
+}
+
+/**
+ * Ctrl+S / Ctrl+Shift+S inside the editor.
+ *
+ * The app's global key handler skips editable elements, so the editor has to
+ * own these two while it has focus. In a host webview the file belongs to the
+ * host: returning false lets the chord bubble to VS Code, whose save is the
+ * real one.
+ */
+function saveFromEditor(asNew: boolean): boolean {
+  if (hostOwnsFile()) return false;
+  void useGraphStore.getState().checkCode();
+  void (asNew ? useFileStore.getState().saveAs() : useFileStore.getState().save())
+    .then(() => toast("toast.saved"))
+    .catch((err: unknown) => toastError("toast.saveFailed", err));
+  return true;
 }
 
 /** Ctrl+= / Ctrl+- / Ctrl+0, as every editor binds them. */
@@ -219,6 +239,8 @@ export function CodeEditor({
                   return true;
                 },
               },
+              { key: "Mod-s", run: () => saveFromEditor(false) },
+              { key: "Mod-Shift-s", run: () => saveFromEditor(true) },
               indentWithTab,
               ...zoomKeymap,
             ]),
@@ -238,6 +260,11 @@ export function CodeEditor({
             if (update.docChanged && !echoed) {
               onChangeRef.current(update.state.doc.toString());
             }
+            // Leaving the editor ends the "still typing" period: a pending or
+            // soft preview becomes a committed diagnostic. Focus changes are
+            // reported by CodeMirror itself, so this works where a blur event
+            // on the content element may not be delivered.
+            if (update.focusChanged && !update.view.hasFocus) commitPreview();
             // The canvas follows the caret the way the caret follows the
             // canvas — but text pushed in from the store is not a caret move:
             // a drag that rewrites positions must not re-point the selection

@@ -71,8 +71,9 @@ export interface GenerateOptions {
  * One answered exchange in the conversation panel.
  *
  * A turn is what the panel scrolls as a pair of bubbles: what the user asked,
- * then whatever the model made of it. Cancelling a run removes the half-drawn
- * turn again, so the thread only ever holds exchanges that reached the end.
+ * then whatever the model made of it. Stopping a run keeps the question and
+ * any partial answer that had streamed, marked as stopped, so the person's
+ * message never disappears from the thread.
  */
 export interface AiTurn {
   /** Unique within the conversation; the buttons of one turn use it. */
@@ -80,7 +81,7 @@ export interface AiTurn {
   /** The user's words, trimmed. */
   request: string;
   /** "working" while streaming; the settled outcome once a run ends. */
-  state: "working" | "done" | "error";
+  state: "working" | "done" | "stopped" | "error";
   /**
    * The answer as it streams, or the finished one.
    *

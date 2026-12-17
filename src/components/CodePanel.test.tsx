@@ -93,6 +93,28 @@ describe("the editor bar", () => {
     expect(toggle.getAttribute("aria-pressed")).toBe("true");
   });
 
+  it("shows a quiet status for an unfinished preview, not the error strip", () => {
+    useGraphStore.setState({ previewError: "Parse error: unfinished", parseError: null });
+    try {
+      render(<CodePanel />);
+      expect(screen.getByText(en["editor.previewIncomplete"])).toBeTruthy();
+      expect(document.querySelector(".parse-error")).toBeNull();
+      expect(document.querySelector(".editor-status-soft")).not.toBeNull();
+    } finally {
+      useGraphStore.setState({ previewError: null });
+    }
+  });
+
+  it("shows a parsing status while a preview is in flight", () => {
+    useGraphStore.setState({ previewError: null, previewing: true });
+    try {
+      render(<CodePanel />);
+      expect(screen.getByText(en["editor.parsing"])).toBeTruthy();
+    } finally {
+      useGraphStore.setState({ previewing: false });
+    }
+  });
+
   it("has a Check button that asks the store to check the code", async () => {
     const original = useGraphStore.getState().checkCode;
     const checkCode = vi.fn(async () => {});

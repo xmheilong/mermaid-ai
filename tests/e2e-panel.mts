@@ -155,16 +155,24 @@ await page.keyboard.press("Control+End");
 await page.keyboard.type("\n  b -->");
 const beforeCheck = await page.locator(".cm-line").count();
 check(
-  "typing does not report an error before checking",
+  "typing does not report a hard error before checking",
   (await page.locator(".parse-error").count()) === 0,
   "an error appeared while typing",
+);
+await page.waitForSelector(".editor-status-soft");
+check(
+  "unfinished source shows a quiet preview status instead",
+  (await page.locator(".parse-error").count()) === 0 &&
+    (await page.locator(".editor-status-soft").count()) === 1,
+  "no quiet preview status after the debounce",
 );
 await page.keyboard.press("Control+Shift+Enter");
 await page.waitForSelector(".parse-error");
 const afterCheck = await page.locator(".cm-line").count();
 check(
   "Ctrl+Shift+Enter checks the code",
-  (await page.locator(".parse-error").count()) === 1,
+  (await page.locator(".parse-error").count()) === 1 &&
+    (await page.locator(".editor-status-soft").count()) === 0,
   "no error after Ctrl+Shift+Enter",
 );
 check(

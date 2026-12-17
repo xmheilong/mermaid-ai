@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import { useGraphStore } from "./store";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cancelPreview, commitPreview, useGraphStore } from "./store";
 
 const FLOWCHART = 'flowchart TD\n  a["One"] --> b["Two"]\n';
 const GANTT = `gantt
@@ -14,7 +14,17 @@ async function load(code: string) {
 }
 
 beforeEach(() => {
-  useGraphStore.setState({ unsupported: null, parseError: null, warning: null });
+  useGraphStore.setState({
+    unsupported: null,
+    parseError: null,
+    previewError: null,
+    previewing: false,
+    warning: null,
+  });
+});
+
+afterEach(() => {
+  cancelPreview();
 });
 
 describe("unsupported diagram families", () => {
@@ -122,27 +132,57 @@ describe("code that does not parse", () => {
 describe("checking the source", () => {
   const BROKEN = "flowchart TD\n  a --> --> b\n";
 
-  it("does not touch the canvas or report errors while typing", async () => {
+  it("previews valid edits after a pause and updates the canvas", async () => {
     await load(FLOWCHART);
     const edited = `${FLOWCHART}  b --> c["Three"]\n`;
     useGraphStore.getState().setCodeFromEditor(edited);
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    // Before the debounce settles the canvas is still the last good picture.
+    expect(useGraphStore.getState().nodes.length).toBe(2);
+    await new Promise((resolve) => setTimeout(resolve, 600));
 
     const s = useGraphStore.getState();
     expect(s.code).toBe(edited);
+    expect(s.nodes.length).toBe(3);
+    expect(s.parseError).toBeNull();
+    expect(s.previewError).toBeNull();
+  });
+
+  it("keeps the last good picture and only a soft error while typing broken code", async () => {
+    await load(FLOWCHART);
+    useGraphStore.getState().setCodeFromEditor(BROKEN);
+    expect(useGraphStore.getState().parseError).toBeNull();
+    await new Promise((resolve) => setTimeout(resolve, 600));
+
+    const s = useGraphStore.getState();
     expect(s.nodes.length).toBe(2);
     expect(s.parseError).toBeNull();
+    expect(s.previewError).toBeTruthy();
   });
 
   it("reports a parse error only when asked to check", async () => {
     await load(FLOWCHART);
     useGraphStore.getState().setCodeFromEditor(BROKEN);
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    // The preview failed softly; the hard diagnostic is still absent.
     expect(useGraphStore.getState().parseError).toBeNull();
+    expect(useGraphStore.getState().previewError).toBeTruthy();
 
     await useGraphStore.getState().checkCode();
     const s = useGraphStore.getState();
     expect(s.parseError).toBeTruthy();
+    expect(s.previewError).toBeNull();
     expect(s.nodes.length).toBe(2);
+  });
+
+  it("commits a soft preview error when leaving the editor", async () => {
+    await load(FLOWCHART);
+    useGraphStore.getState().setCodeFromEditor(BROKEN);
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    expect(useGraphStore.getState().previewError).toBeTruthy();
+
+    commitPreview();
+    await vi.waitFor(() => expect(useGraphStore.getState().parseError).toBeTruthy());
+    expect(useGraphStore.getState().previewError).toBeNull();
   });
 
   it("updates the canvas from the edited code on check", async () => {

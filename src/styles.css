@@ -29,6 +29,7 @@
      show through. The ground, in other words. */
   --marker-hollow: #12141a;
   --error: #e06c6c;
+  --warning: #e0a95c;
   --checker-a: #1f2128;
   --checker-b: #16171d;
   /* Alignment guides are deliberately not the accent: the accent means
@@ -73,6 +74,7 @@
   --edge-label-bg: #ffffff;
   --marker-hollow: #ffffff;
   --error: #c23c3c;
+  --warning: #8a5a00;
   --checker-a: #e6e7ee;
   --checker-b: #f3f4f8;
   --guide: #c2418a;
@@ -1526,6 +1528,37 @@ body.resizing-code {
   white-space: nowrap;
 }
 
+/* Quiet status in the editor bar: a preview parse in flight, or an unfinished
+   source whose last good picture is still on the canvas. It is visible even
+   when the code dock is collapsed and never takes over the error strip. */
+.editor-status {
+  min-width: 0;
+  max-width: 46ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  background: var(--panel-2);
+  color: var(--text-dim);
+  font-size: 11px;
+  /* Fast parses finish before the fade-in starts, so they do not flash. */
+  animation: editor-status-in 160ms ease-out 120ms both;
+}
+.editor-status-soft {
+  color: var(--warning);
+  border-color: var(--warning);
+}
+@keyframes editor-status-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .code-toggle {
   display: inline-flex;
   align-items: center;
@@ -1785,6 +1818,12 @@ body.resizing-code {
   margin: 0;
   font-size: 12px;
   color: var(--text-dim);
+}
+.ai-status-stopped {
+  font-size: 11.5px;
+}
+.ai-answer + .ai-status-stopped {
+  margin-top: 6px;
 }
 
 /* An answer applies itself, so the bubble reports rather than offers. Quiet
@@ -3194,6 +3233,27 @@ body.resizing-composer {
 .canvas-blank strong {
   font-size: 13px;
   color: var(--text);
+}
+
+/* A quiet banner over the last good picture while the source is unfinished. */
+.canvas-preview-stale {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  pointer-events: none;
+  max-width: min(420px, 80%);
+  padding: 5px 12px;
+  border: 1px solid var(--warning);
+  border-radius: var(--r-lg);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  color: var(--warning);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* "Arranging…" — a slow layout must not read as a dead canvas. Inert, so

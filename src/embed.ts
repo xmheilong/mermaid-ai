@@ -188,7 +188,15 @@ export function initEmbedBridge(): void {
                 writeDocCode(owner, String(msg.code ?? ""));
                 patchDoc(owner, { updatedAt: Date.now() });
               } else {
-                await s.applyCode(String(msg.code ?? ""), { record: true });
+                const code = String(msg.code ?? "");
+                const first = !hostLoaded;
+                // The first load replaces Mermaid-AI's own starting diagram;
+                // later pushes are edits in the host's text editor, so they
+                // get the same soft preview semantics as typing here.
+                await s.applyCode(
+                  code,
+                  first ? { record: true } : { record: false, editing: true, preview: true },
+                );
               }
             } finally {
               if (token === loadToken) loading = false;
@@ -199,6 +207,15 @@ export function initEmbedBridge(): void {
             }
             // Every load is answered, even one a newer load overtook.
             post({ type: "loaded" });
+            break;
+          }
+          case "saved": {
+            // The host saved its document: commit the pending preview as a
+            // diagnostic, the way leaving the editor here does.
+            if (!hostLoaded) break;
+            const owner = hostDocId();
+            if (owner && useWorkspace.getState().activeId !== owner) break;
+            await useGraphStore.getState().checkCode();
             break;
           }
           case "getCode": {

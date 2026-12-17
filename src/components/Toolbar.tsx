@@ -101,10 +101,13 @@ export function Toolbar() {
     }
   };
 
-  const runSave = (fn: () => Promise<void>) => () =>
+  const runSave = (fn: () => Promise<void>) => () => {
+    // Saving commits a pending preview as a diagnostic too.
+    void useGraphStore.getState().checkCode();
     void fn()
       .then(() => toast("toast.saved"))
       .catch((err: unknown) => toastError("toast.saveFailed", err));
+  };
 
   const reload = async () => {
     try {

@@ -394,6 +394,16 @@ export interface GraphState {
   direction: Direction;
   classDefs: ClassDefs;
   parseError: string | null;
+  /**
+   * A syntax error from the debounced preview parse while the source is being
+   * typed. It is deliberately separate from `parseError`: half a line is
+   * broken code, so a preview only shows a quiet status and keeps the last
+   * good picture up. A committed diagnostic — an explicit check, leaving the
+   * editor, opening a broken file — is what `parseError` is for.
+   */
+  previewError: string | null;
+  /** True while a debounced preview parse is running. */
+  previewing: boolean;
   warning: string | null;
   /**
    * Set when the code is valid Mermaid of a family we cannot edit visually.
@@ -498,7 +508,7 @@ export interface GraphState {
    * puts the drawing back as it was before the answer.
    */
   aiApply: (turnId: string) => Promise<void>;
-  /** Stop the running generation; the half-drawn turn disappears. */
+  /** Stop the running generation; the question and partial answer stay, marked stopped. */
   aiCancel: () => void;
   /** Ask the canvas to fit the drawing into view. */
   requestFit: () => void;
@@ -509,9 +519,10 @@ export interface GraphState {
   /**
    * Parse the text in the editor and update the canvas (or report the error).
    *
-   * Typing does not parse on its own: the diagnostics and the canvas wait
-   * until this is called, so half-typed lines neither flash errors nor
-   * replace the editor's text under the caret.
+   * Typing never parses synchronously: it schedules a debounced preview parse
+   * (`setCodeFromEditor`), so a half-typed line neither flashes a hard error
+   * nor replaces the editor's text under the caret. Calling this explicitly
+   * commits diagnostics immediately.
    */
   checkCode: () => Promise<void>;
   applyCode: (
@@ -520,15 +531,17 @@ export interface GraphState {
       forceLayout?: boolean;
       record?: boolean;
       /**
-       * This is the document already on screen, being typed into.
-       *
-       * Half a line is broken code, so the canvas would blank and come back
-       * on nearly every keystroke; with this the last picture that parsed
-       * stays up until the next one does. Every other caller is replacing
-       * the document — switching to another, opening a file, taking one from
-       * disk — and there the last picture belongs to something else.
+       * This is the document already on screen, being checked. On failure the
+       * last good picture stays up, and the error is a hard `parseError`.
        */
       editing?: boolean;
+      /**
+       * A debounced live parse while the user is typing. On failure the last
+       * good picture stays up and the error goes to `previewError` instead of
+       * `parseError`, so an unfinished line never takes over the error strip or
+       * the screen-reader alert.
+       */
+      preview?: boolean;
     },
   ) => Promise<void>;
   /**
@@ -778,11 +791,117 @@ export function codeOwner(): string | null {
   return loadedDoc;
 }
 
-/** Write a document's source, and note that it changed. */
+/**
+ * How long an edit has to rest before its recovery draft is written.
+ *
+ * Typing must not write storage on every character: the source lives in memory
+ * while it is edited, like any code editor's buffer. The draft is only there to
+ * recover from a crash or a reload, and explicit Ctrl+S remains the one gesture
+ * that saves the file.
+ */
+const DRAFT_DEBOUNCE_MS = 400;
+const pendingDrafts = new Map<string, string>();
+let draftTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** Schedule a document's recovery draft, replacing any earlier pending one. */
 function persist(code: string, doc: string | null = loadedDoc) {
   if (EMBEDDED || !doc) return;
-  writeDocCode(doc, code);
-  if (doc === useWorkspace.getState().activeId) touchActive();
+  pendingDrafts.set(doc, code);
+  if (draftTimer !== undefined) clearTimeout(draftTimer);
+  draftTimer = setTimeout(flushDraftPersist, DRAFT_DEBOUNCE_MS);
+}
+
+/**
+ * Write every deferred recovery draft now.
+ *
+ * Called when leaving a document, when the page is hidden, before unloading,
+ * and by tests that need to see what was persisted.
+ */
+export function flushDraftPersist(): void {
+  if (draftTimer !== undefined) {
+    clearTimeout(draftTimer);
+    draftTimer = undefined;
+  }
+  if (pendingDrafts.size === 0) return;
+  for (const [doc, code] of pendingDrafts) {
+    writeDocCode(doc, code);
+    if (doc === useWorkspace.getState().activeId) touchActive();
+  }
+  pendingDrafts.clear();
+}
+
+/** Drop a pending draft for a document that is being removed. */
+export function cancelDraftPersist(doc: string): void {
+  pendingDrafts.delete(doc);
+  if (pendingDrafts.size === 0 && draftTimer !== undefined) {
+    clearTimeout(draftTimer);
+    draftTimer = undefined;
+  }
+}
+
+/**
+ * Write a document's draft at once.
+ *
+ * For document-level changes — opening, importing, applying an answer — where
+ * there is no keystroke burst to wait out. Typing and canvas gestures keep the
+ * debounced `persist`.
+ */
+function persistNow(code: string, doc: string | null = loadedDoc): void {
+  if (EMBEDDED || !doc) return;
+  pendingDrafts.set(doc, code);
+  flushDraftPersist();
+}
+
+/**
+ * Debounced live preview for source edits.
+ *
+ * Mermaid's parser is all-or-nothing, so parsing every keystroke flashes errors
+ * while a line is still being written. The preview waits for a pause, keeps the
+ * last good picture on failure, and leaves the hard diagnostics to a commit
+ * (blur, save, explicit check, opening a broken file).
+ */
+const PREVIEW_DEBOUNCE_MS = 300;
+let previewTimer: ReturnType<typeof setTimeout> | undefined;
+let pendingPreview: string | null = null;
+
+/** Larger documents take longer to parse and measure, so let them settle. */
+function previewDelay(code: string): number {
+  if (code.length > 4000) return 800;
+  if (code.length > 1500) return 500;
+  return PREVIEW_DEBOUNCE_MS;
+}
+
+/** Drop a scheduled preview, e.g. because a document replacement took over. */
+export function cancelPreview(): void {
+  if (previewTimer !== undefined) clearTimeout(previewTimer);
+  previewTimer = undefined;
+  pendingPreview = null;
+}
+
+function schedulePreview(code: string): void {
+  if (previewTimer !== undefined) clearTimeout(previewTimer);
+  pendingPreview = code;
+  previewTimer = setTimeout(() => {
+    previewTimer = undefined;
+    const next = pendingPreview;
+    pendingPreview = null;
+    if (next === null) return;
+    if (useGraphStore.getState().code !== next) return;
+    void useGraphStore.getState().applyCode(next, { editing: true, preview: true });
+  }, previewDelay(code));
+}
+
+/**
+ * Turn an unfinished preview into a committed check.
+ *
+ * Used when the editor loses focus: an unfinished line stops being "typing"
+ * and becomes a document to report on. Does nothing when the preview already
+ * succeeded, so tabbing out of valid code causes no extra parse.
+ */
+export function commitPreview(): void {
+  const s = useGraphStore.getState();
+  if (previewTimer === undefined && !s.previewError && !s.previewing) return;
+  void s.checkCode();
 }
 
 /** Each `applyCode` in turn, so one that a later one overtook can stand down. */
@@ -822,6 +941,9 @@ export function loadInitialCode(): string {
 
   if (fromUrl) {
     persist(fromUrl, state.activeId);
+    // A shared link starts a new document; persist it at once rather than
+    // waiting for the draft debounce.
+    flushDraftPersist();
     return fromUrl;
   }
   return code;
@@ -906,6 +1028,27 @@ export const useGraphStore = create<GraphState>((set, get) => {
    * drop what was typed, but a document coming back brings its draft with it.
    */
   const aiDrafts = new Map<string, string>();
+
+  /**
+   * Update one turn wherever its conversation currently lives.
+   *
+   * A run can outlive the document being on screen: switching tabs aborts it,
+   * and the leaving document's thread has already been stashed in `aiThreads`
+   * by the time the abort settles. Patching the active list blindly would miss
+   * it and leave that document with a bubble that says "working" forever.
+   */
+  const patchAiTurn = (id: string, patch: Partial<AiTurn>) => {
+    const current = get().aiTurns;
+    if (current.some((t) => t.id === id)) {
+      set({ aiTurns: patchTurn(current, id, patch) });
+      return;
+    }
+    for (const [docId, thread] of aiThreads) {
+      if (!thread.some((t) => t.id === id)) continue;
+      aiThreads.set(docId, patchTurn(thread, id, patch));
+      return;
+    }
+  };
 
   const record = (oldCode: string) => {
     if (!oldCode || past[past.length - 1] === oldCode) return;
@@ -1036,8 +1179,11 @@ export const useGraphStore = create<GraphState>((set, get) => {
     // Guarding here covers every edit path at once.
     if (get().unsupported) return;
     if (opts?.record !== false) record(get().code);
+    // The canvas is already the picture the new text describes; a pending
+    // debounced parse of older text would only be stale noise.
+    cancelPreview();
     const code = codeFor(get().nodes, get().edges);
-    set({ code, parseError: null });
+    set({ code, parseError: null, previewError: null, previewing: false });
     persist(code);
   };
 
@@ -1100,7 +1246,8 @@ export const useGraphStore = create<GraphState>((set, get) => {
       patchNodeStyles(patchEdgeStyles(next, collectEdgeStyles()), collectNodeStyles()),
       collectIcons(),
     );
-    set({ code });
+    cancelPreview();
+    set({ code, previewError: null, previewing: false });
     persist(code);
   };
 
@@ -1164,6 +1311,8 @@ export const useGraphStore = create<GraphState>((set, get) => {
     direction: "TD",
     classDefs: {},
     parseError: null,
+    previewError: null,
+    previewing: false,
     warning: null,
     unsupported: null,
     canUndo: false,
@@ -1204,40 +1353,53 @@ export const useGraphStore = create<GraphState>((set, get) => {
     },
 
     setCodeFromEditor: (code) => {
+      const previous = get().code;
       // Group typing bursts into one history entry.
       const now = Date.now();
-      if (now - lastEditorEdit > 900) record(get().code);
+      if (now - lastEditorEdit > 900) record(previous);
       lastEditorEdit = now;
       // A previous check's verdict describes the text that was there before
       // this keystroke; leaving it up would make an old error look live.
-      set({ code, parseError: null, warning: null });
+      set({ code, parseError: null, previewError: null, previewing: false, warning: null });
+      if (code === previous) return;
       persist(code);
+      schedulePreview(code);
     },
 
     checkCode: () => get().applyCode(get().code, { editing: true }),
 
     applyCode: async (code, opts) => {
       if (opts?.record) record(get().code);
+      // A non-preview parse replaces whatever was scheduled: a document switch,
+      // an explicit check, an undo or a disk reload wins over a pending
+      // keystroke preview. A preview announces that it is running so the UI can
+      // show a quiet status on slow diagrams.
+      if (!opts?.preview) {
+        cancelPreview();
+        if (get().previewing) set({ previewing: false });
+      } else if (!get().previewing) {
+        set({ previewing: true });
+      }
       // The document this source is for: the one active now, when the load
       // starts. Not when it ends — by then another may have been opened.
       const doc = useWorkspace.getState().activeId || null;
       const seq = ++applySeq;
-      // What the editor held when this run began. An `editing` parse is a
-      // check of text on screen; if that text changed while mermaid was
-      // parsing, this result describes a document that is gone. Applying it
+      // What the editor held when this run began. An `editing` or `preview`
+      // parse is a check of text on screen; if that text changed while mermaid
+      // was parsing, this result describes a document that is gone. Applying it
       // used to overwrite the newer characters with the older snapshot and
       // send the caret to the start of the document.
       const startCode = get().code;
+      const inPlace = opts?.editing === true || opts?.preview === true;
       // Overtaken by a later load — another document opened, or another
       // parse started — while this one was being parsed or laid out. Its
       // result is stale and would land on the wrong document, so it is
       // dropped.
-      const stale = () =>
-        seq !== applySeq || (opts?.editing === true && get().code !== startCode);
+      const stale = () => seq !== applySeq || (inPlace && get().code !== startCode);
       // This is a replacement only when it is not a re-parse of a half-typed
       // line. A fresh document has not been rearranged, whatever the previous
       // one was — see the note on `lastArranged`.
-      if (!opts?.editing) set({ lastArranged: null });
+      if (!inPlace) set({ lastArranged: null });
       try {
         const parsed = await parseDiagram(code);
         if (stale()) return;
@@ -1343,11 +1505,14 @@ export const useGraphStore = create<GraphState>((set, get) => {
           accDescr: parsed.accDescr ?? "",
           seqItems: parsed.items ?? [],
           parseError: null,
+          previewError: null,
           unsupported: null,
           code,
         });
         loadedDoc = doc;
-        persist(code, doc);
+        // A preview's text is already in the debounced draft from the editor;
+        // a document-level load commits its draft at once.
+        if (!opts?.preview) persistNow(code, doc);
       } catch (err) {
         if (stale()) return;
         if (err instanceof UnsupportedDiagramError) {
@@ -1361,33 +1526,52 @@ export const useGraphStore = create<GraphState>((set, get) => {
             edges: [],
             seqItems: [],
             parseError: null,
+            previewError: null,
             warning: null,
             code,
           });
           loadedDoc = doc;
-          persist(code, doc);
+          if (!opts?.preview) persistNow(code, doc);
         } else {
+          const message = err instanceof Error ? err.message : String(err);
           // Not saved: the text came from the document and is still in it.
           // But it is that document's text the editor now shows, and what is
           // typed into it from here belongs there.
           loadedDoc = doc;
-          set({
-            parseError: err instanceof Error ? err.message : String(err),
-            code,
-            // Both belong to the parse that last succeeded, and it was not
-            // this one: a warning about the previous code reads as a warning
-            // about this, and a read-only family left set would put the
-            // canvas into a preview of a document that is no longer here.
-            warning: null,
-            unsupported: null,
-            // Nothing to show, unless this is the document already on screen
-            // and the code is mid-keystroke. Switching from a diagram that
-            // parses to one that does not used to leave the first one on the
-            // canvas: you were in Untitled 9, looking at Untitled 10.
-            ...(opts?.editing ? {} : { nodes: [], edges: [], seqItems: [] }),
-          });
+          if (opts?.preview) {
+            // A half-typed line is not a document to report on yet: keep the
+            // last good picture and the quiet preview status, never the red
+            // error strip or the screen-reader alert.
+            set({
+              previewError: message,
+              parseError: null,
+              code,
+              warning: null,
+              unsupported: null,
+            });
+          } else {
+            set({
+              parseError: message,
+              previewError: null,
+              code,
+              // Both belong to the parse that last succeeded, and it was not
+              // this one: a warning about the previous code reads as a warning
+              // about this, and a read-only family left set would put the
+              // canvas into a preview of a document that is no longer here.
+              warning: null,
+              unsupported: null,
+              // Nothing to show, unless this is the document already on screen
+              // and the code is mid-keystroke. Switching from a diagram that
+              // parses to one that does not used to leave the first one on the
+              // canvas: you were in Untitled 9, looking at Untitled 10.
+              ...(opts?.editing ? {} : { nodes: [], edges: [], seqItems: [] }),
+            });
+          }
         }
       } finally {
+        if (opts?.preview && seq === applySeq && get().previewing) {
+          set({ previewing: false });
+        }
         if (!get().booted) set({ booted: true });
       }
     },
@@ -2154,8 +2338,18 @@ export const useGraphStore = create<GraphState>((set, get) => {
       // the gate here: only the mode mattering is "no provider at all" —
       // and then the request was never sent, so its bubble goes again.
       const provider = getProvider((status) => set({ aiModelStatus: status }));
-      if (!provider || ctrl.signal.aborted) {
+      if (!provider) {
+        // No provider at all: the request was never sent, so its bubble goes
+        // again rather than lingering as an exchange that never happened.
+        if (aiRun === ctrl) aiRun = null;
         set({ aiTurns: get().aiTurns.filter((t) => t.id !== id) });
+        return;
+      }
+      if (ctrl.signal.aborted) {
+        // Stopped before the model even started: keep the question, mark the
+        // answer side as stopped.
+        if (aiRun === ctrl) aiRun = null;
+        patchAiTurn(id, { state: "stopped", error: null });
         return;
       }
       try {
@@ -2181,25 +2375,21 @@ export const useGraphStore = create<GraphState>((set, get) => {
         // if they choose to — see `splitAnswer` and the panel's preview.
         const answer = await explainDiagram(ask, provider, {
           signal: ctrl.signal,
-          onToken: (text) => set({ aiTurns: patchTurn(get().aiTurns, id, { answer: text }) }),
+          onToken: (text) => patchAiTurn(id, { answer: text }),
         });
-        set({ aiTurns: patchTurn(get().aiTurns, id, { state: "done", answer }) });
+        patchAiTurn(id, { state: "done", answer });
       } catch (err) {
         if (isAbortError(err)) {
-          // Stopped on purpose: the half-answered turn never happened, so the
-          // conversation shows only exchanges that reached an end.
-          set({ aiTurns: get().aiTurns.filter((t) => t.id !== id) });
+          // Stopped on purpose: the question and whatever had streamed stay on
+          // screen, marked as stopped. The document is untouched.
+          patchAiTurn(id, { state: "stopped", error: null });
           return;
         }
-        const turn = get().aiTurns.find((t) => t.id === id);
-        set({
-          aiTurns: patchTurn(get().aiTurns, id, {
-            state: "error",
-            // Whatever streamed before the failure stays on screen.
-            answer: turn?.answer ?? "",
-            error: err instanceof Error ? err.message : String(err),
-            reason: err instanceof ServerError ? err.reason : null,
-          }),
+        patchAiTurn(id, {
+          state: "error",
+          // Whatever streamed before the failure stays on screen.
+          error: err instanceof Error ? err.message : String(err),
+          reason: err instanceof ServerError ? err.reason : null,
         });
       } finally {
         if (aiRun === ctrl) aiRun = null;

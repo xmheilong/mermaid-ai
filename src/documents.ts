@@ -1,5 +1,12 @@
 import { create } from "zustand";
-import { codeOwner, useGraphStore, SAMPLE, NEW_DIAGRAM } from "./store";
+import {
+  cancelDraftPersist,
+  codeOwner,
+  flushDraftPersist,
+  useGraphStore,
+  SAMPLE,
+  NEW_DIAGRAM,
+} from "./store";
 import { decodeBase64, pickFile, useFileStore, type DesktopFile, type PickMode } from "./files";
 import { openAsMermaid, type ImportSummary, type OpenedFile } from "./importFile";
 import { forgetWatched, readIfChanged } from "./diskWatch";
@@ -32,6 +39,9 @@ import {
 
 /** Everything that belongs to a document but is held elsewhere while active. */
 function captureActive(): void {
+  // Settle a debounced recovery draft before the document can stop being the
+  // active one: the write below is the latest word, not the one a timer kept.
+  flushDraftPersist();
   const { activeId } = useWorkspace.getState();
   if (!activeId) return;
   const { path, handle, savedCode, name } = useFileStore.getState();
@@ -179,6 +189,7 @@ export async function deleteDoc(id: string): Promise<void> {
   if (!docs.some((d) => d.id === id)) return;
 
   const remaining = docs.filter((d) => d.id !== id);
+  cancelDraftPersist(id);
   removeDocCode(id);
   forgetWatched(id);
 
@@ -511,6 +522,7 @@ export async function closeAllDocs(): Promise<void> {
   if (host) {
     for (const doc of docs) {
       if (doc.id === host) continue;
+      cancelDraftPersist(doc.id);
       removeDocCode(doc.id);
       forgetWatched(doc.id);
     }
@@ -521,6 +533,7 @@ export async function closeAllDocs(): Promise<void> {
     return;
   }
   for (const doc of docs) {
+    cancelDraftPersist(doc.id);
     removeDocCode(doc.id);
     forgetWatched(doc.id);
   }

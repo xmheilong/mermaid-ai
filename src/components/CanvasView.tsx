@@ -241,6 +241,7 @@ export function CanvasView() {
   const dragPans = coarse || embedDragPans();
   const unsupported = useGraphStore((s) => s.unsupported);
   const parseError = useGraphStore((s) => s.parseError);
+  const previewError = useGraphStore((s) => s.previewError);
   const code = useGraphStore((s) => s.code);
   const t = useT();
   /** True when the pointer moved the viewport since the last mousedown —
@@ -496,6 +497,11 @@ export function CanvasView() {
         <div className="canvas-arranging" role="status">
           <span className="canvas-arranging-spinner" aria-hidden="true" />
           <span>{t("canvas.arranging")}</span>
+        </div>
+      )}
+      {previewError && nodes.length > 0 && (
+        <div className="canvas-preview-stale" aria-hidden="true">
+          {t("editor.previewIncomplete")}
         </div>
       )}
 

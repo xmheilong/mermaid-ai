@@ -24,6 +24,18 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT"></a>
 </p>
 
+## 致谢
+
+本项目全程由 **Codebuddy + DeepSeek** 完成。
+
+<p>
+  <a href="https://codebuddy.ai"><img src="docs/images/codebuddy-logo.png" alt="Codebuddy" height="40"></a>
+  &nbsp;&nbsp;
+  <a href="https://www.deepseek.com"><img src="docs/images/deepseek-logo.png" alt="DeepSeek" height="28"></a>
+</p>
+
+> Codebuddy 与 DeepSeek 的名称及商标归其各自所有者所有。此处仅用于标识本项目所使用的工具，不构成官方背书或关联声明。
+
 ## 立即体验
 
 **[打开在线演示 →](https://xmheilong.github.io/mermaid-ai/)** —— 就是同一个静态构建，直接在
@@ -367,9 +379,9 @@ mindmap、timeline——只读打开，渲染出来而不是拒绝你。
 真相源，历史就是一摞快照）、**复制/粘贴**（Ctrl+C/V，id 重映射，连线一并带走——复制
 出来的既是给幻灯片的图，也是给编辑器的 Mermaid，粘贴到流程图上的图变成图片节点）、
 **缩放**（拖拽手柄或输入宽高）、网格吸附、拖动时的**对齐参考线**、双击任意节点或
-连线重命名、拖放、方向切换、ELK 自动布局、`.mmd` 打开/保存、画布**导出 PNG/SVG/PDF**
-——存文件或直进剪贴板贴进文档、复制代码、localStorage 自动保存、实时 Mermaid 预览
-标签页。
+连线重命名、拖放、方向切换、ELK 自动布局、`.mmd` 打开/保存（`Ctrl+S` 保存、`Ctrl+Shift+S` 另存为，代码编辑器里同样生效）、画布**导出 PNG/SVG/PDF**
+——存文件或直进剪贴板贴进文档、复制代码、localStorage 恢复草稿（停顿后防抖写入）、
+源码编辑后的防抖实时预览（半截代码保留上次可用画布并给出轻量提示，不弹硬错误）。
 
 选中也有代码侧的呼应：**点画布上的节点或连线，Mermaid 编辑器里写它的那一行立即高亮
 并滚入视野**，取消选中即清除——在几百条连线的图里，一眼找到"这条线是哪行代码"，改

@@ -59,6 +59,8 @@ function buildCommands(t: Translate, nodes: AnyNode[], close: () => void): Comma
   };
   const reportingSave = (pick: () => Promise<void>) =>
     wrap(() => {
+      // Saving commits a pending preview as a diagnostic too.
+      void useGraphStore.getState().checkCode();
       void pick()
         .then(() => toast("toast.saved"))
         .catch((err: unknown) => toastError("toast.saveFailed", err));

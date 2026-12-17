@@ -173,6 +173,30 @@ CSS class names and internal store shape are _not_ public API.
 
 ### Changed
 
+- **Mermaid source edits preview live, and `Ctrl+S` means Save everywhere.**
+  Typing in the Mermaid editor no longer waits for a manual Check: a debounced
+  preview parse (300 ms, 500 ms for medium sources, 800 ms past 4,000
+  characters) updates the canvas on success, and on a half-typed line it keeps
+  the last good picture and shows a quiet "Source incomplete — canvas keeps the
+  last diagram" status in the editor bar and over the canvas instead of the red
+  error strip or the screen-reader alert (`previewError` vs `parseError` in
+  `src/store.ts`, `src/components/CodePanel.tsx`,
+  `src/components/CanvasView.tsx`). Diagnostics are committed when focus
+  leaves the editor, on Save (`Ctrl+S`), on Check / `Ctrl+Shift+Enter` (now
+  "validate and show errors"), or when opening a broken file; nothing is
+  reported as a hard error while a line is still being written. `Ctrl+S` and
+  `Ctrl+Shift+S` work inside the code editor as Save / Save as (still passed
+  through to VS Code in a webview, where the host owns the file), and saving
+  commits pending diagnostics. Recovery drafts in localStorage are now written
+  after a 400 ms pause instead of on every keystroke and flushed when leaving
+  a document, hiding the page, or unloading it; a hard crash inside that pause
+  can lose at most the last few hundred milliseconds of typing, while reload,
+  tab close and document switch flush it. In VS Code, edits made in the
+  document's text editor are pushed after a 300 ms pause and treated as a
+  preview, and `onDidSaveTextDocument` commits diagnostics
+  (`src/components/CodeEditor.tsx`, `src/App.tsx`, `src/embed.ts`,
+  `extensions/vscode/src/editor.ts`, `src/documents.ts`).
+
 - **The element properties panel sits beside the Mermaid source and is gated
   by a switch.** The inspector lives to the right of the code editor inside
   the code dock. When its switch is on, selecting a node or connection opens
@@ -242,6 +266,16 @@ CSS class names and internal store shape are _not_ public API.
   provider, are gone with the edit path they served.
 
 ### Fixed
+
+- **Stopping a Generate answer keeps your question in the thread.** Pressing
+  Stop before or during an answer used to delete the whole turn, including
+  the request bubble that had just appeared. The turn now stays with its
+  question and any text that had streamed, marked as stopped with a quiet
+  "Generation stopped" status; a partial answer cannot be applied to the
+  document (`ai.stopped` in `src/store.ts`, `src/components/AiPanel.tsx`,
+  `src/ai/types.ts`). Stopping a run that has already been left behind by a
+  document switch now also settles that document's stashed thread instead of
+  leaving it spinning when you return.
 
 - **The desktop window can be closed with unsaved changes.** The page's
   `beforeunload` guard only cancelled unloading — Electron shows no prompt of

@@ -1,6 +1,6 @@
 {
   "name": "mermaid-ai",
-  "version": "1.11.33-alpha.1",
+  "version": "1.11.35-alpha.1",
   "license": "MIT",
   "type": "module",
   "bin": {

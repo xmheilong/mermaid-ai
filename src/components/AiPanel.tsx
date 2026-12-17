@@ -614,8 +614,14 @@ export function AiPanel() {
               )}
               {/* The answer: its words, and the diagrams it proposes — only
                   the whole one can be applied, and only when the person says so. */}
-              {(turn.state === "working" || turn.state === "done") && turn.answer && (
-                <AnswerBody turn={turn} onZoom={setZoomed} />
+              {(turn.state === "working" ||
+                turn.state === "done" ||
+                turn.state === "stopped") &&
+                turn.answer && <AnswerBody turn={turn} onZoom={setZoomed} />}
+              {turn.state === "stopped" && (
+                <p className="ai-status ai-status-stopped" role="status">
+                  {t("ai.stopped")}
+                </p>
               )}
               {turn.state === "error" && (
                 <p className="ai-error">

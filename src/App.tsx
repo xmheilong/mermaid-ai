@@ -7,7 +7,7 @@ import { CanvasView } from "./components/CanvasView";
 import { CodePanel } from "./components/CodePanel";
 import { SideResizer } from "./components/SideResizer";
 import { StatusAnnouncer } from "./components/StatusAnnouncer";
-import { loadInitialCode, useGraphStore } from "./store";
+import { flushDraftPersist, loadInitialCode, useGraphStore } from "./store";
 import { measureNode } from "./measureNode";
 import {
   buildExport,
@@ -76,11 +76,28 @@ export default function App() {
     // Only guards edits made since the last open/save. A scratch diagram is
     // autosaved to localStorage, so warning about it would be noise.
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      // Settle a debounced recovery draft before the page can go away.
+      flushDraftPersist();
       if (unsavedDocuments().length === 0) return;
       e.preventDefault();
     };
     window.addEventListener("beforeunload", onBeforeUnload);
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, []);
+
+  useEffect(() => {
+    // The draft writer pauses between keystrokes; flush it when the page is
+    // hidden or frozen so a crash/reload loses as little as possible.
+    const flush = () => flushDraftPersist();
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, []);
 
   useEffect(() => {
@@ -238,6 +255,8 @@ export default function App() {
         if (hostOwnsFile()) return;
         // The browser's own Save is meaningless here and would save the page.
         e.preventDefault();
+        // Saving commits whatever preview is pending as a diagnostic too.
+        void useGraphStore.getState().checkCode();
         void (e.shiftKey ? useFileStore.getState().saveAs() : useFileStore.getState().save())
           .then(() => toast("toast.saved"))
           .catch((err: unknown) => toastError("toast.saveFailed", err));

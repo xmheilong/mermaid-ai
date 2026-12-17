@@ -198,6 +198,8 @@ function EditorBar({
   const nudge = usePrefs((s) => s.nudgeEditorFontSize);
   const reset = usePrefs((s) => s.resetEditorFontSize);
   const checkCode = useGraphStore((s) => s.checkCode);
+  const previewError = useGraphStore((s) => s.previewError);
+  const previewing = useGraphStore((s) => s.previewing);
   const t = useT();
   const toggleLabel = open ? t("panel.collapseCode") : t("panel.expandCode");
 
@@ -215,12 +217,24 @@ function EditorBar({
           <span aria-hidden="true">{open ? "▾" : "▸"}</span>
         </button>
         <span className="code-title">{t("panel.codeTitle")}</span>
+        {previewError ? (
+          <span className="editor-status editor-status-soft" role="status" title={previewError}>
+            {t("editor.previewIncomplete")}
+          </span>
+        ) : previewing ? (
+          <span className="editor-status" role="status">
+            {t("editor.parsing")}
+          </span>
+        ) : null}
         {open && (
           <>
             <button
               type="button"
               className="editor-action editor-check"
               title={t("editor.checkHint")}
+              // Keep focus in the editor: the blur handler would otherwise
+              // commit the current preview and this click would check again.
+              onMouseDown={(e) => e.preventDefault()}
               onClick={() => void checkCode()}
             >
               {t("editor.check")}

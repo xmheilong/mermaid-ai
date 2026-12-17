@@ -52,6 +52,18 @@ export class MermaidCanvasEditorProvider implements vscode.CustomTextEditorProvi
     const push = () =>
       void panel.webview.postMessage({ type: "load", code: document.getText() });
 
+    // Edits made in VS Code's own text editor arrive one change at a time.
+    // Forwarding each one immediately makes the webview re-parse mid-typing
+    // and flash errors; wait for a pause, as a code editor's preview would.
+    let pushTimer: ReturnType<typeof setTimeout> | undefined;
+    const schedulePush = () => {
+      if (pushTimer !== undefined) clearTimeout(pushTimer);
+      pushTimer = setTimeout(() => {
+        pushTimer = undefined;
+        push();
+      }, 300);
+    };
+
     const applyFromCanvas = async (code: string) => {
       // The text as it will sit in the document: the write pads the final
       // newline, and `lastFromCanvas` has to name exactly what was written.
@@ -91,13 +103,22 @@ export class MermaidCanvasEditorProvider implements vscode.CustomTextEditorProvi
       if (e.contentChanges.length === 0) return;
       // Our own edit coming back around.
       if (document.getText() === lastFromCanvas) return;
-      push();
+      schedulePush();
+    });
+
+    // Saving is the commit point for diagnostics: the webview turns an
+    // unfinished preview into a hard error and refreshes the canvas once.
+    const saved = vscode.workspace.onDidSaveTextDocument((doc) => {
+      if (doc.uri.toString() !== document.uri.toString()) return;
+      void panel.webview.postMessage({ type: "saved" });
     });
 
     panel.onDidDispose(() => {
+      if (pushTimer !== undefined) clearTimeout(pushTimer);
       received.dispose();
       ai.dispose();
       changed.dispose();
+      saved.dispose();
     });
   }
 }

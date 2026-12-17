@@ -200,13 +200,29 @@ describe("the Generate conversation slice", () => {
     expect(useGraphStore.getState().code).toBe(START);
   });
 
-  it("Cancel stops a run without touching the document, and the half-answered turn never lands", async () => {
-    useGraphStore.getState().aiGenerate("make the checkout clearer");
+  it("Cancel stops a run without touching the document, and keeps the question", async () => {
+    const run = useGraphStore.getState().aiGenerate("make the checkout clearer");
     useGraphStore.getState().aiCancel();
-    await waitFor(() => useGraphStore.getState().aiTurns.length === 0);
+    await run;
     const s = useGraphStore.getState();
-    expect(s.aiTurns).toEqual([]);
+    expect(s.aiTurns).toHaveLength(1);
+    expect(s.aiTurns[0].request).toBe("make the checkout clearer");
+    expect(s.aiTurns[0].state).toBe("stopped");
+    expect(s.aiTurns[0].answer).toBe("");
     expect(s.code).toBe(START);
+  });
+
+  it("Stop mid-answer keeps the question and the text that had streamed", async () => {
+    const run = useGraphStore.getState().aiGenerate("make the checkout clearer");
+    await waitFor(() => (useGraphStore.getState().aiTurns[0]?.answer.length ?? 0) > 0);
+    const partial = useGraphStore.getState().aiTurns[0].answer;
+    useGraphStore.getState().aiCancel();
+    await run;
+    const turn = useGraphStore.getState().aiTurns[0];
+    expect(turn.request).toBe("make the checkout clearer");
+    expect(turn.state).toBe("stopped");
+    expect(turn.answer).toContain(partial);
+    expect(useGraphStore.getState().code).toBe(START);
   });
 
   it("a new request cuts the running one off", async () => {
@@ -214,14 +230,26 @@ describe("the Generate conversation slice", () => {
     await new Promise((r) => setTimeout(r, 5));
     const b = useGraphStore.getState().aiGenerate("a sign-in flow as a sequence diagram");
     await b;
-    const turns = useGraphStore.getState().aiTurns;
-    expect(turns).toHaveLength(1);
-    expect(turns[0].answer).toContain("sequenceDiagram");
     await a;
-    // The cancelled run did not clobber the finished one afterwards.
-    const lasts = useGraphStore.getState().aiTurns;
-    expect(lasts).toHaveLength(1);
-    expect(lasts[0].answer).toContain("sequenceDiagram");
+    const turns = useGraphStore.getState().aiTurns;
+    expect(turns).toHaveLength(2);
+    expect(turns[0].request).toBe("make the checkout clearer");
+    expect(turns[0].state).toBe("stopped");
+    expect(turns[1].answer).toContain("sequenceDiagram");
+    expect(turns[1].state).toBe("done");
+  });
+
+  it("settles the leaving document's thread as stopped when a switch cancels it", async () => {
+    useGraphStore.getState().swapHistory("", "doc-a");
+    const run = useGraphStore.getState().aiGenerate("make the checkout clearer");
+    await waitFor(() => (useGraphStore.getState().aiTurns[0]?.answer.length ?? 0) > 0);
+    useGraphStore.getState().swapHistory("doc-a", "doc-b");
+    await run;
+    expect(useGraphStore.getState().aiTurns).toEqual([]);
+    useGraphStore.getState().swapHistory("doc-b", "doc-a");
+    const turn = useGraphStore.getState().aiTurns[0];
+    expect(turn.request).toBe("make the checkout clearer");
+    expect(turn.state).toBe("stopped");
   });
 
   it("remembers the chosen model for the next run", async () => {
