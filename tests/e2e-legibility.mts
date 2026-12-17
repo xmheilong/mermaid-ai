@@ -590,7 +590,7 @@ try {
   for (const name of FIXTURES) {
     await page.goto(BASE);
     await ready(page);
-    await page.setInputFiles('input[type="file"]', fixture(name));
+    await page.setInputFiles('input[type="file"][accept*=".mmd"]', fixture(name));
     await page.locator(".modal").waitFor({ timeout: 30000 });
     if (READ_AS[name]) {
       await page

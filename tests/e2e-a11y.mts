@@ -251,7 +251,7 @@ for (const theme of ["dark", "light"] as const) {
   // The import preview, which only exists once a foreign file has been
   // converted — so it needs a real file rather than a button to reach.
   await page.setInputFiles(
-    'input[type="file"]',
+    'input[type="file"][accept*=".mmd"]',
     fileURLToPath(new URL("fixtures/order-flow.drawio", import.meta.url)),
   );
   await page

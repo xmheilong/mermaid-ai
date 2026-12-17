@@ -719,6 +719,13 @@ body,
   background: var(--panel);
 }
 
+.panel-generate {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
 /* The drag handle. Three pixels of hairline that grow into a visible seam
    under the pointer — a divider you can hit without one you have to look at.
    The hit area is padded out sideways: 3px is a fair target with a mouse and
@@ -3077,15 +3084,21 @@ body.resizing-composer {
 
 .icon-cell .star {
   position: absolute;
-  top: -2px;
-  inset-inline-end: 0;
+  top: -4px;
+  inset-inline-end: -4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
   background: none;
   border: none;
   color: var(--text-dim);
-  font-size: 11px;
+  font-size: 10px;
+  line-height: 14px;
   cursor: pointer;
   opacity: 0;
-  padding: 2px;
+  padding: 0;
 }
 
 .icon-cell:hover .star {

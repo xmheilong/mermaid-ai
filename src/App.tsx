@@ -318,9 +318,11 @@ export default function App() {
           </div>
           <SideResizer targetRef={sideRef} />
           <aside ref={sideRef} className="side" aria-label={t("panel.sourceAndInspector")}>
-            <Suspense fallback={<p className="palette-hint">{t("ai.loading")}</p>}>
-              <AiPanel />
-            </Suspense>
+            <div id="panel-generate" className="panel-generate">
+              <Suspense fallback={<p className="palette-hint">{t("ai.loading")}</p>}>
+                <AiPanel />
+              </Suspense>
+            </div>
           </aside>
           {/* Rendered while a panel is open, and only reachable at the
               narrow breakpoint: above it these two are `display: none`,

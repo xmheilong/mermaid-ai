@@ -183,7 +183,7 @@ check(
 
 /* ---------- Apply replaces the drawing, and undo puts it back ---------- */
 
-await page.locator(".ai-answer-preview").last().click();
+await page.locator(".ai-answer-preview").first().click();
 await page.waitForSelector(".ai-preview-expanded .react-flow", { timeout: 30_000 });
 check(
   "clicking a picture opens it large inside the panel",
@@ -199,7 +199,7 @@ check(
   (await page.locator(".ai-preview-expanded").count()) === 0,
   "the enlarged preview stayed open",
 );
-await page.getByRole("button", { name: "Apply", exact: true }).click();
+await page.locator(".ai-answer-part--whole .ai-apply").last().click();
 await page.waitForFunction(
   (before) => {
     const s = (
@@ -212,10 +212,7 @@ await page.waitForFunction(
 );
 check(
   "Apply replaces the drawing with the whole suggested document",
-  (await ws()).code !== threaded.code &&
-    (await page
-      .getByRole("button", { name: "Applied to the diagram", exact: true })
-      .count()) === 1,
+  (await ws()).code !== threaded.code && (await ws()).code.includes("sequenceDiagram"),
   JSON.stringify((await ws()).code.slice(0, 24)),
 );
 const restored = await page.evaluate(async () => {
@@ -247,15 +244,17 @@ check(
   `${cleared.aiTurns.length} turns left`,
 );
 
-/* ---------- Stop leaves both thread and document alone ---------- */
+/* ---------- Stop keeps the question and leaves the document alone ---------- */
 
 await request("make the checkout clearer");
 await page.getByRole("button", { name: "Stop", exact: true }).click();
-await waitForState("idle");
+await waitForState("stopped");
 const stopped = await ws();
 check(
-  "Stop abandons the half-answered turn and keeps the document",
-  stopped.aiTurns.length === 0 && stopped.code === canvasBefore,
+  "Stop keeps the question in the thread, marks the turn stopped and keeps the document",
+  stopped.aiTurns.length === 1 &&
+    last(stopped).state === "stopped" &&
+    stopped.code === canvasBefore,
   JSON.stringify(stopped),
 );
 

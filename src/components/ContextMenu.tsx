@@ -119,6 +119,7 @@ export function ContextMenu({
     ...(canCopyImage()
       ? [{ label: t("menu.copyAsImage"), action: run(() => copyNow("image")) }]
       : []),
+    { label: t("menu.copyAsText"), action: run(() => copyNow("text")) },
     { label: t("menu.addToChat"), action: run(addToChat) },
   ];
 

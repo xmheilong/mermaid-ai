@@ -184,6 +184,7 @@ export const messages: Messages = {
   "menu.duplicate": "複製",
   "menu.copy": "コピー",
   "menu.copyAsImage": "画像としてコピー",
+  "menu.copyAsText": "テキストとしてコピー",
   "menu.addToChat": "チャットに追加",
   "menu.cropImage": "画像をトリミング…",
   "menu.removeFromGroup": "グループから外す",

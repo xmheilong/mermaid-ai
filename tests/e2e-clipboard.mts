@@ -158,8 +158,11 @@ try {
     });
     writeFileSync(`${PREFIX}-copied.png`, Buffer.from(got.bytes));
     check(`text, a picture and HTML (got ${got.types.join(", ")})`, got.types.length === 3);
-    check("the text is the selection's Mermaid", got.text.includes("a --> b"));
-    check("and only the selection's", !got.text.includes("Ledger"));
+    check(
+      "the text is the selection's Mermaid",
+      got.text.includes('a["Front door"] --> b["Back office"]'),
+    );
+    check("and leaves out the diagram header", !got.text.includes("flowchart LR"));
     check(
       `the picture has a size (${got.width}×${got.height})`,
       got.width > 100 && got.height > 20,

@@ -191,6 +191,7 @@ export const en = {
   "menu.duplicate": "Duplicate",
   "menu.copy": "Copy",
   "menu.copyAsImage": "Copy as image",
+  "menu.copyAsText": "Copy as text",
   "menu.addToChat": "Add to chat",
   "menu.cropImage": "Crop image…",
   "menu.removeFromGroup": "Remove from group",

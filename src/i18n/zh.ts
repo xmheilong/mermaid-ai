@@ -181,6 +181,7 @@ export const messages: Messages = {
   "menu.duplicate": "创建副本",
   "menu.copy": "复制",
   "menu.copyAsImage": "复制为图片",
+  "menu.copyAsText": "复制为文本",
   "menu.addToChat": "添加到对话",
   "menu.cropImage": "裁剪图片…",
   "menu.removeFromGroup": "移出分组",

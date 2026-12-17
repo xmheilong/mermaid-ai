@@ -58,7 +58,7 @@ async function open(
   canvas = true,
   readAs?: string,
 ) {
-  await page.setInputFiles('input[type="file"]', fixture(file));
+  await page.setInputFiles('input[type="file"][accept*=".mmd"]', fixture(file));
   await page.locator(".modal").waitFor({ timeout: 30000 });
   // A family other than the one the file is read as by default: chosen in the
   // dialog, as a reader would, and the conversion runs again.
@@ -209,7 +209,7 @@ try {
   {
     // An overview and its details: only the first page could ever be
     // imported, and the dialog said so instead of letting it be chosen.
-    await page.setInputFiles('input[type="file"]', fixture("two-pages.drawio"));
+    await page.setInputFiles('input[type="file"][accept*=".mmd"]', fixture("two-pages.drawio"));
     await page.locator(".modal").waitFor({ timeout: 30000 });
     // The select named "Page", not the "Pages to import" list beside it.
     const pageSelect = page.getByRole("combobox", { name: /^Page(?!s)/ });
@@ -244,7 +244,7 @@ try {
     // One page per pass through the dialog was the only way to bring over an
     // overview and its details.
     const before = await page.evaluate(() => __graphTest.workspace.getState().docs.length);
-    await page.setInputFiles('input[type="file"]', fixture("two-pages.drawio"));
+    await page.setInputFiles('input[type="file"][accept*=".mmd"]', fixture("two-pages.drawio"));
     await page.locator(".modal").waitFor({ timeout: 30000 });
     await page.getByLabel("All pages").check();
     await page.getByRole("button", { name: "Import 2 pages", exact: true }).click();
@@ -270,7 +270,7 @@ try {
       `<mxCell id="n${i}" value="Box ${i}" vertex="1" parent="1"><mxGeometry x="40" y="40" width="120" height="60" as="geometry"/></mxCell>` +
       `</root></mxGraphModel></diagram>`;
     const xml = `<mxfile>${Array.from({ length: 40 }, (_, i) => diagram(i + 1)).join("")}</mxfile>`;
-    await page.setInputFiles('input[type="file"]', {
+    await page.setInputFiles('input[type="file"][accept*=".mmd"]', {
       name: "forty-pages.drawio",
       mimeType: "application/xml",
       buffer: Buffer.from(xml),
@@ -432,7 +432,10 @@ try {
     // vendor stencils. The architecture family has no coordinates of its own,
     // so this is where a preserved layout either holds together or collapses
     // into a pile of overlapping boxes.
-    await page.setInputFiles('input[type="file"]', fixture("vpc-swimlanes.drawio"));
+    await page.setInputFiles(
+      'input[type="file"][accept*=".mmd"]',
+      fixture("vpc-swimlanes.drawio"),
+    );
     await page.locator(".import-canvas .react-flow__node").first().waitFor({ timeout: 30000 });
     await page.locator(".export-opts select").selectOption("architecture");
     // Until the services are all there, rather than a fixed pause that a slow

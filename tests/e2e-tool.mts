@@ -99,7 +99,7 @@ check("hand: the box stays put", (await nodeAt()) === n0, `${n0} -> ${await node
 
 await page.keyboard.press("v");
 check("V back to selection", (await paneCursor()) === "default", await paneCursor());
-await page.locator(".react-flow__pane").hover({ position: { x: 700, y: 600 } });
+await page.locator(".react-flow__pane").hover({ position: { x: 300, y: 200 } });
 await page.keyboard.down(" ");
 check("Space held: hand", (await paneCursor()) === "grab", await paneCursor());
 await page.keyboard.up(" ");

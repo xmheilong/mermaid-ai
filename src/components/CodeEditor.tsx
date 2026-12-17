@@ -210,8 +210,12 @@ export function CodeEditor({
           ...(resolved === "dark" ? [oneDark] : [syntaxHighlighting(lightHighlight)]),
           EditorView.lineWrapping,
           // The editor is a `role="textbox"`; without a name a screen reader
-          // announces it as an unlabelled edit field.
-          EditorView.contentAttributes.of({ "aria-label": t("panel.mermaidSource") }),
+          // announces it as an unlabelled edit field. Explicitly focusable so
+          // the scrollable `.cm-scroller` around it always has key access.
+          EditorView.contentAttributes.of({
+            "aria-label": t("panel.mermaidSource"),
+            tabindex: "0",
+          }),
           // `Prec.highest` so our background actually wins over oneDark's.
           // It set #282c34, against which oneDark's own coral token measured
           // 4.38:1 — under the 4.5:1 floor. On the app background the same

@@ -186,6 +186,7 @@ export const messages: Messages = {
   "menu.duplicate": "تكرار",
   "menu.copy": "نسخ",
   "menu.copyAsImage": "نسخ كصورة",
+  "menu.copyAsText": "نسخ كنص",
   "menu.addToChat": "إضافة إلى المحادثة",
   "menu.cropImage": "اقتصاص الصورة…",
   "menu.removeFromGroup": "إزالة من المجموعة",

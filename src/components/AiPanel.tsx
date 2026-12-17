@@ -396,6 +396,7 @@ export function AiPanel() {
   // for that answer.
   const thread = useRef<HTMLDivElement>(null);
   const following = useRef(true);
+  const lastTop = useRef(0);
   useEffect(() => {
     const el = thread.current;
     if (!el) return;
@@ -571,9 +572,18 @@ export function AiPanel() {
         ref={thread}
         onScroll={(e) => {
           const el = e.currentTarget;
-          // A few pixels of slack: a last line often ends short of the fold,
-          // and the person has not meant to stop following.
-          following.current = el.scrollHeight - el.scrollTop - el.clientHeight <= 24;
+          const top = el.scrollTop;
+          const gap = el.scrollHeight - top - el.clientHeight;
+          // The follow itself grows scrollTop; a scroll event fired while the
+          // answer is still laying out can see a gap larger than the slack,
+          // and must not be mistaken for the person scrolling back. Only an
+          // upward move stops the follow; reaching the bottom resumes it.
+          if (top < lastTop.current - 1) {
+            following.current = gap <= 24;
+          } else if (gap <= 24) {
+            following.current = true;
+          }
+          lastTop.current = top;
         }}
       >
         {turns.length === 0 && (

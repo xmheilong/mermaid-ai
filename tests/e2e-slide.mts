@@ -104,7 +104,7 @@ const settled = async () => {
 const open = async (name: string) => {
   await page.goto(BASE);
   await ready(page);
-  await page.setInputFiles('input[type="file"]', fixture(name));
+  await page.setInputFiles('input[type="file"][accept*=".mmd"]', fixture(name));
   await page.locator(".modal").waitFor({ timeout: 30000 });
   await page.getByRole("button", { name: "Import", exact: true }).click();
   await page.locator(".modal").waitFor({ state: "detached", timeout: 30000 });

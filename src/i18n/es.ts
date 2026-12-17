@@ -187,6 +187,7 @@ export const messages: Messages = {
   "menu.duplicate": "Duplicar",
   "menu.copy": "Copiar",
   "menu.copyAsImage": "Copiar como imagen",
+  "menu.copyAsText": "Copiar como texto",
   "menu.addToChat": "Añadir al chat",
   "menu.cropImage": "Recortar imagen…",
   "menu.removeFromGroup": "Quitar del grupo",
