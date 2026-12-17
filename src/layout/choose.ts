@@ -33,11 +33,12 @@
  *     exists to reduce, so it carries weight — but a crossing is a break in
  *     a line, while the things above are lies about what the drawing is,
  *     and they outrank it.
+ *   - **overBox** — a label covering a box's words. Ranked above a label on a
+ *     line: hiding a node's text is worse than a label interrupting a line.
+ *   - **overLabel** — labels covering each other's words.
  *   - **onStranger** — a label lying on a connection it does not name. It
  *     does not hide a line, it renames it.
  *   - **buryOwn** — a label hiding more than half of its own connection.
- *   - **overLabel** — labels covering each other's words.
- *   - **overBox** — a label covering a box's words.
  *   - **area** — the ground the drawing stands on. Last, because it is a
  *     preference and not a legibility harm: where two arrangements draw the
  *     file equally well, the one on less page is the one to keep.
@@ -86,7 +87,7 @@ export function placedNodes(nodes: AnyNode[], positions: PositionMap): AnyNode[]
     return {
       ...n,
       position: { x: p.x, y: p.y },
-      ...(isGroup(n) && p.w !== undefined
+      ...(p.w !== undefined && p.h !== undefined
         ? {
             style: { ...n.style, width: p.w, height: p.h },
             width: p.w,
@@ -105,10 +106,10 @@ export const SCORE_NAMES = [
   "coincident",
   "border",
   "crossings",
+  "overBox",
+  "overLabel",
   "onStranger",
   "buryOwn",
-  "overLabel",
-  "overBox",
   "area",
 ] as const;
 
@@ -382,10 +383,10 @@ export function layoutScore(placed: AnyNode[], edges: FlowEdge[], kind: DiagramK
     coincident,
     border,
     crossings,
+    overBox,
+    overLabel,
     onStranger,
     buryOwn,
-    overLabel,
-    overBox,
     area,
   ];
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { autoLayout, LAYOUT_STYLES } from "./autoLayout";
+import { autoLayout, LAYOUT_STYLES, withRoutes } from "./autoLayout";
+import { plateSize } from "../labels";
 import type { AnyNode, FlowEdge } from "../model/types";
 import { useGraphStore } from "../store";
 import { allRoutes } from "../routes";
@@ -128,6 +129,46 @@ describe("autoLayout, run for real", () => {
     const again = (await autoLayout(nodes, edges, "TB", "auto", "flowchart")).positions;
     expect(again).toEqual(first);
     expect(Object.keys(first).sort()).toEqual(["a", "b", "g"]);
+  });
+
+  it("reserves room for an edge label between the nodes", async () => {
+    const label = "流式返回 CRX 文件（不落盘）";
+    const nodes = [node("a", 160, 140), node("b", 160, 140)];
+    const edges: FlowEdge[] = [{ id: "a-b", source: "a", target: "b", data: { label } }];
+    const out = (await autoLayout(nodes, edges, "LR")).positions;
+    const gap = out.b.x - (out.a.x + 160);
+    expect(gap).toBeGreaterThanOrEqual(Math.floor(plateSize(label).w));
+  });
+
+  it("grows a shape box to fit its label instead of clipping it", async () => {
+    const n = node("a", 150, 40);
+    n.style = { width: 150, height: 40 };
+    n.data = {
+      label: "本地电脑<br>部署两个 Worker / Github Action<br>（通过反代下载 CRX）",
+      shape: "rect",
+      direction: "TB",
+    };
+    const out = (await autoLayout([n], [], "TB")).positions;
+    expect(out.a.w).toBeGreaterThanOrEqual(150);
+    expect(out.a.h).toBeGreaterThan(40);
+  });
+});
+
+describe("the layout an arrangement replaces", () => {
+  it("drops old corners but keeps a dragged label's offset", () => {
+    const moved: FlowEdge = {
+      id: "a-b",
+      source: "a",
+      target: "b",
+      data: {
+        label: "hello",
+        points: [{ x: 10, y: 20 }],
+        style: { label: { x: 40, y: -12 }, route: "curved" },
+      },
+    };
+    const [cleared] = withRoutes([moved], {});
+    expect(cleared.data?.style).toEqual({ label: { x: 40, y: -12 }, route: "curved" });
+    expect(cleared.data?.points).toEqual([]);
   });
 });
 
@@ -262,6 +303,18 @@ describe("the lines an arrangement routes", () => {
     expect(
       useGraphStore.getState().edges.every((e) => (e.data?.points ?? []).length === 0),
     ).toBe(true);
+  });
+
+  it("writes a grown shape size back onto the node after auto-layout", async () => {
+    const code = `flowchart TD
+  A["本地电脑<br>部署两个 Worker / Github Action<br>（通过反代下载 CRX）"]
+%% graph:positions {"A":{"x":0,"y":0,"w":120,"h":40}}
+%% graph:arranged
+`;
+    await useGraphStore.getState().applyCode(code);
+    await useGraphStore.getState().runAutoLayout("layered");
+    const n = useGraphStore.getState().nodes.find((x) => x.id === "A")!;
+    expect(Number(n.style?.height)).toBeGreaterThan(40);
   });
 });
 

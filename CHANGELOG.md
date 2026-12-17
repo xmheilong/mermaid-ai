@@ -27,15 +27,42 @@ CSS class names and internal store shape are _not_ public API.
 
 ### Added
 
-- **Prompt modes: one system prompt per posture.** The Generate composer has a
-  mode picker with five choices — 代做 / Do it, 共创 / Think with, 带练 / Teach
-  me, 审稿 / Check it, 自定义 / Custom — and each mode carries its own system
-  prompt, editable per mode in the settings dialog's prompt panel. The chosen
-  mode is remembered across reloads, and every turn is sent with that mode's
-  prompt; a blank mode prompt falls back to its built-in words, and a
-  pre-modes stored prompt (`graph:ai-prompt`) is carried into 自定义 (the old
-  general contract). The picker, the mode tabs and the editor are translated
-  into all seven locales (`src/ai/prompt.ts`, `src/components/PromptPanel.tsx`,
+- **Workspace tools, including writing files, for ACP-backed Generate.** A
+  CodeBuddy or OpenCode turn may now use the agent's tools — reading workspace
+  files, searching, fetching links, and creating or editing files — when the
+  request needs them, so a Q&A turn can ask about another file in the project
+  (e.g. “读一下 2.md”) or ask the agent to write a file. The open diagram
+  still belongs to the person: the prompt says not to change it and only the
+  conversation's Apply button applies it. Deleting or moving files and
+  running terminal commands stay forbidden, and a permission card is granted
+  only for a read, write or edit tool kind (ACP's
+  `read`/`search`/`fetch`/`think`/`edit`, or a tool name such as `Read`,
+  `WebSearch`, `Grep`, `Write`, `Edit`, `MultiEdit`, `apply_patch`) and only
+  with `allow_once` — which is per tool call, so another write in the same
+  turn or a later turn asks again and is granted again — using the tool call
+  kind announced earlier when the card names only its `toolCallId`. Commands,
+  delete/move, unknown kinds and forms are still declined
+  (`extensions/vscode/src/acp.ts`).
+
+- **Work modes: three user-facing entries.** The Generate composer has a mode
+  picker with three choices — 新图 / New, 现有图 / Current, 问答 / Q&A — and
+  each mode carries its own system prompt, editable per mode in the settings
+  dialog's prompt panel. 新图 draws a new diagram without reading the current
+  document; 现有图 reads the open diagram and handles change / explain /
+  review / teach as the request asks; 问答 sends the person's custom prompt
+  with no diagram attached. Each mode shows its own fixed placeholder in the
+  empty composer, and the composer is taller by default so the full 现有图
+  placeholder is visible, including its “默认发送：审稿 / Default send: Review”
+  line. Enter / Send on an empty box sends 审稿 / Review in 现有图 only; 新图
+  and 问答 wait for the person's own words. Switching mode
+  keeps a typed draft, the chosen mode is remembered across reloads, every
+  turn is sent with that mode's prompt, Q&A defaults to an empty prompt, and a
+  cleared mode prompt sends no system prompt rather than falling back to a
+  preset (kept across reloads). Legacy prompts/modes (`execute`, `co-create`,
+  `teach`, `review`, `custom`, and `graph:ai-prompt`) are carried into the new
+  modes.
+  The picker, the mode tabs and the editor are translated into all seven
+  locales (`src/ai/prompt.ts`, `src/components/PromptPanel.tsx`,
   `src/components/AiPanel.tsx`, `src/styles.css`).
 
 - **Find and replace in the Mermaid source.** The code dock's editor bar has
@@ -47,7 +74,8 @@ CSS class names and internal store shape are _not_ public API.
   Matches also light up the canvas elements their lines write — every hit gets
   a ring or stroke, the current one is picked out — using the same mapping as
   the caret (`src/model/codeLines.ts`, `src/components/CanvasView.tsx`,
-  `src/styles.css`).
+  `src/styles.css`). The search box placeholder is the short “搜索 / Search”,
+  and a whole-word toggle (`ab`) restricts hits to identifier boundaries.
 
 - **Mermaid previews follow the current theme.** The full-screen preview, the
   read-only canvas preview and the import preview draw with Mermaid's dark
@@ -148,6 +176,18 @@ CSS class names and internal store shape are _not_ public API.
 
 ### Changed
 
+- **The desktop installers no longer carry a second copy of `node_modules`.**
+  The page libraries (React, Mermaid, Iconify, ELK, Transformers.js, …) are
+  bundled into `dist/` by Vite at build time, so they moved to
+  `devDependencies`; `dependencies` now holds only `fflate`, the one package
+  the Electron main process requires at run time. electron-builder only packs
+  production dependencies, so `app.asar` drops from about 465 MB to 61 MB
+  (60.3 MB of files, almost all `dist/`) and the Linux `.deb` from 233 MB to
+  111 MB. A new `shippedDependencies` list in `package.json` keeps the audit,
+  SBOM and third-party notices gates tracking every library that still ships
+  inside `dist/` (`scripts/shipped.mjs`, `scripts/audit-gate.mjs`,
+  `scripts/sbom.mjs`, `scripts/check-notices.mjs`).
+
 - **The diagram, its Mermaid source, and the chat are visible at once.** The
   side panel's three tabs are gone: the chat is the side panel (with the
   inspector under it), and the Mermaid source is a resizable dock under the
@@ -191,6 +231,34 @@ CSS class names and internal store shape are _not_ public API.
   provider, are gone with the edit path they served.
 
 ### Fixed
+
+- **The desktop window can be closed with unsaved changes.** The page's
+  `beforeunload` guard only cancelled unloading — Electron shows no prompt of
+  its own — so the window silently refused to close. The shell now answers
+  `will-prevent-unload` with a native dialog (localised from the app's
+  locale) and lets the close through only when the person chooses to close
+  without saving (`desktop/main.cjs`). Open Generate turns and ACP CLI
+  processes are also disposed on quit (`desktop/ai.cjs`, `src/ai/acpHost.ts`,
+  `extensions/vscode/src/acp.ts`).
+
+- **Auto-layout makes room for edge labels.** The solver was handed only the
+  boxes and label-less connections, so a long Chinese edge label was wider
+  than the gap it was laid into and settled over a node. ELK now receives each
+  label's measured plate, label spacing keeps plates off their neighbours, and
+  a crowded label prefers hiding a connection over hiding a node's words.
+  Long labels also get a wider search before choosing a box
+  (`src/layout/autoLayout.ts`, `src/labels.ts`, `src/layout/choose.ts`).
+
+- **A shape box grows to fit its label during auto-layout.** A box that was
+  already narrower or shorter than its wrapped text was handed to ELK at that
+  size and clipped the label after arranging; the fitted size is now written
+  back to the node. CJK lines break when measured as they do in the browser
+  (`src/measureNode.ts`, `src/layout/autoLayout.ts`, `src/store.ts`).
+
+- **A dragged label that lands on a node after rearranging is moved clear.**
+  The offset itself is still kept — a drag that fits is left exactly where it
+  was — but a stale offset from an older layout no longer covers the node
+  under it (`src/labels.ts`).
 
 - **Typing no longer rewinds the code editor.** A parse started after a
   pause could finish after the next keystrokes and write its older snapshot
@@ -389,6 +457,8 @@ CSS class names and internal store shape are _not_ public API.
   guard now compares the text as written, the Markdown panel does the same
   against its block, and a re-parse carries an edge's selection across the
   way a node's already did.
+
+- **In VS Code, the CodeBuddy conversation picker no longer hides itself when the diagram is in another folder.** The engine reported "no window" unless a CodeBuddy window had the document's own folder open, even though the picker lists every running CodeBuddy window's conversations; a scratch diagram in `/home/xmheilong/temp` therefore lost the picker while CodeBuddy had the project open. Outside CodeBuddy itself, any running CodeBuddy window with a folder open now makes the engine available, and a notice under the heading says when no CodeBuddy window has the current project folder open and the listed conversations belong to other windows; inside CodeBuddy the window is still pinned to the exact project (`src/ai/acpHost.ts`, `src/components/AiPanel.tsx`).
 
 ## [1.8.0-alpha.1] — 2026-12-11
 

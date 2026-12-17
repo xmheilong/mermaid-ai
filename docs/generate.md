@@ -27,7 +27,15 @@ With the CodeBuddy session engine, the Generate panel lists the conversations
 of every running CodeBuddy window, grouped by project, and the one you pick is
 remembered for that document. Without a pick nothing is sent — the panel asks
 you to choose a conversation instead of joining the newest idle one or starting
-a new one; a conversation that is mid-answer cannot be chosen.
+a new one; a conversation that is mid-answer cannot be chosen. A turn may use
+the agent's tools (reading workspace files, searching, fetching links, and
+creating or editing files) when the request needs them — for example asking
+about a file in Q&A mode, or asking the agent to write a note to a file. The
+open diagram itself stays the person's: only the Apply button changes it.
+Deleting or moving files and running terminal commands stay forbidden, and a
+permission card is granted only for a read, write or edit tool kind; the grant
+is per tool call (`allow_once`), so a later write in the same turn or a later
+turn asks again and is granted again.
 
 The OpenCode engine reads the conversations of your OpenCode store the same way,
 grouped by the folder each was started in. A conversation you pick keeps its own

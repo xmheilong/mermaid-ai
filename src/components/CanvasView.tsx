@@ -268,8 +268,12 @@ export function CanvasView() {
   // The code dock's find box lights the diagram's corresponding elements,
   // with the current hit picked out the way the editor picks out its match.
   const searchQuery = useCodeSearch((s) => s.query);
+  const searchWholeWord = useCodeSearch((s) => s.wholeWord);
   const searchCurrent = useCodeSearch((s) => s.current);
-  const searchMatches = useMemo(() => findMatches(code, searchQuery), [code, searchQuery]);
+  const searchMatches = useMemo(
+    () => findMatches(code, searchQuery, searchWholeWord),
+    [code, searchQuery, searchWholeWord],
+  );
   const searchHighlight = useMemo(
     () => elementsForMatches(code, searchMatches, searchCurrent, nodes, edges),
     [code, searchMatches, searchCurrent, nodes, edges],

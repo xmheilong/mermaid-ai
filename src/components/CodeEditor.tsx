@@ -160,6 +160,7 @@ export function CodeEditor({
   const useLib = LIB_KINDS.has(kind);
   const editorFontSize = usePrefs((s) => s.editorFontSize);
   const searchQuery = useCodeSearch((s) => s.query);
+  const searchWholeWord = useCodeSearch((s) => s.wholeWord);
   const searchCurrent = useCodeSearch((s) => s.current);
   const lastSearchScroll = useRef("");
 
@@ -299,14 +300,14 @@ export function CodeEditor({
   useEffect(() => {
     const view = viewRef.current;
     if (!view) return;
-    const matches = findMatches(view.state.doc.toString(), searchQuery);
+    const matches = findMatches(view.state.doc.toString(), searchQuery, searchWholeWord);
     const active = matches.length
       ? Math.max(0, Math.min(searchCurrent, matches.length - 1))
       : -1;
     const effects: Array<StateEffect<unknown>> = [
       setSearchMarks.of({ matches, current: active }),
     ];
-    const key = `${searchQuery}\u0000${active}`;
+    const key = `${searchQuery}\u0000${searchWholeWord ? "w" : ""}\u0000${active}`;
     if (active >= 0 && key !== lastSearchScroll.current) {
       effects.push(EditorView.scrollIntoView(matches[active].from, { y: "center" }));
     }
@@ -314,7 +315,7 @@ export function CodeEditor({
     view.dispatch({ effects });
     // The view is rebuilt when the theme or language flips; the marks have to
     // find the new one, which is why those two are listed too.
-  }, [value, searchQuery, searchCurrent, resolved, useLib]);
+  }, [value, searchQuery, searchWholeWord, searchCurrent, resolved, useLib]);
 
   return <div ref={hostRef} className="code-editor-cm" />;
 }

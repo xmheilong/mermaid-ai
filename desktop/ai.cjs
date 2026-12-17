@@ -484,4 +484,10 @@ function registerAiIpc(options) {
   });
 }
 
-module.exports = { registerAiIpc };
+/** Stop open host turns and any ACP CLI when the app is going away. */
+function disposeAiIpc() {
+  host?.dispose();
+  acp?.dispose();
+}
+
+module.exports = { registerAiIpc, disposeAiIpc };

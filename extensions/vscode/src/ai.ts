@@ -6,7 +6,9 @@ import {
   type AcpLike,
   type AiHostLike,
   type Call,
+  type HostInfoLike,
 } from "./aiCalls";
+import { insideCodeBuddy } from "./hostKind";
 
 /**
  * The extension host's side of Generate.
@@ -40,6 +42,7 @@ interface SharedHost {
     };
     command?(engine: AcpEngine): string | undefined;
     opencodeModel?(): string | undefined;
+    lockedFolder?(): string | undefined;
   }) => AcpLike & { dispose(): void };
 }
 
@@ -146,6 +149,7 @@ export function attachAi(
   const ctx = context;
   const folder = folderFor(document);
   const key = documentKey ?? (document ? document.toString() : "untitled");
+  const hostInfo: HostInfoLike = { insideCodeBuddy: insideCodeBuddy(vscode.env) };
   const acp = new (sharedHost().AcpHost)({
     folder: () => folder,
     document: () => key,
@@ -157,9 +161,16 @@ export function attachAi(
     },
     command: configured,
     opencodeModel,
+    ...(hostInfo.insideCodeBuddy ? { lockedFolder: () => folder } : {}),
   });
   const received = webview.onDidReceiveMessage((msg: Call) =>
-    answerCall(aiHost, msg, (message) => void webview.postMessage(message), acp),
+    answerCall(
+      aiHost,
+      msg,
+      (message) => void webview.postMessage(message),
+      acp,
+      () => hostInfo,
+    ),
   );
   return new vscode.Disposable(() => {
     received.dispose();

@@ -18,23 +18,30 @@ export class AiNotConfiguredError extends Error {
 
 /** One question about one document, as the chat a model reads. */
 export function buildExplainChat(request: AiRequest): ChatMessage[] {
-  return [
-    {
-      role: "system",
-      content: request.systemPrompt?.trim() || DEFAULT_SYSTEM_PROMPT,
-    },
-    {
-      role: "user",
-      content: [
-        `The open document is a ${request.kind}. It looks like this:`,
-        "",
-        request.code.trim() || "(the diagram is empty)",
-        "",
-        "Question:",
-        request.request,
-      ].join("\n"),
-    },
-  ];
+  const attach = request.attachDocument !== false;
+  // An omitted prompt keeps the built-in default for callers that do not
+  // pick a mode; an explicit blank one means the person cleared it and wants
+  // no system message sent at all.
+  const system =
+    request.systemPrompt === undefined
+      ? DEFAULT_SYSTEM_PROMPT
+      : request.systemPrompt.trim();
+  const messages: ChatMessage[] = [];
+  if (system) messages.push({ role: "system", content: system });
+  messages.push({
+    role: "user",
+    content: attach
+      ? [
+          `The open document is a ${request.kind}. It looks like this:`,
+          "",
+          request.code.trim() || "(the diagram is empty)",
+          "",
+          "Question:",
+          request.request,
+        ].join("\n")
+      : request.request,
+  });
+  return messages;
 }
 
 /**

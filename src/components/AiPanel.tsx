@@ -17,10 +17,17 @@ import {
   type AcpConversation,
   type AcpEngine,
   type AcpSessions,
+  type HostInfo,
 } from "../ai/hostBridge";
 import { useWorkspace } from "../workspace";
 import { suggestions } from "../ai/suggest";
-import { PROMPT_MODES, useAiPrompt, type PromptMode } from "../ai/prompt";
+import {
+  defaultRequestKey,
+  MODE_PLACEHOLDER_KEYS,
+  PROMPT_MODES,
+  useAiPrompt,
+  type PromptMode,
+} from "../ai/prompt";
 import { splitAnswer } from "../ai/answer";
 import { createDocFromCode } from "../documents";
 import { CanvasPreview } from "./CanvasPreview";
@@ -37,12 +44,12 @@ import {
   type ServerSettings,
 } from "../ai/server";
 import { remoteAdvice, serverAdvice } from "../ai/serverAdvice";
-import type { AiModel } from "../ai/types";
+import type { AiModel, AiTurn } from "../ai/types";
 import { useT } from "../i18n";
 
 const COMPOSER_STORAGE_KEY = "graph:ai-composer-height";
-/** The input box's own floor, about two lines plus its padding. */
-const MIN_COMPOSER_HEIGHT = 44;
+/** The input box's own floor: tall enough to show 现有图's full placeholder. */
+const MIN_COMPOSER_HEIGHT = 220;
 const MAX_COMPOSER_HEIGHT = 420;
 /** Some of the panel is kept for the conversation above the input. */
 const MIN_THREAD_HEIGHT = 120;
@@ -76,7 +83,7 @@ export function AiPanel() {
   const send = useGraphStore((s) => s.aiGenerate);
   const cancel = useGraphStore((s) => s.aiCancel);
   const clear = useGraphStore((s) => s.aiClear);
-  const engine = useAiEngine((s) => s.engine);
+  const storedEngine = useAiEngine((s) => s.engine);
   const setEngine = useAiEngine((s) => s.setEngine);
   const server = useAiEngine((s) => s.server);
   const remote = useAiEngine((s) => s.connections.find((c) => c.id === s.connectionId) ?? null);
@@ -88,6 +95,30 @@ export function AiPanel() {
   const request = useGraphStore((s) => s.aiDraft);
   const setRequest = useGraphStore((s) => s.setAiDraft);
   const t = useT();
+  // When Mermaid-AI itself runs inside CodeBuddy, Generate is pinned to
+  // CodeBuddy's own agent and the project open in this window: the engine
+  // picker is hidden and the host lists only that project's conversations.
+  const [hostInfo, setHostInfo] = useState<HostInfo | null>(null);
+  useEffect(() => {
+    let live = true;
+    const ai = hostAi();
+    if (!ai?.hostInfo) {
+      setHostInfo({ insideCodeBuddy: false });
+      return;
+    }
+    void ai.hostInfo().then(
+      (info) => live && setHostInfo(info),
+      () => live && setHostInfo({ insideCodeBuddy: false }),
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
+  const insideCodeBuddy = hostInfo?.insideCodeBuddy === true;
+  const engine: AiEngine = insideCodeBuddy ? "codebuddy" : storedEngine;
+  useEffect(() => {
+    if (insideCodeBuddy && storedEngine !== "codebuddy") setEngine("codebuddy");
+  }, [insideCodeBuddy, storedEngine, setEngine]);
   // Whether this window can borrow an agent over ACP. A property of the
   // window rather than of the diagram, but not a fixed one: the folder can be
   // opened in CodeBuddy while the panel is already up, so the answer is asked
@@ -101,6 +132,22 @@ export function AiPanel() {
     y: number;
     text: string;
   } | null>(null);
+  // The picture opened large inside the panel, beside the canvas it answers.
+  // Local component state: it is a look, not a place, and closing it leaves
+  // the conversation exactly where it was.
+  const [zoomed, setZoomed] = useState<{ code: string; label: string } | null>(null);
+  const zoomClose = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!zoomed) return;
+    zoomClose.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      setZoomed(null);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [zoomed]);
   useEffect(() => {
     setAcp(null);
     const ai = hostAi();
@@ -122,6 +169,10 @@ export function AiPanel() {
   // instead of carrying the previous diagram's conversation across.
   const workspace = useWorkspace((s) => s);
   const docKey = workspace.activeId ? conversationDocumentKey() : undefined;
+  // A zoomed preview belongs to the conversation it was opened from.
+  useEffect(() => {
+    setZoomed(null);
+  }, [docKey]);
   const [sessions, setSessions] = useState<AcpSessions | null>(null);
   const [choice, setChoice] = useState<string>("");
   const [listing, setListing] = useState(false);
@@ -135,7 +186,7 @@ export function AiPanel() {
       const listed = await ai.acpSessions(acpEngine, docKey);
       if (seq !== loadSeq.current) return;
       setSessions(listed);
-      setChoice(listed.choice ? (listed.choice.sessionId ?? "new") : "");
+      setChoice(listed.choice?.sessionId ?? "");
     } catch {
       // The line above the picker already says why nothing can answer.
     } finally {
@@ -153,9 +204,7 @@ export function AiPanel() {
   const conversations: AcpConversation[] =
     sessions?.projects.flatMap((project) => project.sessions) ?? [];
   const chosen =
-    choice === "" || choice === "new"
-      ? null
-      : (conversations.find((s) => s.sessionId === choice) ?? null);
+    choice === "" ? null : (conversations.find((s) => s.sessionId === choice) ?? null);
   // A conversation someone else is answering cannot take this turn: the CLI
   // would queue behind it or refuse, and either way the wrong thread would
   // look like it was picked.
@@ -190,10 +239,6 @@ export function AiPanel() {
     setChoice(value);
     const ai = hostAi();
     if (!ai?.acpChoose) return;
-    if (value === "new") {
-      void ai.acpChoose(value, acpEngine, docKey);
-      return;
-    }
     const project = sessions?.projects.find((p) =>
       p.sessions.some((s) => s.sessionId === value),
     );
@@ -395,13 +440,33 @@ export function AiPanel() {
     };
   }, [turns.length, working]);
 
+  // Only 现有图 can send with an empty composer (默认 审稿); 新图 and 问答 wait
+  // for the person's own words because an empty box cannot tell what they want.
+  const defaultRequest = defaultRequestKey(promptMode);
+  const canSend = ready && (request.trim() !== "" || defaultRequest !== undefined);
+  const notReadyHint = ready
+    ? undefined
+    : chosenRunning
+      ? t("ai.conversationBusy")
+      : onAcp
+        ? acp?.available === false
+          ? acpUnavailable()
+          : choice === ""
+            ? t("ai.conversationPickHint")
+            : acpUnavailable()
+        : onRemote
+          ? t("ai.remoteNeedsModel")
+          : t("ai.serverNeedsModel");
+
   const run = () => {
-    if (!request.trim() || !ready) return;
+    if (!canSend) return;
+    const text = request.trim() || (defaultRequest ? t(defaultRequest) : "");
+    if (!text) return;
     // The answer to this one belongs at the end of the conversation.
     following.current = true;
     // The document behind the request never changes hands here: the store
     // reads it at send time, so a follow-up edits the diagram on screen now.
-    void send(request);
+    void send(text);
     setRequest("");
   };
 
@@ -449,6 +514,11 @@ export function AiPanel() {
               ? t("ai.opencodeReady")
               : t("ai.codebuddyReady")
             : acpUnavailable()}
+        </p>
+      )}
+      {onAcp && acp?.available && sessions?.folderOpen === false && sessions.folder && (
+        <p className="ai-seed ai-seed--notice" role="status">
+          {t("ai.codebuddyOtherProject", { folder: sessions.folder })}
         </p>
       )}
 
@@ -542,10 +612,10 @@ export function AiPanel() {
                   {t("ai.generating")}
                 </p>
               )}
-              {/* The answer: its words, and the diagram it proposes — never
-                  applied, so the canvas is still the person's own. */}
+              {/* The answer: its words, and the diagrams it proposes — only
+                  the whole one can be applied, and only when the person says so. */}
               {(turn.state === "working" || turn.state === "done") && turn.answer && (
-                <AnswerBody text={turn.answer} />
+                <AnswerBody turn={turn} onZoom={setZoomed} />
               )}
               {turn.state === "error" && (
                 <p className="ai-error">
@@ -588,21 +658,8 @@ export function AiPanel() {
           rows={2}
           style={composerHeight === null ? undefined : { height: composerHeight }}
           value={request}
-          placeholder={
-            ready
-              ? t("ai.placeholder")
-              : chosenRunning
-                ? t("ai.conversationBusy")
-                : onAcp
-                  ? acp?.available === false
-                    ? acpUnavailable()
-                    : choice === ""
-                      ? t("ai.conversationPickHint")
-                      : acpUnavailable()
-                  : onRemote
-                    ? t("ai.remoteNeedsModel")
-                    : t("ai.serverNeedsModel")
-          }
+          placeholder={t(MODE_PLACEHOLDER_KEYS[promptMode])}
+          title={notReadyHint}
           disabled={working || !ready}
           onChange={(e) => setRequest(e.target.value)}
           onKeyDown={(e) => {
@@ -629,7 +686,7 @@ export function AiPanel() {
               </select>
             </label>
           </div>
-          {(engines.length > 1 || onBrowser) && (
+          {!insideCodeBuddy && (engines.length > 1 || onBrowser) && (
             <div className="ai-composer-engines">
               {engines.length > 1 && (
                 <label className="ai-model">
@@ -701,7 +758,6 @@ export function AiPanel() {
                       )}
                     </optgroup>
                   ))}
-                  <option value="new">{t("ai.conversationNew")}</option>
                 </select>
               </label>
               <button
@@ -731,7 +787,7 @@ export function AiPanel() {
                 type="button"
                 className="primary ai-send"
                 title={t("ai.sendHint")}
-                disabled={!request.trim() || !ready}
+                disabled={!canSend}
                 onClick={run}
               >
                 {t("ai.send")}
@@ -755,6 +811,28 @@ export function AiPanel() {
           }}
         />
       )}
+      {zoomed && (
+        <div
+          className="ai-preview-expanded"
+          role="dialog"
+          aria-label={t("ai.previewEnlarge", { part: zoomed.label })}
+        >
+          <div className="ai-preview-expanded-bar">
+            <span>{zoomed.label}</span>
+            <button
+              type="button"
+              className="editor-action"
+              ref={zoomClose}
+              onClick={() => setZoomed(null)}
+            >
+              {t("ai.previewClose")}
+            </button>
+          </div>
+          <div className="ai-preview-expanded-canvas">
+            <CanvasPreview code={zoomed.code} />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -767,38 +845,106 @@ export function AiPanel() {
  * explained before a request is ever sent.
  */
 /**
- * One answer: its words, and the document it suggests.
+ * One answer: its words, the local part it highlights for comparison, and the
+ * whole document it proposes.
  *
- * The suggestion is drawn with the same components as the editor's canvas, so
- * what is shown here is the picture the person would get — read-only, because
- * accepting it is their edit to make. The source sits above the picture: a
- * small diagram is easier to judge from its boxes, a large one from its lines.
+ * Both pictures are drawn with the editor's own components, so what is shown
+ * is the picture the person would get — read-only, because accepting it is
+ * their edit to make. Clicking a picture opens it large inside the panel,
+ * beside the canvas it would change. Only the whole document has an Apply
+ * button: pressing it replaces the drawing in one recorded edit, so undo still
+ * takes it back; the local picture is only ever a reference.
  */
-function AnswerBody({ text }: { text: string }) {
-  const { prose, code } = useMemo(() => splitAnswer(text), [text]);
-  // The picture is the suggestion, and opening it on the canvas is the one
-  // move that keeps it: its own new document, so the diagram it answers — and
-  // its tab — are left where they were. That document becomes the active one,
-  // so the next turn is asked about this drawing, not the first.
+function AnswerBody({
+  turn,
+  onZoom,
+}: {
+  turn: AiTurn;
+  onZoom: (preview: { code: string; label: string }) => void;
+}) {
+  const { prose, local, code } = useMemo(() => splitAnswer(turn.answer), [turn.answer]);
+  const apply = useGraphStore((s) => s.aiApply);
+  const t = useT();
+  const [whole, setWhole] = useState<{ code: string; ok: boolean } | null>(null);
+  const wholeReadable = whole?.code === code ? whole.ok : false;
+  const canApply = turn.state === "done" && !!code && wholeReadable;
+  // Opening the suggestion on the canvas is the one move that keeps it: its
+  // own new document, so the diagram it answers — and its tab — are left
+  // where they were. That document becomes the active one, so the next turn
+  // is asked about this drawing, not the first.
   const openOnCanvas = () => {
     if (code) void createDocFromCode(code);
   };
   return (
     <div className="ai-answer">
       {prose && <p className="ai-answer-prose">{prose}</p>}
+      {local && (
+        <div className="ai-answer-part ai-answer-part--local">
+          <p className="ai-answer-label">{t("ai.answerLocal")}</p>
+          <pre className="ai-answer-code">{local}</pre>
+          <div
+            className="ai-answer-preview"
+            role="button"
+            tabIndex={0}
+            title={t("ai.previewHint")}
+            aria-label={t("ai.previewEnlarge", { part: t("ai.answerLocal") })}
+            onClick={(event) => {
+              if ((event.target as HTMLElement).closest(".react-flow__controls")) return;
+              onZoom({ code: local, label: t("ai.answerLocal") });
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                onZoom({ code: local, label: t("ai.answerLocal") });
+              }
+            }}
+          >
+            <CanvasPreview code={local} doubleClickZoom={false} />
+          </div>
+        </div>
+      )}
       {code && (
-        <>
+        <div className="ai-answer-part ai-answer-part--whole">
+          <p className="ai-answer-label">{t("ai.answerGlobal")}</p>
           <pre className="ai-answer-code">{code}</pre>
           <div
             className="ai-answer-preview"
-            onDoubleClick={(event) => {
-              event.preventDefault();
-              openOnCanvas();
+            role="button"
+            tabIndex={0}
+            title={t("ai.previewHint")}
+            aria-label={t("ai.previewEnlarge", { part: t("ai.answerGlobal") })}
+            onClick={(event) => {
+              if ((event.target as HTMLElement).closest(".react-flow__controls")) return;
+              onZoom({ code, label: t("ai.answerGlobal") });
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                onZoom({ code, label: t("ai.answerGlobal") });
+              }
             }}
           >
-            <CanvasPreview code={code} doubleClickZoom={false} />
+            <CanvasPreview
+              code={code}
+              doubleClickZoom={false}
+              onStatus={(ok) => setWhole({ code, ok })}
+            />
           </div>
-        </>
+          <div className="ai-answer-actions">
+            <button
+              type="button"
+              className="primary ai-apply"
+              disabled={!canApply}
+              title={!wholeReadable ? t("ai.applyBroken") : t("ai.applyHint")}
+              onClick={() => void apply(turn.id)}
+            >
+              {t("ai.apply")}
+            </button>
+            <button type="button" className="editor-action" onClick={openOnCanvas}>
+              {t("ai.openAsNew")}
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );

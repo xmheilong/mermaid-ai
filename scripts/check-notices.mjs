@@ -11,6 +11,7 @@
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readProjectPackage, shippedDirectNames } from "./shipped.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const notices = readFileSync(join(root, "THIRD-PARTY-NOTICES.md"), "utf8");
@@ -24,15 +25,17 @@ try {
 }
 
 /**
- * Only direct production dependencies are checked by name.
+ * Only direct shipped dependencies are checked by name.
  *
  * The full tree is 178 packages; listing every transitive one by hand would
  * guarantee drift. The notices file documents what Mermaid-AI ships and depends
  * on directly, and `sbom.json` carries the complete tree for anyone who needs
- * it — that split is what the file itself states.
+ * it — that split is what the file itself states. Bundled front-end libraries
+ * are direct shipped dependencies too, even though they sit in
+ * devDependencies for electron-builder's sake.
  */
-const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
-const direct = Object.keys(pkg.dependencies ?? {});
+const pkg = readProjectPackage(root);
+const direct = shippedDirectNames(pkg);
 
 const missing = direct.filter((name) => !notices.includes(name));
 

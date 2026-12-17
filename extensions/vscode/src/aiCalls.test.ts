@@ -90,6 +90,30 @@ describe("answerCall", () => {
     });
   });
 
+  it("reports which host the page is in, when the host says", async () => {
+    const posted: unknown[] = [];
+    await answerCall(
+      () => ({}) as AiHostLike,
+      { type: "ai:call", callId: 1, method: "hostInfo", args: [] },
+      (m) => posted.push(m),
+      undefined,
+      () => ({ insideCodeBuddy: true }),
+    );
+    expect(posted).toEqual([
+      { type: "ai:result", callId: 1, ok: true, value: { insideCodeBuddy: true } },
+    ]);
+
+    posted.length = 0;
+    await answerCall(
+      () => ({}) as AiHostLike,
+      { type: "ai:call", callId: 2, method: "hostInfo", args: [] },
+      (m) => posted.push(m),
+    );
+    expect(posted).toEqual([
+      { type: "ai:result", callId: 2, ok: true, value: { insideCodeBuddy: false } },
+    ]);
+  });
+
   it("ignores messages that are not calls", async () => {
     const posted: unknown[] = [];
     await answerCall(

@@ -46,6 +46,14 @@ Or inside the editor you already have open:
 code --install-extension xmheilong.mermaid-ai
 ```
 
+Install the locally packaged extension (run from the repository root; build
+`extensions/vscode/mermaid-ai.vsix` with `npm run build` and `npm run package`
+inside `extensions/vscode`):
+
+```sh
+code --install-extension ./extensions/vscode/mermaid-ai.vsix --force
+```
+
 Mermaid-AI registers as an optional editor for `.mmd`, so the file stays VS Code's
 — its dirty dot, its undo, its save, its diff against `HEAD`. A
 ` ```mermaid ` block inside Markdown gets an **Open on canvas** action above the
@@ -359,7 +367,15 @@ access to the canvas is yours alone.
   the composer lists the conversations by project; the one you choose is
   remembered for this document, and you can also start a new one. Without a
   choice nothing is sent: the panel asks you to pick a conversation instead of
-  joining the newest idle thread.
+  joining the newest idle thread. When the request needs it, the agent may use
+  its tools to read workspace files, search, fetch links, and create or edit
+  files in the workspace (for example asking it to read `2.md` or write a note
+  in Q&A mode); the open diagram is still changed only by the person through
+  the conversation's Apply button. Deleting or moving files and running
+  terminal commands stay forbidden, and a permission card is granted only for
+  a read, write or edit tool kind; the grant is per tool call (`allow_once`),
+  so a later write in the same turn or a later turn asks again and is granted
+  again.
 - **One known OpenCode gap:** a turn sent over ACP is written into the chosen
   conversation — the agent sees it and can answer from it — but the OpenCode
   window does not display turns written by that other process, even after

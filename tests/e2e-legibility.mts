@@ -78,6 +78,42 @@ const FIXTURES = [
 const READ_AS: Record<string, string> = { "cloud-aws.drawio": "architecture" };
 
 /**
+ * A Chinese architecture flowchart with long node and edge labels.
+ *
+ * The Latin fixtures never exercised CJK wrapping or plates wider than the
+ * gaps ELK lays out; this is the shape a real Chinese document tends to take.
+ */
+const CJK_DIAGRAM = `flowchart RL
+  PC["本地电脑<br>部署两个 Worker / Github Action<br>（通过反代下载 CRX）"]
+  USER["使用者"]
+  TOOLS["插件目录站<br>清单（按评分/更新筛选） / 检索 / 下载按钮"]
+  CRXS["CRX 站<br>crx.olymshop.xyz<br>Worker 全量反代<br>部署CRX<br>Cron定时触发"]
+  BCAST["Github Action<br>由 CRXS Cron 触发：<br>两融播报服务<br>百度网盘派发离线任务<br>CRX 直链解析（海外 Runner）"]
+  FEISHU["飞书"]
+  BAIDU["百度网盘"]
+  STORE["Google 商店"]
+  HQ["行情源"]
+
+  USER -->|"检索/提需求"| TOOLS
+  USER -.->|"用户下载"| CRXS
+  TOOLS -->|"给用户下载链接"| USER
+  CRXS -->|"回源取 CRX（流式）"| STORE
+  PC -->|"部署插件展示网站 Worker"| TOOLS
+  PC -->|"部署 CRX 站 Worker（控制面）"| CRXS
+  CRXS -->|"流式返回 CRX 文件（不落盘）"| PC
+  PC -->|"部署Github Action"| BCAST
+  BCAST -->|"分享链接与提取码"| TOOLS
+  TOOLS -->|"待更新 CRX ID 列表（BCAST 据此拼 CRXS 链接）"| BCAST
+  HQ -->|"两融行情数据"| BCAST
+  BCAST -->|"每日播报"| FEISHU
+  BCAST -->|"给百度网盘派发离线上传任务（含 CRXS 链接）"| BAIDU
+  CRXS -.->|"百度离线上传CRX到百度网盘"| BAIDU
+  CRXS -->|"每日 01:45（北京）定时触发github action"| BCAST
+  TOOLS -->|"检索 crx 清单 / 抓取高评分插件的更新信息（用于筛选维护清单）"| STORE
+  BAIDU -.->|"用户下载"| USER
+`;
+
+/**
  * How much of that a reader would notice, in diagram units.
  *
  * This one is the test's own and not the code's: `spread.ts` has no opinion
@@ -117,14 +153,15 @@ interface Found {
   onStranger: string[];
   onNode: string[];
   onLabel: string[];
+  overflows: string[];
 }
 
-async function look(page: Page): Promise<Found> {
+async function look(page: Page, checkClipped = false): Promise<Found> {
   // The body is written without inner named functions on purpose: `tsx`
   // compiles one with esbuild's `keepNames`, which injects a `__name` helper
   // that does not exist in the page Playwright ships the body to.
   return page.evaluate(
-    ({ SAME_LINE, TOLERATED_RUN, HEAD_REACH, STRAIGHT_APPROACH }) => {
+    ({ SAME_LINE, TOLERATED_RUN, HEAD_REACH, STRAIGHT_APPROACH, checkClipped }) => {
       // Flow units, not screen: the paths are drawn in them, and the label
       // plates and boxes come back through the viewport transform.
       const vp = document.querySelector(".react-flow__viewport") as HTMLElement;
@@ -414,6 +451,46 @@ async function look(page: Page): Promise<Found> {
           if (w > 0 && h > 0 && w * h > 1) onLabel.push(`[${a.text}] over [${b.text}]`);
         }
 
+      // A node's own label has to stay inside its box. Text-only and unframed
+      // picture captions are allowed to run past a zero-size frame by design,
+      // and `.compact` tags trade a pixel for not breaking into single letters.
+      const overflows: string[] = [];
+      for (const hostNode of document.querySelectorAll(".react-flow__node")) {
+        if (hostNode.classList.contains("react-flow__node-group")) continue;
+        const shape = hostNode.querySelector(".shape-node");
+        if (!shape) continue;
+        if (
+          shape.classList.contains("text-only") ||
+          shape.classList.contains("bare") ||
+          shape.classList.contains("compact")
+        )
+          continue;
+        const label = shape.querySelector<HTMLElement>(".shape-label");
+        if (!label || label.classList.contains("with-image")) continue;
+        const box = hostNode.getBoundingClientRect();
+        const clipped =
+          checkClipped &&
+          (label.scrollWidth > label.clientWidth + 1 ||
+            label.scrollHeight > label.clientHeight + 1);
+        const style = getComputedStyle(label);
+        const clips = style.overflowX !== "visible" || style.overflowY !== "visible";
+        const range = document.createRange();
+        range.selectNodeContents(label);
+        const ink = range.getBoundingClientRect();
+        const outside =
+          !clips &&
+          ink.width > 0 &&
+          (ink.left < box.left - 1 ||
+            ink.right > box.right + 1 ||
+            ink.top < box.top - 1 ||
+            ink.bottom > box.bottom + 1);
+        if (clipped || outside) {
+          overflows.push(
+            `[${(hostNode as HTMLElement).dataset.id}] label does not fit its box`,
+          );
+        }
+      }
+
       return {
         edges: edges.length,
         labels: labels.length,
@@ -426,9 +503,10 @@ async function look(page: Page): Promise<Found> {
         onLabel,
         escaped,
         groupsOver,
+        overflows,
       };
     },
-    { SAME_LINE, TOLERATED_RUN, HEAD_REACH, STRAIGHT_APPROACH },
+    { SAME_LINE, TOLERATED_RUN, HEAD_REACH, STRAIGHT_APPROACH, checkClipped },
   );
 }
 
@@ -456,6 +534,11 @@ async function ready(page: Page) {
 const browser = await chromium.launch({ channel: CHANNEL, headless: true });
 try {
   const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
+  // The draw.io stencil library and remote pictures are fetched from the
+  // network; a stalled fetch can hold an import open for minutes on a machine
+  // with no route to GitHub. Legibility does not depend on those pictures, so
+  // fail them fast rather than letting the suite flake on the network.
+  await page.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/, (route) => route.abort());
   page.on("console", (msg) => {
     if (msg.type() === "error") console.error("[console]", msg.text());
   });
@@ -474,6 +557,27 @@ try {
     check("no label is over another label", found.onLabel);
     check("nothing is drawn outside the group it belongs to", found.escaped);
     check("no two unrelated groups overlap", found.groupsOver);
+    check("every node's label fits its box", found.overflows);
+  };
+
+  /**
+   * The post-arrangement check: label placement and containment only.
+   *
+   * Routing faults an arrangement already had (two lines sharing a lane, a
+   * head on a bend) are not what rearranging is being tested for here; a label
+   * that lands on a box, or a node box that clips its label, is.
+   */
+  const judgeRearranged = (name: string, found: Found) => {
+    totals.edges += found.edges;
+    totals.labels += found.labels;
+    console.log(`\n${name} — ${found.edges} connections, ${found.labels} labels`);
+    check("no arrowhead is hidden under a label", found.heads);
+    check("no label lies across a connection it does not name", found.onStranger);
+    check("no label is over a box", found.onNode);
+    check("no label is over another label", found.onLabel);
+    check("nothing is drawn outside the group it belongs to", found.escaped);
+    check("no two unrelated groups overlap", found.groupsOver);
+    check("every node's label fits its box", found.overflows);
   };
 
   for (const template of TEMPLATES) {
@@ -500,10 +604,10 @@ try {
     await page.waitForTimeout(2000);
     judge(name, await look(page));
 
-    // And again once Auto-layout has rearranged it. Only the containment is
-    // re-checked: rearranging moves every label and connection, so the rest
-    // would be measuring a different drawing, but a container that comes out
-    // the wrong size is a fault of the rearranging itself.
+    // And again once Auto-layout has rearranged it: the arrangement replaces
+    // the picture, so every legibility rule applies to the new one too — a
+    // label that lands on a box after rearranging is just as unreadable as
+    // one on the imported page.
     if ((await page.locator(".react-flow__node-group").count()) > 0) {
       // Every arrangement, not just the default: they are different algorithms
       // and only share the code that applies the result, which is where the
@@ -512,13 +616,24 @@ try {
         await page.getByRole("button", { name: "Auto-layout", exact: true }).click();
         await page.getByRole("button", { name: STYLE_LABEL[style], exact: true }).click();
         await page.waitForTimeout(3000);
-        const after = await look(page);
-        console.log(`
-${name}, rearranged — ${style}`);
-        check("nothing is drawn outside the group it belongs to", after.escaped);
-        check("no two unrelated groups overlap", after.groupsOver);
+        judgeRearranged(`${name}, rearranged — ${style}`, await look(page, true));
       }
     }
+  }
+
+  // A flowchart with long Chinese node labels and long Chinese edge labels —
+  // the everyday case Chinese documents are written in, where plates are wider
+  // than a node gap and may wrap differently from the Latin fixtures.
+  await page.goto(codeUrl(CJK_DIAGRAM));
+  await ready(page);
+  await page.waitForTimeout(800);
+  judge("cjk flowchart", await look(page, true));
+  for (const style of ["auto", ...LAYOUT_STYLES] as const) {
+    const label = style === "auto" ? "Automatic" : STYLE_LABEL[style];
+    await page.getByRole("button", { name: "Auto-layout", exact: true }).click();
+    await page.getByRole("button", { name: label, exact: true }).click();
+    await page.waitForTimeout(2500);
+    judgeRearranged(`cjk flowchart, rearranged — ${style}`, await look(page, true));
   }
 
   console.log(

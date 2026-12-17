@@ -1824,6 +1824,68 @@ body.resizing-code {
   border-radius: 8px;
   overflow: hidden;
   background: var(--panel);
+  cursor: zoom-in;
+}
+
+.ai-answer-preview:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.ai-answer-part {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ai-answer-label {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+
+.ai-answer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.ai-answer-actions .ai-apply:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* The picture opened large inside the panel, beside the canvas: it covers the
+   conversation until closed, and the panel itself does not move. */
+.ai-preview-expanded {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  background: var(--panel);
+}
+
+.ai-preview-expanded-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.ai-preview-expanded-canvas {
+  flex: 1;
+  min-height: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--panel);
 }
 
 /* Requests to start from, while nothing has been asked yet. */
@@ -2014,6 +2076,7 @@ body.resizing-code {
    no inline padding of its own, so the composer spans the sidebar's full
    width; the header, status and thread carry their own insets instead. */
 .ai-chat {
+  position: relative;
   overflow: hidden;
   gap: 6px;
   padding: 10px 0 0;
@@ -2385,6 +2448,15 @@ body.resizing-composer {
   color: var(--text-dim);
 }
 
+/* A live CodeBuddy window exists, but not for this document's folder: say so
+   instead of letting the person wonder why their project is missing. */
+.ai-seed--notice {
+  color: var(--danger);
+  border-inline-start: 3px solid var(--danger);
+  padding-inline-start: 8px;
+  overflow-wrap: anywhere;
+}
+
 .ai-turn {
   display: flex;
   flex-direction: column;
@@ -2477,7 +2549,8 @@ body.resizing-composer {
   width: 100%;
   box-sizing: border-box;
   flex: none;
-  min-height: 44px;
+  /* Matches MIN_COMPOSER_HEIGHT in AiPanel.tsx: tall enough for the full placeholder. */
+  min-height: 220px;
   max-height: 60vh;
   resize: none;
   border: none;

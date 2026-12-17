@@ -64,6 +64,7 @@ import {
   ARCH_ICON,
   BOXES,
   C4_HEAD,
+  COMPACT_SHAPE,
   ER_TYPE_MIN,
   FONTS,
   NOTE_LINE_HEIGHT,
@@ -183,6 +184,92 @@ function measureShape(
   // The box is the one the node was given, or the shape's own. The label has
   // no say in it.
   return { width: width ?? floor.width, height: floor.height };
+}
+
+/**
+ * Lines of a shape label as the browser lays them out at `maxWidth`.
+ *
+ * `wrapText` only breaks on whitespace, which leaves a long Chinese sentence
+ * or a URL as one over-wide line. The stylesheet also asks for
+ * `overflow-wrap: break-word` (and CJK breaks between characters by itself),
+ * so an over-wide word is split here the same way the browser splits it —
+ * otherwise auto-layout would reserve a box that is one line tall and as wide
+ * as the overflow.
+ */
+function shapeLabelLines(
+  text: string,
+  font: FontSpec,
+  maxWidth: number,
+  metrics: TextMetrics,
+): string[] {
+  const lines: string[] = [];
+  for (const raw of labelLines(text)) {
+    if (raw === "") {
+      lines.push("");
+      continue;
+    }
+    for (const line of wrapText(raw, font, maxWidth, metrics)) {
+      if (metrics.measure(line, font).width <= maxWidth || [...line].length <= 1) {
+        lines.push(line);
+        continue;
+      }
+      let current = "";
+      for (const ch of line) {
+        const next = current + ch;
+        if (current && metrics.measure(next, font).width > maxWidth) {
+          lines.push(current);
+          current = ch;
+        } else {
+          current = next;
+        }
+      }
+      if (current !== "") lines.push(current);
+    }
+  }
+  return lines;
+}
+
+/**
+ * The smallest flowchart shape box that holds its label, never shrinking the
+ * box it was given.
+ *
+ * `measureNode` deliberately answers with the author's fixed size — the
+ * canvas draws a sized shape at that width/height and clips anything longer.
+ * That is right for a hand-sized box and wrong after auto-layout, which would
+ * otherwise hand ELK a box the text cannot fit in, and then leave the text
+ * spilling out of it. Auto-layout calls this to grow the box to its content
+ * where needed.
+ */
+export function fitShapeSize(
+  data: ShapeNodeData,
+  metrics: TextMetrics = textMetrics(),
+  width?: number,
+  height?: number,
+): { width: number; height: number } {
+  const floor = defaultSize(data.shape);
+  const boxW = width ?? floor.width;
+  const boxH = height ?? floor.height;
+  // Pictures have their own fitted layout, and tiny draw.io tags deliberately
+  // give up padding and wrap rules (`.compact`); leave both as they are.
+  if (data.img) return { width: boxW, height: boxH };
+  if (width !== undefined && (boxW < COMPACT_SHAPE.width || boxH < COMPACT_SHAPE.height)) {
+    return { width: boxW, height: boxH };
+  }
+
+  const font = face(labelSize(data.styles));
+  const inner = Math.max(1, boxW - BOXES.shape.padX);
+  const lines = shapeLabelLines(data.label, font, inner, metrics);
+  let widest = 0;
+  let contentHeight = 0;
+  for (const line of lines) {
+    const size = metrics.measure(line, font);
+    widest = Math.max(widest, size.width);
+    contentHeight += size.height;
+  }
+  return {
+    width: Math.max(boxW, Math.ceil(widest + BOXES.shape.padX)),
+    height: Math.max(boxH, Math.ceil(contentHeight + BOXES.shape.padY)),
+  };
 }
 
 /** An ER entity: a title, then one row per attribute. */

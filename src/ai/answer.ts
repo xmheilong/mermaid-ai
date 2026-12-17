@@ -1,10 +1,12 @@
 /**
- * An answer, split into the part that is read and the part that is drawn.
+ * An answer, split into the part that is read and the diagrams it is drawn with.
  *
- * A read turn answers in prose, and may end with one fenced ```mermaid block
- * proposing a different shape. The panel shows the prose as words, and the
- * block as both its source and a read-only picture. Nothing here is applied —
- * the split exists only so the panel knows which part goes where.
+ * A read turn answers in prose, and may carry two fenced ```mermaid blocks:
+ * first a local block — only the part the change touches, for reference — and
+ * last the whole document it proposes. The panel shows both as source and a
+ * read-only picture; only the whole block can be applied, and only when the
+ * person clicks Apply. Nothing here applies anything — the split exists only
+ * so the panel knows which part goes where.
  */
 
 /** A fenced block, however the model labels or indents it. */
@@ -19,32 +21,48 @@ const HEADER =
   /^\s*(?:flowchart|graph|sequenceDiagram|classDiagram|stateDiagram(?:-v2)?|erDiagram|C4\w*|architecture-beta|requirementDiagram|gantt|pie|mindmap|timeline|journey|quadrantChart|gitGraph|sankey-beta|xychart-beta|block-beta|packet-beta)\b/;
 
 export interface AnswerParts {
-  /** Everything that is not the diagram: the answer itself. */
+  /** Everything that is not a diagram: the answer itself. */
   prose: string;
-  /** The proposed document, when the answer contains one. */
+  /** The affected part, when the answer shows one beside the whole — reference only. */
+  local: string | null;
+  /** The proposed document — the only part that can be applied. */
   code: string | null;
 }
 
+interface MermaidBlock {
+  start: number;
+  end: number;
+  body: string;
+}
+
 export function splitAnswer(answer: string): AnswerParts {
-  const blocks = [...answer.matchAll(FENCE)];
-  // The last block is the one worth drawing: a model that thinks aloud first
-  // may show an intermediate draft, and the answer is what comes last.
-  const mermaid = [...blocks].reverse().find((block) => {
-    const language = (block[2] ?? "").toLowerCase();
-    const body = block[3] ?? "";
-    return (
-      (language === "mermaid" || language === "mmd" || language === "") && HEADER.test(body)
-    );
-  });
-  if (mermaid) {
-    const start = mermaid.index ?? 0;
-    const end = start + mermaid[0].length;
-    const prose = tidy(`${answer.slice(0, start)}\n${answer.slice(end)}`);
-    return { prose, code: (mermaid[3] ?? "").trim() };
+  const blocks: MermaidBlock[] = [];
+  for (const match of answer.matchAll(FENCE)) {
+    const language = (match[2] ?? "").toLowerCase();
+    const raw = match[3] ?? "";
+    if ((language === "mermaid" || language === "mmd" || language === "") && HEADER.test(raw)) {
+      const start = match.index ?? 0;
+      blocks.push({ start, end: start + match[0].length, body: raw.trim() });
+    }
+  }
+  // The last block is the answer: a model that thinks aloud first may show an
+  // intermediate draft, and the whole document it proposes is what comes last.
+  // With a block before it, that one is the local reference it put first.
+  const whole = blocks.at(-1);
+  if (whole) {
+    const local = blocks.length >= 2 ? blocks[blocks.length - 2] : undefined;
+    const drawn = local ? [local, whole] : [whole];
+    // Remove the blocks that were taken out, back to front so earlier indexes
+    // still line up, and keep any other block in the prose.
+    let text = answer;
+    for (const block of [...drawn].sort((a, b) => b.start - a.start)) {
+      text = text.slice(0, block.start) + text.slice(block.end);
+    }
+    return { prose: tidy(text), local: local?.body ?? null, code: whole.body };
   }
   // No fence, but the whole answer is a document: show it as one.
-  if (HEADER.test(answer)) return { prose: "", code: answer.trim() };
-  return { prose: tidy(answer), code: null };
+  if (HEADER.test(answer)) return { prose: "", local: null, code: answer.trim() };
+  return { prose: tidy(answer), local: null, code: null };
 }
 
 function tidy(text: string): string {

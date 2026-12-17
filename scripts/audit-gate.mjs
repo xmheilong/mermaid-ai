@@ -9,7 +9,11 @@
  *
  * So this narrows the gate and makes the exceptions explicit:
  *
- *   - production dependencies only (`--omit=dev`)
+ *   - shipped dependencies only: the closure of `dependencies` plus
+ *     `shippedDependencies`, resolved through package-lock.json. Bundled
+ *     front-end libraries sit in devDependencies so electron-builder does not
+ *     pack node_modules, so `npm audit --omit=dev` alone would only see fflate
+ *     — the full audit runs and the report is filtered to packages in dist/.
  *   - fails on **high** and **critical**; anything lower is printed and passes
  *   - an advisory may be accepted in `audit-allow.json`, but only with a
  *     written reason and an expiry date. Expired entries fail — an exception
@@ -24,6 +28,7 @@ import { execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readLockfile, readProjectPackage, shippedPackagePaths } from "./shipped.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const BLOCKING = new Set(["high", "critical"]);
@@ -35,8 +40,8 @@ const BLOCKING = new Set(["high", "critical"]);
  * with nothing interpolated into it.
  */
 function runAudit() {
-  const cmd = "npm audit --json --omit=dev";
-  const options = { cwd: root, encoding: "utf8", maxBuffer: 32 * 1024 * 1024 };
+  const cmd = "npm audit --json";
+  const options = { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 };
   try {
     return execSync(cmd, options);
   } catch (err) {
@@ -53,6 +58,17 @@ try {
   process.exit(1);
 }
 
+const shipped = shippedPackagePaths(readProjectPackage(root), readLockfile(root));
+
+/**
+ * Keep only vulnerabilities that reach a shipped package. `nodes` are lockfile
+ * paths such as `node_modules/foo` or a nested copy; the same advisory can be
+ * present in development-only copies too, which are not part of the gate.
+ */
+const vulnerabilities = Object.values(report.vulnerabilities ?? {}).filter((vuln) =>
+  (vuln.nodes ?? []).some((node) => shipped.has(node)),
+);
+
 /**
  * Flatten to one row per advisory. npm nests them: a package's `via` holds
  * either advisory objects (the package is the source) or the names of other
@@ -60,7 +76,7 @@ try {
  * the downstream entries are the same advisory reported again.
  */
 const advisories = new Map();
-for (const vuln of Object.values(report.vulnerabilities ?? {})) {
+for (const vuln of vulnerabilities) {
   for (const via of vuln.via ?? []) {
     if (typeof via !== "object") continue;
     const id = via.url?.match(/GHSA-[\w-]+/)?.[0] ?? `npm-${via.source}`;
@@ -117,12 +133,15 @@ for (const a of [...advisories.values()].sort((x, y) => x.id.localeCompare(y.id)
 
 const describe = (a) => `  ${a.severity.padEnd(8)} ${a.id}  ${a.package}@${a.range}`;
 
-const counts = report.metadata?.vulnerabilities ?? {};
+const counts = { critical: 0, high: 0, moderate: 0, low: 0, info: 0 };
+for (const vuln of vulnerabilities) {
+  if (vuln.severity in counts) counts[vuln.severity]++;
+}
 console.log(
-  `Production dependencies: ${report.metadata?.dependencies?.prod ?? "?"} packages, ` +
-    `${counts.total ?? 0} advisory/ies ` +
-    `(${counts.critical ?? 0} critical, ${counts.high ?? 0} high, ` +
-    `${counts.moderate ?? 0} moderate, ${counts.low ?? 0} low).`,
+  `Shipped dependencies: ${shipped.size} packages, ` +
+    `${vulnerabilities.length} advisory/ies ` +
+    `(${counts.critical} critical, ${counts.high} high, ` +
+    `${counts.moderate} moderate, ${counts.low} low).`,
 );
 
 if (informational.length > 0) {
@@ -142,7 +161,7 @@ if (accepted.length > 0) {
 }
 
 if (blocking.length > 0) {
-  console.error(`\n${blocking.length} blocking advisory/ies in production dependencies:`);
+  console.error(`\n${blocking.length} blocking advisory/ies in shipped dependencies:`);
   for (const a of blocking) {
     console.error(describe(a));
     console.error(`           ${a.title}`);

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ConnectionMode,
   ReactFlow,
@@ -142,6 +142,7 @@ function Flow({
 export function CanvasPreview({
   code,
   doubleClickZoom = true,
+  onStatus,
 }: {
   code: string;
   /**
@@ -150,8 +151,18 @@ export function CanvasPreview({
    * the canvas with it — so React Flow does not swallow it as a zoom.
    */
   doubleClickZoom?: boolean;
+  /**
+   * Told once the code has been read: `true` when it parses (and can be laid
+   * out), `false` when it would not draw — so a caller can hold back an Apply
+   * button for a block that is broken. Sequence diagrams count as readable.
+   */
+  onStatus?: (ok: boolean) => void;
 }) {
   const t = useT();
+  const status = useRef(onStatus);
+  useEffect(() => {
+    status.current = onStatus;
+  });
   // Keyed by the code they were built from, so a change shows the spinner
   // again without the effect having to reset state on the way in.
   const [graph, setGraph] = useState<{
@@ -174,7 +185,10 @@ export function CanvasPreview({
         // participant in a column with nothing between them, so the preview
         // says so and points at the rendering that can show it.
         if (parsed.kind === "sequence") {
-          if (alive) setGraph({ code, kind: "sequence", nodes: [], edges: [] });
+          if (alive) {
+            setGraph({ code, kind: "sequence", nodes: [], edges: [] });
+            status.current?.(true);
+          }
           return;
         }
         // The same order the editor uses: positions out of the document when
@@ -214,10 +228,15 @@ export function CanvasPreview({
           parsed.kind,
           withDerivedPoints(looked.edges, stored ? undefined : derived?.edgePoints),
         );
-        if (alive) setGraph({ code, kind: parsed.kind, nodes: looked.nodes, edges });
+        if (alive) {
+          setGraph({ code, kind: parsed.kind, nodes: looked.nodes, edges });
+          status.current?.(true);
+        }
       } catch (err) {
-        if (alive)
+        if (alive) {
           setError({ code, message: err instanceof Error ? err.message : String(err) });
+          status.current?.(false);
+        }
       }
     })();
 

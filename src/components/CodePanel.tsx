@@ -34,12 +34,16 @@ function CodeSearchBox() {
   const query = useCodeSearch((s) => s.query);
   const replacement = useCodeSearch((s) => s.replacement);
   const replaceOpen = useCodeSearch((s) => s.replaceOpen);
+  const wholeWord = useCodeSearch((s) => s.wholeWord);
   const current = useCodeSearch((s) => s.current);
   const focusSeq = useCodeSearch((s) => s.focusSeq);
   const code = useGraphStore((s) => s.code);
   const t = useT();
   const inputRef = useRef<HTMLInputElement>(null);
-  const matches = useMemo(() => findMatches(code, query), [code, query]);
+  const matches = useMemo(
+    () => findMatches(code, query, wholeWord),
+    [code, query, wholeWord],
+  );
   const activeIndex = matches.length ? Math.max(0, Math.min(current, matches.length - 1)) : -1;
 
   useEffect(() => {
@@ -103,6 +107,16 @@ function CodeSearchBox() {
         onClick={() => step(1)}
       >
         <span aria-hidden="true">↓</span>
+      </button>
+      <button
+        type="button"
+        className={`editor-action editor-search-toggle${wholeWord ? " active" : ""}`}
+        title={t("editor.wholeWord")}
+        aria-label={t("editor.wholeWord")}
+        aria-pressed={wholeWord}
+        onClick={() => useCodeSearch.getState().setWholeWord(!wholeWord)}
+      >
+        <span aria-hidden="true">ab</span>
       </button>
       <button
         type="button"

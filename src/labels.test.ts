@@ -92,11 +92,17 @@ describe("placing labels", () => {
     expect(two.get("e2")!.at).toEqual(one.get("e2")!.at);
   });
 
-  it("never moves a label the user has dragged", () => {
+  it("keeps a dragged label where the user put it when the spot is clear", () => {
+    const out = placeLabels([edge("e1", "hello", p(0, 5))], new Map([["e1", straight]]), []);
+    expect(out.get("e1")!.at).toEqual({ x: 200, y: 5 });
+  });
+
+  it("moves a dragged label off a box the layout has put under it", () => {
+    // An offset dragged for an older arrangement can land on a node once the
+    // boxes move; leaving it there would hide the node's own words.
     const box: Rect = { x: 170, y: -20, w: 60, h: 40 };
     const out = placeLabels([edge("e1", "hello", p(0, 5))], new Map([["e1", straight]]), [box]);
-    // Straight through the obstacle, because that is where it was put.
-    expect(out.get("e1")!.at).toEqual({ x: 200, y: 5 });
+    expect(hits(out.get("e1")!.box, box)).toBe(false);
   });
 
   it("makes the others avoid it", () => {

@@ -168,12 +168,15 @@ check(
 );
 const emptyComposer = page.locator(".ai-composer textarea");
 check(
-  "the composer asks for a conversation before sending",
+  "the composer asks for a conversation before sending and keeps the fixed mode placeholder",
   (await emptyComposer.isDisabled()) &&
     /Choose a conversation below before sending/.test(
-      (await emptyComposer.getAttribute("placeholder")) ?? "",
+      (await emptyComposer.getAttribute("title")) ?? "",
+    ) &&
+    ((await emptyComposer.getAttribute("placeholder")) ?? "").startsWith(
+      "Current diagram mode:",
     ),
-  `${await emptyComposer.isDisabled()} / ${await emptyComposer.getAttribute("placeholder")}`,
+  `${await emptyComposer.isDisabled()} / ${await emptyComposer.getAttribute("placeholder")} / ${await emptyComposer.getAttribute("title")}`,
 );
 
 await picker.selectOption("existing");

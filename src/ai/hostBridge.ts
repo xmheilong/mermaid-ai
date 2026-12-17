@@ -38,6 +38,10 @@ export interface AcpSessions {
   projects: AcpProject[];
   /** Null means no conversation is chosen yet; the panel asks the person to pick one. */
   choice: { folder: string; sessionId?: string } | null;
+  /** The folder this document belongs to. */
+  folder?: string;
+  /** False when no CodeBuddy window has that folder open. */
+  folderOpen?: boolean;
 }
 
 /** "new" starts a fresh conversation on the next turn; an object names an existing one. */
@@ -46,7 +50,19 @@ export type AcpChoice = "new" | { folder: string; sessionId: string };
 /** The agents the extension can borrow, all over ACP. */
 export type AcpEngine = "codebuddy" | "opencode";
 
+/** Which editor or app is hosting this page, for the choices it constrains. */
+export interface HostInfo {
+  /**
+   * True when the page runs inside CodeBuddy itself. The Generate panel then
+   * stays on CodeBuddy's own agent and the current project: no engine picker,
+   * no other project's conversations.
+   */
+  insideCodeBuddy: boolean;
+}
+
 export interface HostAi {
+  /** Which host this page is in, when the host can say. */
+  hostInfo?(): Promise<HostInfo>;
   /** The connections, vaults among them, and the page's language for the host's own questions. */
   setConnections(list: Connection[], locale: string): Promise<void>;
   setSecret(id: string, field: string, value: string | null): Promise<void>;
@@ -158,6 +174,7 @@ function overWebview(vscode: { postMessage(message: unknown): void }): HostAi {
     });
 
   return {
+    hostInfo: () => call("hostInfo", []),
     setConnections: (list, locale) => call("setConnections", [list, locale]),
     setSecret: (id, field, value) => call("setSecret", [id, field, value]),
     secretFields: (id) => call("secretFields", [id]),

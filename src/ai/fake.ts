@@ -217,6 +217,17 @@ export const fakeCodeFor = (turn: string): string => {
   return editDiagram(document, request);
 };
 
+/** The small local diagram the fake shows first: only the part its edit touched. */
+function localOf(whole: string): string {
+  const lines = whole.trimEnd().split("\n");
+  const head = lines[0] ?? "";
+  const body = lines.slice(1).filter((line) => line.trim());
+  if (body.length <= 1) return whole;
+  const changed = body[body.length - 1];
+  const anchor = body.find((line) => line !== changed);
+  return anchor ? `${head}\n${anchor}\n${changed}` : whole;
+}
+
 function abortSignalError(): DOMException {
   return new DOMException("Generation cancelled", "AbortError");
 }
@@ -226,10 +237,12 @@ export const fakeProvider: AiProvider = {
   available: () => true,
   async generate(chat: ChatMessage[], options?: GenerateOptions): Promise<string> {
     const turn = chat[chat.length - 1]?.content ?? "";
-    // The shape a read turn answers in: a sentence, then the document it
-    // proposes. Nothing applies it, so the panel shows both — and the stub
-    // build exercises exactly that split.
-    const answer = `Here is the shape that request describes.\n\n\`\`\`mermaid\n${fakeCodeFor(turn)}\n\`\`\``;
+    // The shape a read turn answers in: a sentence, then the local part and
+    // the whole document it proposes. Both are shown, only the whole can be
+    // applied, and nothing applies itself — the stub build exercises that split.
+    const whole = fakeCodeFor(turn);
+    const local = localOf(whole);
+    const answer = `Here is the shape that request describes.\n\n\`\`\`mermaid\n${local}\n\`\`\`\n\n\`\`\`mermaid\n${whole}\n\`\`\``;
     let sent = "";
     for (let i = 0; i < answer.length; i += 3) {
       if (options?.signal?.aborted) throw abortSignalError();

@@ -5,6 +5,7 @@ import { en } from "../i18n/en";
 import { useLayoutStore } from "../layoutStore";
 import { useGraphStore } from "../store";
 import { CodePanel } from "./CodePanel";
+import { useCodeSearch } from "./codeSearch";
 
 // CodeMirror wants a real layout to mount into.
 vi.mock("./CodeEditor", () => ({ CodeEditor: () => <div data-testid="editor" /> }));
@@ -17,6 +18,13 @@ afterEach(cleanup);
 
 beforeEach(() => {
   useLayoutStore.setState({ codeOpen: true, codeHeight: null });
+  useCodeSearch.setState({
+    query: "",
+    replacement: "",
+    replaceOpen: false,
+    wholeWord: false,
+    current: 0,
+  });
 });
 
 /**
@@ -75,6 +83,16 @@ describe("the expanded preview", () => {
 });
 
 describe("the editor bar", () => {
+  it("has a whole-word search toggle", async () => {
+    const user = userEvent.setup();
+    render(<CodePanel />);
+    const toggle = screen.getByRole("button", { name: en["editor.wholeWord"] });
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    await user.click(toggle);
+    expect(useCodeSearch.getState().wholeWord).toBe(true);
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+  });
+
   it("has a Check button that asks the store to check the code", async () => {
     const original = useGraphStore.getState().checkCode;
     const checkCode = vi.fn(async () => {});

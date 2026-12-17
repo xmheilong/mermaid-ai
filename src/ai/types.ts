@@ -52,6 +52,8 @@ export interface AiRequest {
   model: AiModel;
   /** The system prompt to ask with; the built-in one when absent or blank. */
   systemPrompt?: string;
+  /** Whether the open document is part of this turn; true when omitted. */
+  attachDocument?: boolean;
 }
 
 export interface GenerateOptions {
@@ -82,10 +84,11 @@ export interface AiTurn {
   /**
    * The answer as it streams, or the finished one.
    *
-   * It is prose about the diagram and may end with one fenced mermaid block
-   * proposing a change. That block is shown beside the canvas, with its
-   * source and a read-only picture — never applied. The person decides
-   * whether the drawing changes, so a turn has no way back to offer.
+   * It is prose about the diagram and may carry two fenced mermaid blocks:
+   * first a local one (the affected part, for reference only) and last the
+   * whole proposed document. Both are shown read-only; the whole one has an
+   * Apply button that only the person can press — nothing is applied by the
+   * answer itself.
    */
   answer: string;
   /** Why the turn stopped, when it stopped in error. */

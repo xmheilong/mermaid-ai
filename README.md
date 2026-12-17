@@ -42,6 +42,13 @@ npx mermaid-ai diagram.mmd     # …并载入一张已有的图
 code --install-extension xmheilong.mermaid-ai
 ```
 
+安装本地打包的扩展（在仓库根目录执行，`extensions/vscode/mermaid-ai.vsix` 由
+`npm run build` + `extensions/vscode` 下的 `npm run package` 生成）：
+
+```sh
+code --install-extension ./extensions/vscode/mermaid-ai.vsix --force
+```
+
 Mermaid-AI 注册为 `.mmd` 的可选编辑器，文件仍归 VS Code 管——它的脏点、撤销、保存、
 与 `HEAD` 的 diff 都不变。Markdown 里的 ` ```mermaid ` 代码块上方会出现
 **Open on canvas** 按钮——Mermaid 图大多住在 Markdown 里：图就地在画布上编辑，
@@ -283,7 +290,11 @@ Mermaid-AI 不自带模型也不运营服务，Generate 用你自己选的：
 - 桌面应用或 VS Code 里把引擎选成 **CodeBuddy 会话**或 **OpenCode 会话**：一轮把当前的 Mermaid
   源码交给那个 agent，回答回到对话里——说明，加上它建议的那张图（只读预览）。代码块
   你可以自己复制、自己改。 面板里的对话列表按项目分组，选中的那条会记在这张图上；也可以新开一条。没选对话时不会
-  发送，面板会先提醒你选一条。
+  发送，面板会先提醒你选一条。需要时 agent 可以用工具读工作区文件、搜索、抓取链接和创建或
+  编辑工作区文件（比如在问答模式里让它“读一下 2.md”或写一个说明文件）；当前讨论的图仍只由
+  你通过对话里的“应用”按钮改动，删除、移动文件和执行终端命令仍然禁止，权限卡只放行
+  读/写/编辑类工具；`allow_once` 只针对单次工具调用，同一轮或之后对话里再写文件会重新
+  请求并再次放行。
 - **OpenCode 的已知差异**：通过 ACP 发的一轮会写进你选中的对话（agent 看得到，也能
   据此回答），但 OpenCode 窗口不显示外部进程写入的轮次，关掉再打开这条对话也一样。
   CodeBuddy 没有这个缺口。画布面板里的回答不受影响。

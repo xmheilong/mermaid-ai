@@ -2,7 +2,8 @@ import type { ElkNode } from "elkjs/lib/elk-api";
 import type ELKType from "elkjs/lib/elk-api";
 import type { AnyNode, DiagramKind, Direction, FlowEdge } from "../model/types";
 import { isGroup } from "../model/types";
-import { measureNode } from "../measureNode";
+import { fitShapeSize, measureNode } from "../measureNode";
+import { labelTextOf, plateSize } from "../labels";
 import type { PositionMap } from "../model/positions";
 import { betterScore, layoutScore, placedNodes, type Score } from "./choose";
 
@@ -281,6 +282,12 @@ const SPACING: Record<string, string> = {
   "elk.spacing.edgeEdge": "20",
   "elk.layered.spacing.edgeNodeBetweenLayers": "20",
   "elk.layered.spacing.edgeEdgeBetweenLayers": "20",
+  // Label plates are opaque and much larger than a line. Giving ELK their
+  // measured size (below) makes it reserve room for them between nodes; these
+  // keep a little air between a plate and the nodes and plates around it.
+  "elk.spacing.edgeLabel": "10",
+  "elk.spacing.labelLabel": "10",
+  "elk.spacing.labelNode": "10",
 };
 
 const ELK_DIRECTION: Record<Direction, string> = {
@@ -384,6 +391,12 @@ export async function autoLayout(
     nodes.some((n) => isGroup(n) && (childrenOf.get(n.id) ?? []).some(isGroup));
   const opts = nested ? NESTED_LAYERED : ELK_OPTIONS[style];
 
+  /**
+   * Sizes a leaf had to grow to during this pass, so the caller can write them
+   * back onto the node instead of only reserving the room in ELK.
+   */
+  const grown = new Map<string, { w: number; h: number }>();
+
   const toElk = (n: AnyNode): ElkNode => {
     if (isGroup(n)) {
       const children = childrenOf.get(n.id) ?? [];
@@ -402,15 +415,52 @@ export async function autoLayout(
     // This is the site where sizes decide the picture: ELK reserves exactly the
     // room it is told to, so a number that is wrong here is a diagram that is
     // wrong everywhere.
-    const stated = n.measured?.width ?? n.width;
-    const size = measureNode(n, undefined, stated);
+    const rawW = n.style?.width ?? n.measured?.width ?? n.width;
+    const rawH = n.style?.height ?? n.measured?.height ?? n.height;
+    const statedW = rawW === undefined ? undefined : Number(rawW);
+    const statedH = rawH === undefined ? undefined : Number(rawH);
+    const size = measureNode(n, undefined, statedW);
+    const baseW = statedW ?? size.width;
+    const baseH = statedH ?? size.height;
+    let width = baseW;
+    let height = baseH;
+    // A shape box that already clips its label is handed to ELK at its drawn
+    // size and the label spills out of it; grow it to the size its text needs.
+    // Shrinking is never done, so a box somebody made larger stays larger.
+    if (n.type === "shape") {
+      const fitted = fitShapeSize(n.data, undefined, baseW, baseH);
+      width = fitted.width;
+      height = fitted.height;
+      if (width !== baseW || height !== baseH) grown.set(n.id, { w: width, h: height });
+    }
     return {
       id: n.id,
-      width: stated ?? size.width,
-      height: n.measured?.height ?? n.height ?? size.height,
+      width,
+      height,
       ...(nested && n.parentId
         ? { layoutOptions: { "elk.priority": String(1000 - (order.get(n.id) ?? 0)) } }
         : {}),
+    };
+  };
+
+  /** An edge with its label's dimensions, when it has one. */
+  const toElkEdge = (e: FlowEdge, i: number) => {
+    const id = e.id || `e${i}`;
+    const text = labelTextOf(e);
+    if (!text) return { id, sources: [e.source], targets: [e.target] };
+    const plate = plateSize(text);
+    return {
+      id,
+      sources: [e.source],
+      targets: [e.target],
+      labels: [
+        {
+          id: `${id}-label`,
+          text,
+          width: Math.ceil(plate.w),
+          height: Math.ceil(plate.h),
+        },
+      ],
     };
   };
 
@@ -423,11 +473,7 @@ export async function autoLayout(
       ...opts.root(top.some(isGroup)),
     },
     children: top.map(toElk),
-    edges: edges.map((e, i) => ({
-      id: e.id || `e${i}`,
-      sources: [e.source],
-      targets: [e.target],
-    })),
+    edges: edges.map(toElkEdge),
   };
 
   // The flat layered arrangement routes every connection as well as placing
@@ -456,10 +502,13 @@ export async function autoLayout(
   const positions: PositionMap = {};
   const collect = (elkNode: ElkNode, isRoot: boolean) => {
     if (!isRoot) {
+      const groupSize = elkNode.children?.length
+        ? { w: elkNode.width ?? 0, h: elkNode.height ?? 0 }
+        : grown.get(elkNode.id);
       positions[elkNode.id] = {
         x: elkNode.x ?? 0,
         y: elkNode.y ?? 0,
-        ...(elkNode.children?.length ? { w: elkNode.width ?? 0, h: elkNode.height ?? 0 } : {}),
+        ...(groupSize ? { w: groupSize.w, h: groupSize.h } : {}),
       };
     }
     for (const c of elkNode.children ?? []) collect(c, false);

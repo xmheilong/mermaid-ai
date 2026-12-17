@@ -29,7 +29,8 @@ import type {
   StateNode,
 } from "./model/types";
 import { DEFAULT_AI_MODEL, type AiModel, type AiTurn } from "./ai/types";
-import { useAiPrompt } from "./ai/prompt";
+import { splitAnswer } from "./ai/answer";
+import { modeAttachesDiagram, useAiPrompt } from "./ai/prompt";
 import type { LocalStatus } from "./ai/transformers";
 
 /**
@@ -491,15 +492,14 @@ export interface GraphState {
    * document.
    */
   aiGenerate: (request: string) => Promise<void>;
+  /**
+   * Apply the whole-document suggestion of a done turn to the document on
+   * screen, as the person's own edit. Recorded in undo history, so plain undo
+   * puts the drawing back as it was before the answer.
+   */
+  aiApply: (turnId: string) => Promise<void>;
   /** Stop the running generation; the half-drawn turn disappears. */
   aiCancel: () => void;
-  /**
-   * Put the diagram back as it stood before this turn's answer landed.
-   *
-   * An answer applies itself now, so the way back has to name its turn: plain
-   * undo serves the most recent change, but not the one three exchanges ago
-   * that the reader has only just decided against.
-   */
   /** Ask the canvas to fit the drawing into view. */
   requestFit: () => void;
   /** Throw the whole conversation away ("New conversation"). */
@@ -1122,16 +1122,17 @@ export const useGraphStore = create<GraphState>((set, get) => {
         return {
           ...n,
           position: { x: p.x, y: p.y },
-          // A group's new size has to be written everywhere the size lives,
-          // not just into `style`. React Flow sizes the element it draws from
-          // `width`/`height` and only falls back to the style, so a frame
-          // whose style said 327 and whose `width` still said 920 was drawn
-          // at 920: every container came out at its imported size in its
-          // newly computed place, which is why the boxes spilled out of their
-          // groups and the groups overlapped each other. `measured` is
-          // dropped so React Flow takes the new size from the DOM rather than
-          // keeping what it had measured of the old one.
-          ...(isGroup(n) && p.w !== undefined
+          // A node whose size the arrangement settled — a group's frame, or a
+          // shape grown to hold its label — has to have it written everywhere
+          // the size lives, not just into `style`. React Flow sizes the
+          // element it draws from `width`/`height` and only falls back to the
+          // style, so a frame whose style said 327 and whose `width` still
+          // said 920 was drawn at 920: every container came out at its
+          // imported size in its newly computed place, which is why the boxes
+          // spilled out of their groups and the groups overlapped each other.
+          // `measured` is dropped so React Flow takes the new size from the
+          // DOM rather than keeping what it had measured of the old one.
+          ...(p.w !== undefined && p.h !== undefined
             ? {
                 style: { ...n.style, width: p.w, height: p.h },
                 width: p.w,
@@ -2162,12 +2163,15 @@ export const useGraphStore = create<GraphState>((set, get) => {
         // coordinates is nothing the model can use (the answer is laid out
         // afresh), and a small model shown one recites it back — measured on
         // the 1.5B, a two-second answer became a thousand tokens of loop.
+        const promptState = useAiPrompt.getState();
+        const attachDocument = modeAttachesDiagram(promptState.mode);
         const ask = {
           kind: get().kind,
-          code: stripPositions(get().code),
+          code: attachDocument ? stripPositions(get().code) : "",
           request: request.trim(),
           model: get().aiModel,
-          systemPrompt: useAiPrompt.getState().effectivePrompt(),
+          systemPrompt: promptState.effectivePrompt(),
+          attachDocument,
         };
         // Every turn is a question. Generate used to decide by wording
         // whether a request was a question or an instruction, and to put the
@@ -2200,6 +2204,15 @@ export const useGraphStore = create<GraphState>((set, get) => {
       } finally {
         if (aiRun === ctrl) aiRun = null;
       }
+    },
+
+    aiApply: async (turnId) => {
+      const turn = get().aiTurns.find((t) => t.id === turnId);
+      if (!turn || turn.state !== "done") return;
+      const { code } = splitAnswer(turn.answer);
+      if (!code) return;
+      // Recorded, so the original drawing stays one undo away.
+      await get().applyCode(code, { record: true });
     },
 
     aiCancel: () => aiRun?.abort(),

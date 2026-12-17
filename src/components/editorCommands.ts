@@ -94,11 +94,11 @@ export function formatActiveEditor(): boolean {
  * store the same way formatting does.
  */
 export function replaceCurrentMatch(): boolean {
-  const { query, replacement, current } = useCodeSearch.getState();
+  const { query, replacement, wholeWord, current } = useCodeSearch.getState();
   if (!query) return false;
   const view = activeView;
   const code = view ? view.state.doc.toString() : useGraphStore.getState().code;
-  const matches = findMatches(code, query);
+  const matches = findMatches(code, query, wholeWord);
   if (matches.length === 0) return false;
   const index = Math.max(0, Math.min(current, matches.length - 1));
   const match = matches[index];
@@ -116,6 +116,7 @@ export function replaceCurrentMatch(): boolean {
   const remaining = findMatches(
     view ? view.state.doc.toString() : useGraphStore.getState().code,
     query,
+    wholeWord,
   );
   useCodeSearch
     .getState()
@@ -125,11 +126,11 @@ export function replaceCurrentMatch(): boolean {
 
 /** Replace every current search hit in one undoable edit. */
 export function replaceAllMatches(): boolean {
-  const { query, replacement } = useCodeSearch.getState();
+  const { query, replacement, wholeWord } = useCodeSearch.getState();
   if (!query) return false;
   const view = activeView;
   const code = view ? view.state.doc.toString() : useGraphStore.getState().code;
-  const matches = findMatches(code, query);
+  const matches = findMatches(code, query, wholeWord);
   if (matches.length === 0) return false;
   if (view) {
     view.dispatch({

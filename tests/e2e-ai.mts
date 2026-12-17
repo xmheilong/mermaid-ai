@@ -3,10 +3,11 @@
  *
  * The dev server runs the AI pipeline on a fake brain (`src/ai/fake.ts`) that
  * streams and threads like a real one. What is pinned here is the contract the
- * product now has: an answer arrives in the thread with its words and the
- * diagram it proposes, and **the drawing never changes** — there is no undo
- * button because there is nothing to undo, no change list because nothing
- * landed, and the preview is read-only. Stop still leaves both alone.
+ * product now has: an answer arrives in the thread with its words, a local
+ * reference picture, and the whole diagram it proposes. Both pictures are
+ * read-only and clickable to open large inside the panel; only the whole block
+ * has an Apply button, pressing it replaces the drawing in one recorded edit,
+ * and undo puts the original back. Stop still leaves both alone.
  *
  * Run:  npm run dev, then npx tsx tests/e2e-ai.mts
  */
@@ -125,10 +126,10 @@ await page.waitForSelector(
   { timeout: 30_000 },
 );
 check(
-  "the bubble shows the source and a read-only picture",
-  (await page.locator(".ai-assistant .ai-answer-code").count()) === 1 &&
-    (await page.locator(".ai-assistant .ai-answer-preview .react-flow").count()) === 1,
-  `${await page.locator(".ai-answer-code").count()} code blocks`,
+  "the bubble shows the local and whole source and a read-only picture for each",
+  (await page.locator(".ai-assistant .ai-answer-code").count()) === 2 &&
+    (await page.locator(".ai-assistant .ai-answer-preview .react-flow").count()) === 2,
+  `${await page.locator(".ai-answer-code").count()} code blocks, ${await page.locator(".ai-answer-preview .react-flow").count()} previews`,
 );
 check(
   "the drawing does not change: nothing landed on the canvas",
@@ -136,10 +137,11 @@ check(
   JSON.stringify({ before: canvasBefore.slice(0, 24), after: first.code.slice(0, 24) }),
 );
 check(
-  "no exchange offers a way back, because nothing was put anywhere",
-  (await page.getByRole("button", { name: "Undo this change", exact: true }).count()) === 0 &&
-    (await page.locator(".ai-changes, .ai-applied").count()) === 0,
-  "an undo or a change list appeared",
+  "only the whole block carries an Apply button",
+  (await page.getByRole("button", { name: "Apply", exact: true }).count()) === 1 &&
+    (await page.locator(".ai-answer-part--local .ai-apply").count()) === 0 &&
+    (await page.locator(".ai-answer-part--whole .ai-apply").count()) === 1,
+  "an Apply button appeared outside the whole block",
 );
 
 /* ---------- follow-ups thread, still without touching the document ---------- */
@@ -177,6 +179,60 @@ check(
   "the conversation follows its own end",
   (await atEnd()) <= 2,
   `${await atEnd()}px short of the last line`,
+);
+
+/* ---------- Apply replaces the drawing, and undo puts it back ---------- */
+
+await page.locator(".ai-answer-preview").last().click();
+await page.waitForSelector(".ai-preview-expanded .react-flow", { timeout: 30_000 });
+check(
+  "clicking a picture opens it large inside the panel",
+  (await page.locator(".ai-preview-expanded").count()) === 1,
+  "the enlarged preview did not open",
+);
+await page
+  .locator(".ai-preview-expanded")
+  .getByRole("button", { name: "Close", exact: true })
+  .click();
+check(
+  "closing the enlarged preview restores the conversation",
+  (await page.locator(".ai-preview-expanded").count()) === 0,
+  "the enlarged preview stayed open",
+);
+await page.getByRole("button", { name: "Apply", exact: true }).click();
+await page.waitForFunction(
+  (before) => {
+    const s = (
+      window as unknown as { __graphTest: { store: { getState(): { code: string } } } }
+    ).__graphTest.store.getState();
+    return s.code !== before;
+  },
+  threaded.code,
+  { timeout: 30_000 },
+);
+check(
+  "Apply replaces the drawing with the whole suggested document",
+  (await ws()).code !== threaded.code &&
+    (await page
+      .getByRole("button", { name: "Applied to the diagram", exact: true })
+      .count()) === 1,
+  JSON.stringify((await ws()).code.slice(0, 24)),
+);
+const restored = await page.evaluate(async () => {
+  type View = {
+    __graphTest: {
+      store: {
+        getState(): { code: string; undo: () => Promise<void> };
+      };
+    };
+  };
+  await (window as unknown as View).__graphTest.store.getState().undo();
+  return (window as unknown as View).__graphTest.store.getState().code;
+});
+check(
+  "undo puts the original drawing back",
+  restored === threaded.code,
+  JSON.stringify({ restored: restored.slice(0, 24) }),
 );
 
 /* ---------- New conversation starts over ---------- */

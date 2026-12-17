@@ -1,6 +1,7 @@
 import {
   chmodSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   realpathSync,
@@ -62,6 +63,7 @@ createInterface({ input: process.stdin }).on("line", (line) => {
   }
   if (msg.method === "session/prompt") {
     log("prompt " + msg.params.sessionId);
+    if (process.env.FAKE_HANG_PROMPT === "1") return;
     send({
       jsonrpc: "2.0",
       method: "session/update",
@@ -92,7 +94,7 @@ const savedEnv = { ...process.env };
 let seq = 0;
 
 afterEach(() => {
-  for (const key of ["FAKE_LOG", "FAKE_SESSIONS", "FAKE_ANSWER"]) {
+  for (const key of ["FAKE_LOG", "FAKE_SESSIONS", "FAKE_ANSWER", "FAKE_HANG_PROMPT"]) {
     if (savedEnv[key] === undefined) delete process.env[key];
     else process.env[key] = savedEnv[key];
   }
@@ -264,6 +266,51 @@ describe("AcpHost", () => {
   });
 
   it.skipIf(process.platform === "win32")(
+    "stops a running CodeBuddy turn when its window closes",
+    async () => {
+      const home = mkdtempSync(path.join(tmpdir(), "acp-host-window-gone-"));
+      const endpoints = path.join(home, ".codebuddy", "ide-acp");
+      mkdirSync(endpoints, { recursive: true });
+      const endpoint = path.join(endpoints, "open.json");
+      writeFileSync(
+        endpoint,
+        JSON.stringify({
+          socket: "/tmp/s.sock",
+          token: "t",
+          cwd: directory,
+          pid: process.pid,
+          updatedAt: 1,
+        }),
+      );
+      process.env.FAKE_HANG_PROMPT = "1";
+      try {
+        await withHome(home, async () => {
+          const { acp } = host({ document: "doc-window-gone" });
+          await acp.choose("codebuddy", { folder: directory, sessionId: "one" });
+          const events: unknown[] = [];
+          const running = acp.chat(
+            "codebuddy",
+            "r-watch",
+            [{ role: "user", content: "review" }],
+            (event) => events.push(event),
+          );
+          await new Promise((resolve) => setTimeout(resolve, 200));
+          rmSync(endpoint);
+          await running;
+          expect(events).toContainEqual({
+            type: "ai:error",
+            requestId: "r-watch",
+            reason: "folder-gone",
+            detail: "",
+          });
+        });
+      } finally {
+        rmSync(home, { recursive: true, force: true });
+      }
+    },
+  );
+
+  it.skipIf(process.platform === "win32")(
     "refuses to spawn CodeBuddy's CLI when the chosen conversation's window is gone",
     async () => {
       const home = mkdtempSync(path.join(tmpdir(), "acp-host-home-"));
@@ -285,6 +332,160 @@ describe("AcpHost", () => {
         });
         // Spawning with no window would make the CLI open a new CodeBuddy window.
         expect(existsSync(log)).toBe(false);
+      } finally {
+        rmSync(home, { recursive: true, force: true });
+      }
+    },
+  );
+  it.skipIf(process.platform === "win32")(
+    "is available from another folder when a CodeBuddy window has any folder open",
+    async () => {
+      const home = mkdtempSync(path.join(tmpdir(), "acp-host-other-"));
+      const project = path.join(home, "project");
+      const scratch = path.join(home, "scratch");
+      mkdirSync(project, { recursive: true });
+      mkdirSync(scratch, { recursive: true });
+      const endpoints = path.join(home, ".codebuddy", "ide-acp");
+      mkdirSync(endpoints, { recursive: true });
+      writeFileSync(
+        path.join(endpoints, "open.json"),
+        JSON.stringify({
+          socket: "/tmp/s.sock",
+          token: "t",
+          cwd: project,
+          pid: process.pid,
+          updatedAt: 1,
+        }),
+      );
+      process.env.FAKE_SESSIONS = JSON.stringify([
+        { sessionId: "one", title: "first", updatedAt: "2026-01-01T00:00:00.000Z" },
+      ]);
+      try {
+        await withHome(home, async () => {
+          const { acp } = host({ folder: scratch, document: "doc-scratch" });
+          expect(await acp.status("codebuddy")).toEqual({ available: true, detail: "" });
+          const listed = await acp.sessions("codebuddy");
+          expect(listed.projects.map((p) => p.folder)).toEqual([project]);
+          expect(listed.projects[0].sessions.map((s) => s.sessionId)).toEqual(["one"]);
+          expect(listed.folder).toBe(scratch);
+          expect(listed.folderOpen).toBe(false);
+
+          const { acp: inProject } = host({ folder: project, document: "doc-project" });
+          expect((await inProject.sessions("codebuddy")).folderOpen).toBe(true);
+
+          await acp.choose("codebuddy", { folder: project, sessionId: "one" });
+          const events: unknown[] = [];
+          await acp.chat("codebuddy", "r-other", [{ role: "user", content: "hi" }], (e) =>
+            events.push(e),
+          );
+          expect(events).toContainEqual({ type: "ai:done", requestId: "r-other", text: "" });
+        });
+      } finally {
+        rmSync(home, { recursive: true, force: true });
+      }
+    },
+  );
+});
+
+describe("a host pinned to the project open in CodeBuddy", () => {
+  const publish = (home: string, name: string, cwd: string) => {
+    const endpoints = path.join(home, ".codebuddy", "ide-acp");
+    mkdirSync(endpoints, { recursive: true });
+    writeFileSync(
+      path.join(endpoints, `${name}.json`),
+      JSON.stringify({
+        socket: "/tmp/s.sock",
+        token: "t",
+        cwd,
+        pid: process.pid,
+        updatedAt: 1,
+      }),
+    );
+  };
+
+  it.skipIf(process.platform === "win32")(
+    "lists only the pinned project's conversations and ignores choices from other folders",
+    async () => {
+      const home = mkdtempSync(path.join(tmpdir(), "acp-pinned-home-"));
+      const other = path.join(home, "other");
+      mkdirSync(other, { recursive: true });
+      process.env.FAKE_LOG = path.join(directory, `log-${++seq}.txt`);
+      process.env.FAKE_SESSIONS = JSON.stringify([
+        { sessionId: "one", title: "first", updatedAt: "2026-01-01T00:00:00.000Z" },
+      ]);
+      try {
+        await withHome(home, async () => {
+          publish(home, "pinned", realpathSync(directory));
+          publish(home, "elsewhere", realpathSync(other));
+          const store = memoryStore();
+          store.data.set("mermaid-ai.acpChoice:doc-pinned", {
+            folder: other,
+            mode: "session",
+            sessionId: "foreign",
+          });
+          const acp = new AcpHost({
+            folder: () => directory,
+            document: () => "doc-pinned",
+            store,
+            command: (engine) => (engine === "opencode" ? process.execPath : fake),
+            lockedFolder: () => directory,
+          });
+
+          expect(await acp.status("codebuddy")).toEqual({ available: true, detail: "" });
+          const listed = await acp.sessions("codebuddy");
+          expect(listed.projects.map((p) => p.folder)).toEqual([directory]);
+          expect(listed.projects[0].sessions.map((s) => s.sessionId)).toEqual(["one"]);
+          expect(listed.choice).toBeNull();
+          expect(listed.folderOpen).toBe(true);
+
+          await expect(
+            acp.choose("codebuddy", { folder: other, sessionId: "two" }),
+          ).rejects.toThrow("another project");
+          await acp.choose("codebuddy", { folder: directory, sessionId: "one" });
+          expect(await acp.sessions("codebuddy")).toMatchObject({
+            choice: { folder: directory, sessionId: "one" },
+          });
+        });
+      } finally {
+        rmSync(home, { recursive: true, force: true });
+      }
+    },
+  );
+
+  it.skipIf(process.platform === "win32")(
+    "never attaches to a parent window (the home-directory CodeBuddy)",
+    async () => {
+      const home = mkdtempSync(path.join(tmpdir(), "acp-pinned-parent-"));
+      const project = path.join(home, "project");
+      mkdirSync(project, { recursive: true });
+      try {
+        await withHome(home, async () => {
+          publish(home, "home", home);
+          const acp = new AcpHost({
+            folder: () => project,
+            document: () => "doc-parent",
+            store: memoryStore(),
+            command: (engine) => (engine === "opencode" ? process.execPath : fake),
+            lockedFolder: () => project,
+          });
+
+          expect(await acp.status("codebuddy")).toEqual({
+            available: false,
+            detail: "no-window",
+          });
+          const listed = await acp.sessions("codebuddy");
+          expect(listed.projects).toEqual([]);
+          expect(listed.choice).toBeNull();
+
+          await acp.choose("codebuddy", { folder: project, sessionId: "one" });
+          const events: unknown[] = [];
+          await acp.chat("codebuddy", "r5", [{ role: "user", content: "hi" }], (e) =>
+            events.push(e),
+          );
+          expect(events).toEqual([
+            { type: "ai:error", requestId: "r5", reason: "folder-gone", detail: "" },
+          ]);
+        });
       } finally {
         rmSync(home, { recursive: true, force: true });
       }

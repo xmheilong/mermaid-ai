@@ -26,13 +26,17 @@
  * neighbour has not been made more readable, it has been made wrong.
  *
  * A crowded diagram has labels with nowhere clean to go at all, so this does
- * not insist: `Cost` ranks the five ways a placement can be wrong and the
+ * not insist: `Cost` ranks the six ways a placement can be wrong and the
  * least bad wins when there is no perfect one. Ranked rather than added up,
  * because there is no honest exchange rate between hiding someone else's
- * words and pointing at the wrong line.
+ * words and pointing at the wrong line. Covering a box's words outranks
+ * resting on an unrelated line: a label that must choose between them covers
+ * the node last.
  *
- * A label the user has dragged is never moved. It is where it was put, and it
- * takes part only as something for the others to avoid.
+ * A label the user has dragged is honoured as long as it still reads as a
+ * place in the drawing. A stale offset that now lands on a node's words (the
+ * boxes moved under it) is treated like any other label and placed afresh;
+ * otherwise it takes part as something for the others to avoid.
  */
 import { labelLines } from "./model/label";
 import type { Rect } from "./avoid";
@@ -143,7 +147,7 @@ const LIFTS = [1, 2, 3];
  * nothing closer is acceptable — but a far clean corner now beats a near graze
  * that hides someone else's words.
  */
-const HOPS = [2, 3, 4];
+const HOPS = [2, 3, 4, 6, 8, 12];
 
 /**
  * How much of its own connection a label may cover before it goes beside the
@@ -490,11 +494,15 @@ export function drawnLines(routes: Map<string, Point[]>): Drawn[] {
  *     the line was drawn to say, which of the two boxes it points at. Any
  *     connection's head, not just this label's own: the reader is tracing a
  *     line, and does not care whose label is sitting on the end of it.
+ *   - **`onNode`** — over a box, hiding someone else's words. Second, ahead of
+ *     lying on another line: covering a node's text hides what the box says,
+ *     which is a worse loss than a plate interrupting a connection.
+ *   - **`onLabel`** — over another label, hiding its words.
  *   - **`onStranger`** — lying *along* a connection that is not the one it
- *     names. Second because it does not merely hide something, it says
- *     something false: a label resting on a line reads as that line's name, so
- *     moving one clear of its own connection and onto its neighbour has not
- *     made the drawing more readable, it has made it wrong.
+ *     names. It does not merely hide something, it says something false: a
+ *     label resting on a line reads as that line's name, so moving one clear
+ *     of its own connection and onto its neighbour has not made the drawing
+ *     more readable, it has made it wrong.
  *
  *     Along, not across — but only while the label is still touching the line
  *     it names. A plate sitting on its own connection can be crossed by
@@ -504,8 +512,6 @@ export function drawnLines(routes: Map<string, Point[]>): Drawn[] {
  *     nearest line it touches will be read as its own — so once it is off its
  *     own line it must be clear of every other one too, crossings included.
  *     `lyingAlong` is what tells the two apart.
- *   - **`onNode`** — over a box, hiding someone else's words.
- *   - **`onLabel`** — over another label, hiding its words.
  *   - **`hidden`** — lying along its own connection, hiding the line. Near
  *     the bottom because a label is *meant* to interrupt the line it names; it
  *     only counts once the plate covers most of the connection, and it is
@@ -588,12 +594,12 @@ const perfect = (c: Cost): boolean =>
 const better = (a: Cost, b: Cost): boolean =>
   a.onHead !== b.onHead
     ? a.onHead < b.onHead
-    : a.onStranger !== b.onStranger
-      ? a.onStranger < b.onStranger
-      : a.onNode !== b.onNode
-        ? a.onNode < b.onNode
-        : a.onLabel !== b.onLabel
-          ? a.onLabel < b.onLabel
+    : a.onNode !== b.onNode
+      ? a.onNode < b.onNode
+      : a.onLabel !== b.onLabel
+        ? a.onLabel < b.onLabel
+        : a.onStranger !== b.onStranger
+          ? a.onStranger < b.onStranger
           : a.hidden !== b.hidden
             ? a.hidden < b.hidden
             : a.crossed < b.crossed;
@@ -643,9 +649,17 @@ export function placeLabels(
       const anchor = midpointOf(route);
       const at = { x: anchor.x + off.x, y: anchor.y + off.y };
       const box = plateBox(text, at);
-      out.set(edge.id, { text, at, box });
-      taken.push(box);
-      continue;
+      // A drag is honoured as long as it still reads as a place in the
+      // drawing. One that lands on a box's words — the layout moved under a
+      // label dragged for the old one — is treated like any other label and
+      // placed afresh, rather than obeyed all the way into hiding a node.
+      const onBox = obstacles.some((o) => seen(shared(box, o)) > 0);
+      const onOther = taken.some((o) => seen(shared(grow(box, BREATHING_ROOM), o)) > 0);
+      if (!onBox && !onOther) {
+        out.set(edge.id, { text, at, box });
+        taken.push(box);
+        continue;
+      }
     }
 
     const size = plateSize(text);

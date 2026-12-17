@@ -11,9 +11,13 @@ export interface CodeMatch {
  *
  * The query is matched literally and case-insensitively: the search box is for
  * finding text in the source, not for writing regular expressions. Escaping
- * keeps characters such as `[`, `.` and `-->` meaningful as text.
+ * keeps characters such as `[`, `.` and `-->` meaningful as text. With
+ * `wholeWord`, a hit must not touch an identifier character on either side, so
+ * `flow` finds `flow` but not `flowchart`.
  */
-export function findMatches(doc: string, query: string): CodeMatch[] {
+const WORD_CHAR = /[A-Za-z0-9_]/;
+
+export function findMatches(doc: string, query: string, wholeWord = false): CodeMatch[] {
   if (!query) return [];
   const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const pattern = new RegExp(escaped, "gi");
@@ -25,7 +29,16 @@ export function findMatches(doc: string, query: string): CodeMatch[] {
       pattern.lastIndex += 1;
       continue;
     }
-    matches.push({ from: hit.index, to: hit.index + hit[0].length });
+    const from = hit.index;
+    const to = from + hit[0].length;
+    if (
+      wholeWord &&
+      ((from > 0 && WORD_CHAR.test(doc[from - 1]!)) ||
+        (to < doc.length && WORD_CHAR.test(doc[to]!)))
+    ) {
+      continue;
+    }
+    matches.push({ from, to });
   }
   return matches;
 }
@@ -34,6 +47,8 @@ interface CodeSearchState {
   query: string;
   replacement: string;
   replaceOpen: boolean;
+  /** Only hits bounded by non-identifier characters on both sides. */
+  wholeWord: boolean;
   /** Index into the current matches; clamped wherever it is read. */
   current: number;
   /** Incremented when something outside the box asks for its focus. */
@@ -41,6 +56,7 @@ interface CodeSearchState {
   setQuery: (query: string) => void;
   setReplacement: (replacement: string) => void;
   setReplaceOpen: (open: boolean) => void;
+  setWholeWord: (wholeWord: boolean) => void;
   setCurrent: (current: number) => void;
   requestFocus: () => void;
   clear: () => void;
@@ -57,11 +73,13 @@ export const useCodeSearch = create<CodeSearchState>((set, get) => ({
   query: "",
   replacement: "",
   replaceOpen: false,
+  wholeWord: false,
   current: 0,
   focusSeq: 0,
   setQuery: (query) => set({ query, current: 0 }),
   setReplacement: (replacement) => set({ replacement }),
   setReplaceOpen: (replaceOpen) => set({ replaceOpen }),
+  setWholeWord: (wholeWord) => set({ wholeWord, current: 0 }),
   setCurrent: (current) => set({ current }),
   requestFocus: () => set({ focusSeq: get().focusSeq + 1 }),
   clear: () => set({ query: "", current: 0 }),

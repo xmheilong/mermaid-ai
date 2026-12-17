@@ -25,9 +25,11 @@ import {
 /**
  * The ACP client against a CLI that speaks the protocol, so what is asserted
  * is the conversation CodeBuddy would see: which conversation is opened, what
- * the prompt says, and that a permission card is declined rather than left
- * waiting. The fake is a real process — the transport, framing and shutdown
- * are part of what is being tested.
+ * the prompt says, that a read or file write/edit permission card is allowed
+ * per card, including repeated writes in one turn, and that a command,
+ * delete/move or unknown one is declined rather than left waiting. The fake
+ * is a real process — the transport, framing and shutdown are part of what
+ * is being tested.
  */
 
 const FAKE = String.raw`
@@ -42,6 +44,27 @@ const sessions = JSON.parse(process.env.FAKE_SESSIONS || "[]");
 const answer = process.env.FAKE_ANSWER || "";
 let current = null;
 let promptId = null;
+let permissionLeft = Number(process.env.FAKE_PERMISSION_TIMES || "1");
+
+function askPermission() {
+  const toolCall = { toolCallId: "t1", title: "Read" };
+  const inlineKind = process.env.FAKE_PERMISSION_KIND;
+  if (inlineKind) toolCall.kind = inlineKind;
+  send({
+    jsonrpc: "2.0",
+    id: 900,
+    method: "session/request_permission",
+    params: {
+      sessionId: current,
+      toolCall,
+      options: [
+        { optionId: "always", name: "Always", kind: "allow_always" },
+        { optionId: "allow", name: "Allow", kind: "allow_once" },
+        { optionId: "deny", name: "Deny", kind: "reject_once" },
+      ],
+    },
+  });
+}
 
 function finish() {
   if (!current) return;
@@ -60,7 +83,11 @@ function finish() {
       },
     });
   }
-  send({ jsonrpc: "2.0", id: promptId, result: { stopReason: "end_turn" } });
+  send({
+    jsonrpc: "2.0",
+    id: promptId,
+    result: { stopReason: process.env.FAKE_STOP_REASON || "end_turn" },
+  });
   promptId = null;
 }
 
@@ -97,20 +124,25 @@ createInterface({ input: process.stdin }).on("line", (line) => {
     current = msg.params.sessionId;
     promptId = msg.id;
     log("prompt " + current);
+    if (process.env.FAKE_EXIT_ON_PROMPT === "1") process.exit(1);
     if (process.env.FAKE_PERMISSION === "1") {
-      send({
-        jsonrpc: "2.0",
-        id: 900,
-        method: "session/request_permission",
-        params: {
-          sessionId: current,
-          toolCall: { toolCallId: "t1", title: "Edit the file" },
-          options: [
-            { optionId: "allow", name: "Allow", kind: "allow_once" },
-            { optionId: "deny", name: "Deny", kind: "reject_once" },
-          ],
-        },
-      });
+      const updateKind = process.env.FAKE_TOOL_UPDATE_KIND;
+      if (updateKind) {
+        send({
+          jsonrpc: "2.0",
+          method: "session/update",
+          params: {
+            sessionId: current,
+            update: {
+              sessionUpdate: "tool_call",
+              toolCallId: "t1",
+              title: "Read",
+              kind: updateKind,
+            },
+          },
+        });
+      }
+      askPermission();
       return;
     }
     finish();
@@ -118,7 +150,9 @@ createInterface({ input: process.stdin }).on("line", (line) => {
   }
   if (msg.id === 900) {
     log("permission " + JSON.stringify(msg.result || msg.error));
-    finish();
+    permissionLeft -= 1;
+    if (permissionLeft > 0) askPermission();
+    else finish();
   }
 });
 `;
@@ -163,7 +197,21 @@ describe("acpGenerate", () => {
     expect(existsSync(log)).toBe(false);
   });
 
-  it("declines a permission card instead of hanging on it", async () => {
+  it("fails the turn promptly when the CLI is stopped mid-turn", async () => {
+    const started = Date.now();
+    await expect(
+      turn({ FAKE_EXIT_ON_PROMPT: "1" }, { newSession: true, timeoutMs: 60_000 }),
+    ).rejects.toThrow(/ACP process ended|closed its input/);
+    expect(Date.now() - started).toBeLessThan(5_000);
+  });
+
+  it("does not report a turn the agent stopped as finished", async () => {
+    await expect(
+      turn({ FAKE_ANSWER: "half", FAKE_STOP_REASON: "cancelled" }, { newSession: true }),
+    ).rejects.toThrow("The agent stopped this turn.");
+  });
+
+  it("declines a permission card without a read-only kind instead of hanging on it", async () => {
     const { text, log } = await turn(
       {
         FAKE_ANSWER: "flowchart LR\n  a --> b",
@@ -174,6 +222,118 @@ describe("acpGenerate", () => {
     );
     expect(text).toBe("flowchart LR\n  a --> b");
     expect(log).toContain('permission {"outcome":{"outcome":"cancelled"}}');
+  });
+
+  it("allows a read-only permission card once, even when its kind is capitalised", async () => {
+    const { text, log } = await turn(
+      {
+        FAKE_ANSWER: "flowchart LR\n  a --> b",
+        FAKE_PERMISSION: "1",
+        FAKE_PERMISSION_KIND: "Read",
+        FAKE_SESSIONS: "[]",
+      },
+      { newSession: true },
+    );
+    expect(text).toBe("flowchart LR\n  a --> b");
+    // allow_once is picked even when allow_always is offered first.
+    expect(log).toContain('permission {"outcome":{"outcome":"selected","optionId":"allow"}}');
+  });
+
+  it("judges a permission card by the tool_call update when the card names only the id", async () => {
+    const { log } = await turn(
+      {
+        FAKE_ANSWER: "x",
+        FAKE_PERMISSION: "1",
+        FAKE_TOOL_UPDATE_KIND: "Read",
+        FAKE_SESSIONS: "[]",
+      },
+      { newSession: true },
+    );
+    expect(log).toContain('permission {"outcome":{"outcome":"selected","optionId":"allow"}}');
+  });
+
+  it("declines command, delete/move and unknown permission cards", async () => {
+    for (const kind of ["Execute", "Bash", "Delete", "Move", "other"]) {
+      const { log } = await turn(
+        {
+          FAKE_ANSWER: "x",
+          FAKE_PERMISSION: "1",
+          FAKE_PERMISSION_KIND: kind,
+          FAKE_SESSIONS: "[]",
+        },
+        { newSession: true },
+      );
+      expect(log).toContain('permission {"outcome":{"outcome":"cancelled"}}');
+    }
+  });
+
+  it("allows read-only search and fetch tool names as permission kinds", async () => {
+    for (const kind of ["WebSearch", "WebFetch", "Grep", "fetch"]) {
+      const { log } = await turn(
+        {
+          FAKE_ANSWER: "x",
+          FAKE_PERMISSION: "1",
+          FAKE_PERMISSION_KIND: kind,
+          FAKE_SESSIONS: "[]",
+        },
+        { newSession: true },
+      );
+      expect(log).toContain('permission {"outcome":{"outcome":"selected","optionId":"allow"}}');
+    }
+  });
+
+  it("allows file write and edit permission cards on every call", async () => {
+    for (const kind of [
+      "Edit",
+      "Write",
+      "MultiEdit",
+      "NotebookEdit",
+      "write_file",
+      "apply_patch",
+    ]) {
+      const { log } = await turn(
+        {
+          FAKE_ANSWER: "x",
+          FAKE_PERMISSION: "1",
+          FAKE_PERMISSION_KIND: kind,
+          FAKE_SESSIONS: "[]",
+        },
+        { newSession: true },
+      );
+      // allow_once is picked even when allow_always is offered first.
+      expect(log).toContain('permission {"outcome":{"outcome":"selected","optionId":"allow"}}');
+    }
+  });
+
+  it("judges a file write permission card by the tool_call update too", async () => {
+    const { log } = await turn(
+      {
+        FAKE_ANSWER: "x",
+        FAKE_PERMISSION: "1",
+        FAKE_TOOL_UPDATE_KIND: "Edit",
+        FAKE_SESSIONS: "[]",
+      },
+      { newSession: true },
+    );
+    expect(log).toContain('permission {"outcome":{"outcome":"selected","optionId":"allow"}}');
+  });
+
+  it("allows every write permission card in a turn, not just the first", async () => {
+    const { text, log } = await turn(
+      {
+        FAKE_ANSWER: "done",
+        FAKE_PERMISSION: "1",
+        FAKE_PERMISSION_KIND: "Write",
+        FAKE_PERMISSION_TIMES: "3",
+        FAKE_SESSIONS: "[]",
+      },
+      { newSession: true },
+    );
+    expect(text).toBe("done");
+    const allowed = log.match(
+      /permission \{"outcome":\{"outcome":"selected","optionId":"allow"\}\}/g,
+    );
+    expect(allowed).toHaveLength(3);
   });
 });
 
@@ -256,14 +416,28 @@ describe("promptOf", () => {
       { role: "system", content: "You read Mermaid diagrams." },
       { role: "user", content: "why does this loop?" },
     ]);
-    // Tools are the agent's own; this turn is about the canvas, not the files.
-    expect(text.startsWith("Do not call tools")).toBe(true);
+    // Tools are the agent's own; it may read and write files with them, but
+    // the open diagram is only changed by the person's Apply button.
+    expect(text.startsWith("You may use your tools")).toBe(true);
+    expect(text).toContain("creating or editing files in the workspace");
+    expect(text).toContain("only the person applies changes to it");
+    expect(text).toContain("do not run terminal commands");
     expect(text).toContain("You read Mermaid diagrams.");
     expect(text).toContain("Request:\nwhy does this loop?");
     // The answering contract belongs to the chat and is said there once.
     // Repeating it here in other words gave the agent two rules to reconcile.
     expect(text).not.toContain("Answer in prose");
     expect(text).not.toContain("Mermaid code only");
+  });
+
+  it("leaves only the tool rule when the system prompt is empty", () => {
+    const text = promptOf([
+      { role: "system", content: "" },
+      { role: "user", content: "what is a subgraph?" },
+    ]);
+    expect(text).toBe(
+      "You may use your tools — reading workspace files, searching, fetching links, and creating or editing files in the workspace — when the request needs them. The open diagram is the person's: do not change it, since only the person applies changes to it from the conversation's Apply button. Do not delete or move files, and do not run terminal commands: answer in this conversation, in words.\n\nRequest:\nwhat is a subgraph?",
+    );
   });
 
   it("puts the worked example between the instructions and the ask", () => {
@@ -326,6 +500,10 @@ describe("which CodeBuddy window answers", () => {
     expect(attachArgs(deep)).toEqual(["--acp", alpha]);
     expect(acpAvailability(beta, process.execPath)).toEqual({ available: true, detail: "" });
     expect(attachArgs(beta)).toEqual(["--acp", beta]);
+    // Exact matching refuses a parent window: in CodeBuddy itself only the
+    // window opened on the project itself may answer.
+    expect(attachArgs(deep, true)).toBeNull();
+    expect(attachArgs(alpha, true)).toEqual(["--acp", alpha]);
   });
 
   it("reports no-window when no live window has this folder, and attaches to nothing", () => {
@@ -385,8 +563,20 @@ describe("sweepStale", () => {
     const d = path.join(dir, "one");
     mkdirSync(d);
     const files: Record<string, string> = {
-      "dead.json": JSON.stringify({ socket: "/s", token: "t", cwd: "", pid: deadPid, updatedAt: 1 }),
-      "live.json": JSON.stringify({ socket: "/s", token: "t", cwd: "", pid: process.pid, updatedAt: 1 }),
+      "dead.json": JSON.stringify({
+        socket: "/s",
+        token: "t",
+        cwd: "",
+        pid: deadPid,
+        updatedAt: 1,
+      }),
+      "live.json": JSON.stringify({
+        socket: "/s",
+        token: "t",
+        cwd: "",
+        pid: process.pid,
+        updatedAt: 1,
+      }),
       "broken.json": "{ not json",
       "no-pid.json": JSON.stringify({ socket: "/s", token: "t", cwd: "" }),
       "other.txt": "not an endpoint",

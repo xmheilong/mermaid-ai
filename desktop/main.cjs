@@ -12,7 +12,7 @@ const path = require("node:path");
 const fs = require("node:fs");
 const fsp = require("node:fs/promises");
 const { unzipSync } = require("fflate");
-const { registerAiIpc } = require("./ai.cjs");
+const { registerAiIpc, disposeAiIpc } = require("./ai.cjs");
 
 /**
  * .mmd file passed on the command line (double-click / "open with").
@@ -83,6 +83,91 @@ const IMPORT_FILTERS = [
   { name: "All files", extensions: ["*"] },
 ];
 
+/**
+ * The shell's own words for the one question it asks when the page refuses
+ * to unload. The page's `beforeunload` only cancels silently in Electron;
+ * this dialog is what turns that into a choice the person can answer.
+ * @param {string} locale
+ */
+function unsavedCloseText(locale) {
+  const language = String(locale || "en")
+    .toLowerCase()
+    .split(/[-_]/)[0];
+  const texts =
+    /** @type {Record<string, { title: string; message: string; detail: string; discard: string; stay: string }>} */ ({
+      ar: {
+        title: "تغييرات غير محفوظة",
+        message: "هناك تغييرات غير محفوظة.",
+        detail: "إذا أغلقت الآن، ستفقد هذه التغييرات.",
+        discard: "إغلاق دون حفظ",
+        stay: "إلغاء",
+      },
+      de: {
+        title: "Ungesicherte Änderungen",
+        message: "Es gibt ungesicherte Änderungen.",
+        detail: "Wenn Sie jetzt schließen, gehen diese Änderungen verloren.",
+        discard: "Ohne Speichern schließen",
+        stay: "Abbrechen",
+      },
+      en: {
+        title: "Unsaved changes",
+        message: "There are unsaved changes.",
+        detail: "If you close now, they will be lost.",
+        discard: "Close without saving",
+        stay: "Cancel",
+      },
+      es: {
+        title: "Cambios sin guardar",
+        message: "Hay cambios sin guardar.",
+        detail: "Si cierras ahora, se perderán.",
+        discard: "Cerrar sin guardar",
+        stay: "Cancelar",
+      },
+      it: {
+        title: "Modifiche non salvate",
+        message: "Ci sono modifiche non salvate.",
+        detail: "Se chiudi ora, andranno perse.",
+        discard: "Chiudi senza salvare",
+        stay: "Annulla",
+      },
+      ja: {
+        title: "未保存の変更",
+        message: "未保存の変更があります。",
+        detail: "今閉じると、これらの変更は失われます。",
+        discard: "保存せずに閉じる",
+        stay: "キャンセル",
+      },
+      zh: {
+        title: "未保存的更改",
+        message: "有未保存的更改。",
+        detail: "现在关闭，这些更改将会丢失。",
+        discard: "不保存并关闭",
+        stay: "取消",
+      },
+    });
+  return texts[language] ?? texts.en;
+}
+
+/**
+ * Put the `beforeunload` question to the person in a native dialog.
+ * @param {import("electron").BrowserWindow} win
+ * @returns {boolean} true to let the window close
+ */
+function allowUnsavedClose(win) {
+  const text = unsavedCloseText(app.getLocale());
+  const choice = dialog.showMessageBoxSync(win, {
+    type: "warning",
+    buttons: [text.discard, text.stay],
+    defaultId: 1,
+    cancelId: 1,
+    noLink: true,
+    title: text.title,
+    message: text.message,
+    detail: text.detail,
+  });
+  return choice === 0;
+}
+
 /** @param {string} [openFile] */
 function createWindow(openFile) {
   if (openFile) pendingFile = openFile;
@@ -109,6 +194,14 @@ function createWindow(openFile) {
   win.webContents.setWindowOpenHandler(({ url }) => {
     void shell.openExternal(url);
     return { action: "deny" };
+  });
+
+  // An unsaved document's `beforeunload` handler prevents the unload; on its
+  // own Electron would cancel the close without showing anything, leaving
+  // the window refusing to close. Ask here, and let the unload through only
+  // when the person says to close without saving.
+  win.webContents.on("will-prevent-unload", (event) => {
+    if (allowUnsavedClose(win)) event.preventDefault();
   });
 
   void win.loadFile(path.join(__dirname, "..", "dist", "index.html"));
@@ -487,5 +580,11 @@ if (!gotLock) {
 
   app.on("window-all-closed", () => {
     if (process.platform !== "darwin") app.quit();
+  });
+
+  // A turn or sign-in still open must not leave a CLI behind: dispose aborts
+  // them, and the ACP turn kills its process immediately for the quit.
+  app.on("will-quit", () => {
+    disposeAiIpc();
   });
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { measureNode } from "./measureNode";
+import { fitShapeSize, measureNode } from "./measureNode";
 import type { AnyNode } from "./model/types";
 import type { TextMetrics } from "./textMetrics";
 
@@ -61,6 +61,38 @@ describe("flowchart shapes", () => {
     // padding. Height: the picture, the 4px gap, the label's line, and 12px.
     expect(size.width).toBe(76);
     expect(size.height).toBe(96);
+  });
+
+  it("grows to hold a label when auto-layout asks, never shrinking the box", () => {
+    // `measureNode` keeps the author's fixed box; fitShapeSize is the one
+    // auto-layout uses to reserve room for what is written inside it.
+    const data = {
+      label: "本地电脑<br>部署两个 Worker / Github Action<br>（通过反代下载 CRX）",
+      shape: "round",
+      direction: "TB",
+    } as const;
+    const fixedBox = fitShapeSize(data, fixed, 150, 40);
+    expect(fixedBox.width).toBe(150);
+    expect(fixedBox.height).toBeGreaterThan(40);
+
+    // A box already larger than its label is left alone.
+    expect(fitShapeSize(data, fixed, 400, 240)).toEqual({ width: 400, height: 240 });
+  });
+
+  it("breaks a long Chinese line when fitting, as the browser does", () => {
+    const box = fitShapeSize(
+      {
+        label: "本地电脑部署两个 Worker 和 Github Action 通过反代下载 CRX 并返回结果",
+        shape: "round",
+        direction: "TB",
+      },
+      fixed,
+      150,
+      54,
+    );
+    // Ten-pixel characters: the inner width is 122, so each line holds at
+    // most twelve characters and the box has to become several lines tall.
+    expect(box.height).toBeGreaterThan(54);
   });
 });
 

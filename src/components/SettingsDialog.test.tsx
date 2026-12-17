@@ -17,7 +17,7 @@ beforeEach(() => {
   useAiPrompt.setState({
     prompts: { ...PROMPT_PRESETS },
     mode: DEFAULT_PROMPT_MODE,
-    draft: DEFAULT_SYSTEM_PROMPT,
+    draft: PROMPT_PRESETS[DEFAULT_PROMPT_MODE],
   });
   usePrefs.setState({ showInspector: false });
   localStorage.removeItem("graph:prefs");
@@ -50,21 +50,42 @@ describe("the settings dialog's system prompt", () => {
     await user.type(field, "Answer in one word.");
     // Typed text stays a draft until Save: the next turn still sees the old
     // prompt, and Save is the control that commits it.
-    expect(useAiPrompt.getState().prompts.custom).toBe(DEFAULT_SYSTEM_PROMPT);
+    expect(useAiPrompt.getState().prompts.optimize).toBe(DEFAULT_SYSTEM_PROMPT);
     expect(save.disabled).toBe(false);
     expect(reset.disabled).toBe(false);
 
     await user.click(save);
-    expect(useAiPrompt.getState().prompts.custom).toBe("Answer in one word.");
-    expect(JSON.parse(localStorage.getItem("graph:ai-prompts") ?? "{}").custom).toBe(
+    expect(useAiPrompt.getState().prompts.optimize).toBe("Answer in one word.");
+    expect(JSON.parse(localStorage.getItem("graph:ai-prompts") ?? "{}").optimize).toBe(
       "Answer in one word.",
     );
     expect(save.disabled).toBe(true);
 
     await user.click(reset);
     expect(field.value).toBe(DEFAULT_SYSTEM_PROMPT);
-    expect(useAiPrompt.getState().prompts.custom).toBe(DEFAULT_SYSTEM_PROMPT);
-    expect(JSON.parse(localStorage.getItem("graph:ai-prompts") ?? "{}").custom).toBeUndefined();
+    expect(useAiPrompt.getState().prompts.optimize).toBe(DEFAULT_SYSTEM_PROMPT);
+    expect(
+      JSON.parse(localStorage.getItem("graph:ai-prompts") ?? "{}").optimize,
+    ).toBeUndefined();
+  });
+
+  it("saves an emptied prompt as empty instead of bringing the preset back", async () => {
+    const user = userEvent.setup();
+    render(<SettingsDialog onClose={vi.fn()} />);
+    const field = screen.getByLabelText(en["prompt.label"]) as HTMLTextAreaElement;
+    const save = screen.getByRole("button", { name: en["prompt.save"] }) as HTMLButtonElement;
+    const reset = screen.getByRole("button", { name: en["prompt.default"] }) as HTMLButtonElement;
+    await user.clear(field);
+    await user.click(save);
+    expect(useAiPrompt.getState().prompts.optimize).toBe("");
+    expect(useAiPrompt.getState().effectivePrompt()).toBe("");
+    expect(JSON.parse(localStorage.getItem("graph:ai-prompts") ?? "{}").optimize).toBe("");
+    expect(reset.disabled).toBe(false);
+    await user.click(reset);
+    expect(field.value).toBe(DEFAULT_SYSTEM_PROMPT);
+    expect(
+      JSON.parse(localStorage.getItem("graph:ai-prompts") ?? "{}").optimize,
+    ).toBeUndefined();
   });
 
   it("closes from its Close button", async () => {

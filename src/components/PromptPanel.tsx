@@ -9,8 +9,8 @@ import { useT } from "../i18n";
  * words that mode already sends — so opening the panel is not a blank page to
  * invent from. Edits stay in the box until "Save" is pressed, so a
  * half-typed prompt is never what the next turn sends; "Default" puts the
- * built-in prompt of that mode back, and a blank box falls back to it rather
- * than sending no instruction at all.
+ * built-in prompt of that mode back (empty for Q&A), and a saved blank box
+ * sends no system prompt rather than falling back to it.
  */
 export function PromptPanel() {
   const prompts = useAiPrompt((s) => s.prompts);

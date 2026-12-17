@@ -631,6 +631,14 @@ export class AiHost {
     this.signingIn.get(connectionId)?.abort();
   }
 
+  /** Stop every open turn and sign-in when the host is going away. */
+  dispose(): void {
+    for (const controller of this.running.values()) controller.abort();
+    for (const controller of this.signingIn.values()) controller.abort();
+    this.running.clear();
+    this.signingIn.clear();
+  }
+
   async signOut(connectionId: string): Promise<void> {
     const c = this.connections.get(connectionId);
     if (!c || c.auth.type !== "oauth") return;

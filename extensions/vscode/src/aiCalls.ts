@@ -40,6 +40,11 @@ export interface Call {
   args?: unknown;
 }
 
+/** Which host the webview is in, so the page can lock itself to CodeBuddy. */
+export interface HostInfoLike {
+  insideCodeBuddy: boolean;
+}
+
 /**
  * The other engine the extension host carries: CodeBuddy's own agent, spoken
  * to over ACP by `acp.ts`. It keeps no connections and no secrets — the IDE
@@ -79,6 +84,7 @@ export async function answerCall(
   msg: Call,
   post: (message: unknown) => void,
   acp?: AcpLike,
+  info?: () => HostInfoLike,
 ): Promise<void> {
   if (msg?.type !== "ai:call" || typeof msg.callId !== "number") return;
   const args = Array.isArray(msg.args) ? (msg.args as unknown[]) : [];
@@ -88,6 +94,9 @@ export async function answerCall(
     const h = host();
     let value: unknown;
     switch (msg.method) {
+      case "hostInfo":
+        value = info ? info() : { insideCodeBuddy: false };
+        break;
       case "setConnections":
         value = await h.setConnections(Array.isArray(args[0]) ? args[0] : [], args[1]);
         break;

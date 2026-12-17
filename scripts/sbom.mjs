@@ -1,56 +1,38 @@
 /**
- * Generate a CycloneDX SBOM of the production dependency tree.
+ * Generate a CycloneDX SBOM of the shipped dependency tree.
  *
  * Procurement asks for one, and it is also the input to the third-party
- * notices check below it. Only `dependencies` are walked — devDependencies
- * are build-time tooling and are not distributed in `dist/`.
+ * notices check below it. The tree is everything reachable from the shipped
+ * direct dependencies (`dependencies` plus `shippedDependencies` in
+ * package.json) — Vite-bundled libraries live in devDependencies so
+ * electron-builder does not pack a second copy of node_modules into the
+ * desktop app, but they still ship inside `dist/` and must be disclosed here.
  *
  * Run:  npm run sbom
- *
- * **`dependencies` here means "in the shipped bundle", not "npm must install
- * it".** The published tarball is `bin/` and `dist/`: `bin/mermaid-ai.mjs` imports
- * nothing but Node builtins, and `dist/` is a resolved Vite bundle, so a
- * consumer loads none of these at run time — `npm i mermaid-ai` fetches 267
- * packages it will never open, and moving them to devDependencies would make
- * that number nearly zero.
- *
- * Do not. React, Mermaid and the Iconify collections *are* in `dist/`, and this
- * file and `audit-gate.mjs` are how their licences get disclosed and their
- * advisories gate a release. Pruning the declaration for install size would
- * trade a supply-chain guarantee for a download, silently, and the tooling
- * would go on passing with nothing left to check.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readLockfile, readProjectPackage, shippedPackagePaths } from "./shipped.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+const pkg = readProjectPackage(root);
 
-/**
- * Read the tree from `package-lock.json` rather than shelling out to
- * `npm ls`. It is the same information, but deterministic, offline, and
- * free of a subprocess — and spawning `npm.cmd` on Windows now requires a
- * shell, which would mean concatenating arguments instead of escaping them.
- */
-const lock = JSON.parse(readFileSync(join(root, "package-lock.json"), "utf8"));
+const lock = readLockfile(root);
 if (lock.lockfileVersion < 2) {
   console.error(`package-lock.json v${lock.lockfileVersion} is too old; needs v2 or newer.`);
   process.exit(1);
 }
 
-const packages = Object.entries(lock.packages ?? {})
-  .filter(([path, meta]) => {
-    // "" is the root project; dev-only packages are build tooling and are
-    // not distributed in dist/.
-    if (path === "" || meta.dev || meta.extraneous) return false;
-    return path.includes("node_modules/");
+const packages = [...shippedPackagePaths(pkg, lock)]
+  .map((path) => {
+    const meta = lock.packages[path] ?? {};
+    return {
+      name: path.slice(path.lastIndexOf("node_modules/") + "node_modules/".length),
+      version: meta.version,
+      license: typeof meta.license === "string" ? meta.license : null,
+    };
   })
-  .map(([path, meta]) => ({
-    name: path.slice(path.lastIndexOf("node_modules/") + "node_modules/".length),
-    version: meta.version,
-    license: typeof meta.license === "string" ? meta.license : null,
-  }))
   .filter((p) => p.version)
   .sort((a, b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version));
 
@@ -123,7 +105,7 @@ const sbom = {
 };
 
 writeFileSync(join(root, "sbom.json"), JSON.stringify(sbom, null, 2) + "\n");
-console.log(`Wrote sbom.json — ${sbom.components.length} production packages.`);
+console.log(`Wrote sbom.json — ${sbom.components.length} shipped packages.`);
 
 const unlicensed = sbom.components.filter((c) => !c.licenses);
 if (unlicensed.length > 0) {

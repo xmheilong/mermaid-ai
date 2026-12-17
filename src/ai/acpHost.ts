@@ -22,6 +22,7 @@ import {
   acpGenerate,
   acpListSessions,
   findCommand,
+  findEndpoint,
   liveFolders,
   promptOf,
   windowExists,
@@ -59,6 +60,13 @@ export interface AcpSessionsInfo {
   projects: AcpProjectInfo[];
   /** Null means no conversation is chosen yet; the panel asks the person to pick one. */
   choice: { folder: string; sessionId?: string } | null;
+  /** The folder this document belongs to. */
+  folder: string;
+  /**
+   * False when no CodeBuddy window has the document's folder open: the listed
+   * projects are other windows', and the panel reminds the person of that.
+   */
+  folderOpen: boolean;
 }
 
 /** "new" starts a fresh conversation on the next turn; an object names an existing one. */
@@ -85,6 +93,13 @@ export interface AcpHostEnv {
   command?(engine: AcpEngine): string | undefined;
   /** The model new OpenCode conversations use, if configured. */
   opencodeModel?(): string | undefined;
+  /**
+   * Set when this host runs inside CodeBuddy itself: only this folder's
+   * conversations are listed or used. Other windows and the home-directory
+   * window are never touched, and only an endpoint opened on exactly this
+   * folder answers.
+   */
+  lockedFolder?(): string | undefined;
 }
 
 /** A chosen conversation, remembered per document and engine, never synced. */
@@ -92,6 +107,12 @@ function choiceKey(engine: AcpEngine, document: string): string {
   return engine === "codebuddy"
     ? `mermaid-ai.acpChoice:${document}`
     : `mermaid-ai.acpChoice:${engine}:${document}`;
+}
+
+/** Whether two folder paths name the same directory (syntax only). */
+function sameFolder(a: string, b: string): boolean {
+  if (a === b) return true;
+  return path.resolve(a) === path.resolve(b);
 }
 
 /** Two projects with the same folder name are shown by their full path. */
@@ -114,7 +135,23 @@ export class AcpHost {
     if (engine === "opencode") {
       return Promise.resolve(opencodeAvailability(findOpencode(this.configured(engine))));
     }
-    return Promise.resolve(acpAvailability(this.env.folder(), this.configured(engine)));
+    const locked = this.pinnedFolder(engine);
+    if (locked !== undefined) {
+      // Inside CodeBuddy only the window opened on this exact project answers.
+      return Promise.resolve(acpAvailability(locked, this.configured(engine), true));
+    }
+    // Elsewhere the picker lists the conversations of every live window, so
+    // any live window with a folder open answers — even when the document
+    // sits in another folder (a scratch diagram in VS Code beside the
+    // CodeBuddy window that has the project open).
+    if (!findCommand(this.configured(engine))) {
+      return Promise.resolve({ available: false, detail: "no-cli" });
+    }
+    return Promise.resolve(
+      liveFolders().length > 0
+        ? { available: true, detail: "" }
+        : { available: false, detail: "no-window" },
+    );
   }
 
   async sessions(engine: AcpEngine, document?: string): Promise<AcpSessionsInfo> {
@@ -143,6 +180,11 @@ export class AcpHost {
         });
       }
     }
+    const folder = this.env.folder();
+    const folderOpen =
+      engine !== "codebuddy"
+        ? true
+        : findEndpoint(folder, this.pinnedFolder(engine) !== undefined) !== null;
     return {
       projects,
       choice: choice
@@ -151,12 +193,19 @@ export class AcpHost {
             sessionId: choice.mode === "session" ? choice.sessionId : undefined,
           }
         : null,
+      folder,
+      folderOpen,
     };
   }
 
   async choose(engine: AcpEngine, value: unknown, document?: string): Promise<void> {
+    const locked = this.pinnedFolder(engine);
     if (value === "new") {
-      return this.remember(engine, { folder: this.env.folder(), mode: "new" }, document);
+      return this.remember(
+        engine,
+        { folder: locked ?? this.env.folder(), mode: "new" },
+        document,
+      );
     }
     if (value && typeof value === "object") {
       const chosen = value as { folder?: unknown; sessionId?: unknown };
@@ -166,10 +215,13 @@ export class AcpHost {
         typeof chosen.sessionId === "string" &&
         chosen.sessionId
       ) {
+        if (locked && !sameFolder(chosen.folder, locked)) {
+          throw new Error("That conversation belongs to another project.");
+        }
         return this.remember(
           engine,
           {
-            folder: chosen.folder,
+            folder: locked ?? chosen.folder,
             mode: "session",
             sessionId: chosen.sessionId,
           },
@@ -189,6 +241,7 @@ export class AcpHost {
   ): Promise<void> {
     const controller = new AbortController();
     this.running.set(requestId, controller);
+    let watch: ReturnType<typeof setInterval> | undefined;
     try {
       const choice = await this.choice(engine, document);
       if (!choice) {
@@ -208,12 +261,21 @@ export class AcpHost {
             : "The CodeBuddy CLI (buddycn) was not found.",
         );
       }
-      const folder = choice.folder;
+      const folder = this.pinnedFolder(engine) ?? choice.folder;
       if (!this.reachable(engine, folder)) {
         // Sending anyway would let the CLI fall back to another window or
         // project and write into a conversation this document never named.
         emit({ type: "ai:error", requestId, reason: "folder-gone", detail: "" });
         return;
+      }
+      // A CodeBuddy turn is attached to a window. If that window is closed
+      // while the turn runs, stop the CLI instead of waiting out the turn
+      // timeout: there is nothing left that could answer.
+      if (engine === "codebuddy") {
+        watch = setInterval(() => {
+          if (!windowExists(folder)) controller.abort("folder-gone");
+        }, 1_000);
+        watch.unref?.();
       }
       let used: string | null = null;
       const turn = {
@@ -230,7 +292,11 @@ export class AcpHost {
       const text =
         engine === "opencode"
           ? await opencodeGenerate({ command, ...turn, model: this.env.opencodeModel?.() })
-          : await acpGenerate({ command, ...turn });
+          : await acpGenerate({
+              command,
+              ...turn,
+              exact: this.pinnedFolder(engine) !== undefined,
+            });
       // The new conversation exists now: bind this document to it, so the
       // next turn continues the thread instead of starting another.
       if (choice.mode === "new" && used) {
@@ -238,9 +304,14 @@ export class AcpHost {
       }
       emit({ type: "ai:done", requestId, text });
     } catch (err) {
-      if (controller.signal.aborted)
-        emit({ type: "ai:error", requestId, reason: "aborted", detail: "" });
-      else if (err instanceof AcpGoneError)
+      if (controller.signal.aborted) {
+        emit({
+          type: "ai:error",
+          requestId,
+          reason: controller.signal.reason === "folder-gone" ? "folder-gone" : "aborted",
+          detail: "",
+        });
+      } else if (err instanceof AcpGoneError)
         emit({ type: "ai:error", requestId, reason: err.reason, detail: "" });
       else {
         const detail = err instanceof Error ? err.message : String(err);
@@ -248,6 +319,7 @@ export class AcpHost {
         emit({ type: "ai:error", requestId, reason: auth ? "auth" : "acp", detail });
       }
     } finally {
+      if (watch) clearInterval(watch);
       this.running.delete(requestId);
     }
   }
@@ -257,7 +329,9 @@ export class AcpHost {
   }
 
   dispose(): void {
-    for (const controller of this.running.values()) controller.abort();
+    // "host-quit" tells the ACP turn to stop its CLI at once rather than
+    // waiting out the cancel grace the person's Stop button allows.
+    for (const controller of this.running.values()) controller.abort("host-quit");
     this.running.clear();
   }
 
@@ -270,10 +344,16 @@ export class AcpHost {
   private async codebuddyProjects(): Promise<AcpProjectInfo[]> {
     const command = findCommand(this.configured("codebuddy"));
     if (!command) throw new Error("The CodeBuddy CLI (buddycn) was not found.");
+    const locked = this.pinnedFolder("codebuddy");
+    const folders = locked ? [locked] : liveFolders().slice(0, 8);
     const projects: AcpProjectInfo[] = [];
-    for (const folder of liveFolders().slice(0, 8)) {
+    for (const folder of folders) {
       try {
-        const sessions = await acpListSessions({ command, folder });
+        const sessions = await acpListSessions({
+          command,
+          folder,
+          exact: locked !== undefined,
+        });
         projects.push({ folder, name: path.basename(folder) || folder, sessions });
       } catch {
         // A window that will not list is not a reason to hide the others.
@@ -300,11 +380,27 @@ export class AcpHost {
     if (!stored || typeof stored !== "object") return null;
     const value = stored as { folder?: unknown; mode?: unknown; sessionId?: unknown };
     if (typeof value.folder !== "string" || !value.folder) return null;
-    if (value.mode === "new") return { folder: value.folder, mode: "new" };
-    if (value.mode === "session" && typeof value.sessionId === "string" && value.sessionId) {
-      return { folder: value.folder, mode: "session", sessionId: value.sessionId };
+    let parsed: StoredChoice | null = null;
+    if (value.mode === "new") parsed = { folder: value.folder, mode: "new" };
+    else if (
+      value.mode === "session" &&
+      typeof value.sessionId === "string" &&
+      value.sessionId
+    ) {
+      parsed = { folder: value.folder, mode: "session", sessionId: value.sessionId };
     }
-    return null;
+    if (!parsed) return null;
+    const locked = this.pinnedFolder(engine);
+    if (locked) {
+      if (!sameFolder(parsed.folder, locked)) return null;
+      return { ...parsed, folder: locked };
+    }
+    return parsed;
+  }
+
+  /** The project this host is pinned to, or undefined when all windows count. */
+  private pinnedFolder(engine: AcpEngine): string | undefined {
+    return engine === "codebuddy" ? this.env.lockedFolder?.() : undefined;
   }
 
   private async remember(

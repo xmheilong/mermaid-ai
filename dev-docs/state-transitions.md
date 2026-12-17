@@ -8,7 +8,7 @@
 - 每个文档各自拥有：Mermaid 源码、撤销/重做历史、AI 对话线程、AI 输入框草稿。
 - 布局是三栏：左侧形状栏（`paletteOpen`）、中间「画布 + 文档标签栏 + 底部代码面板」、右侧「对话 + 检查器」（`sideOpen`）。画布与代码上下分栏、同时可见，代码面板可拖高与折叠（`codeOpen` / `codeHeight`）。
 - 右侧栏不再有标签：AI 对话常驻在上，元素属性检查器（`Inspector`）默认不随选中弹出，可在设置里开启；显式重命名/编辑标签时会临时打开。
-- 系统提示词是**全局设置**（`useAiPrompt`，持久化到 `localStorage` 的 `graph:ai-prompts`）：每个模式（代做/共创/带练/审稿/自定义）一份提示词，模式选择器在对话输入条上，提示词本身在工具栏溢出菜单的「设置…」弹窗里按模式编辑；不按文档拆分。
+- 系统提示词是**全局设置**（`useAiPrompt`，持久化到 `localStorage` 的 `graph:ai-prompts`）：每个工作模式（从0开始/优化/问答）一份提示词，模式选择器在对话输入条上，提示词本身在工具栏溢出菜单的「设置…」弹窗里按模式编辑；不按文档拆分。
 - 文档切换时，运行中的 AI 生成会被中止；未完成的回答不会落盘。AI 对话与撤销历史只在内存中，刷新即丢；文档源码会持久化。
 
 ## 术语与代码映射
@@ -19,7 +19,8 @@
 | 实例列表、当前实例 | `useWorkspace`: `docs[]` + `activeId` | `src/workspace.ts` |
 | 新建 Mermaid 图 | `createDoc(kind?)`（工具栏新建图表 / 标签栏 `+`） | `src/documents.ts` |
 | 切换 Mermaid 图 | `switchTo(id)`（标签栏、文档列表、命令面板） | `src/documents.ts` |
-| 把回答另存为新图 | `createDocFromCode(code)`（双击回答里的图） | `src/documents.ts`、`src/components/AiPanel.tsx` |
+| 把回答另存为新图 | `createDocFromCode(code)`（整体图下方的「另存为新图」按钮） | `src/documents.ts`、`src/components/AiPanel.tsx` |
+| 应用回答的整体图 | `aiApply(turnId)` → `applyCode(code, { record: true })`（整体图下方的「应用」按钮，局部图无按钮） | `src/store.ts`、`src/components/AiPanel.tsx` |
 | 画布、Mermaid 图 | 中央 `CanvasView`（`CanvasPanel`）+ 文档标签栏 | `src/components/CanvasView.tsx`、`src/components/DocumentTabs.tsx` |
 | 代码（Mermaid 源码） | 画布列底部的 `CodePanel` 代码坞 | `src/components/CodePanel.tsx`、`src/layoutStore.ts` |
 | 对话 | 右侧栏常驻的 `AiPanel` | `src/components/AiPanel.tsx`、`src/App.tsx` |
@@ -150,7 +151,7 @@ flowchart TB
 - `src/documents.ts`：`switchTo`、`createDoc`、`createDocFromCode`、`duplicateDoc`、`deleteDoc`、`captureActive`、`adoptBinding`。
 - `src/store.ts`：`swapHistory`、`aiGenerate`/`aiCancel`/`aiClear`、`histories`/`aiThreads`/`aiDrafts`、`aiOpen`。
 - `src/layoutStore.ts`：`codeOpen`/`codeHeight`、`sideOpen`/`paletteOpen`、宽度与抽屉断点。
-- `src/ai/prompt.ts`：提示词模式（代做/共创/带练/审稿/自定义）与各模式默认提示词、持久化与有效值回退。
+- `src/ai/prompt.ts`：工作模式（从0开始/优化/问答）与各模式默认提示词、持久化与有效值回退。
 - `src/components/CodePanel.tsx`：代码坞（编辑器栏、折叠/拖高、预览弹窗）。
 - `src/components/AiPanel.tsx`：右侧栏常驻对话面板（懒加载）。
 - `src/components/SettingsDialog.tsx`：设置弹窗（系统提示词）。

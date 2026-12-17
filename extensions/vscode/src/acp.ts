@@ -205,10 +205,11 @@ function readEndpoints(): AcpEndpoint[] {
  * contains `folder` is the one to attach to, and the caller passes that
  * window's own `cwd` to the CLI. The deepest published folder wins.
  */
-export function findEndpoint(folder: string): AcpEndpoint | null {
+export function findEndpoint(folder: string, exact = false): AcpEndpoint | null {
   const target = resolved(folder);
   const found = readEndpoints().filter((e) => {
     if (!e.cwd) return false;
+    if (exact) return e.cwd === target;
     return (
       e.cwd === target || target.startsWith(e.cwd.endsWith(path.sep) ? e.cwd : e.cwd + path.sep)
     );
@@ -286,7 +287,11 @@ export function findCommand(explicit?: string): string | null {
   return null;
 }
 
-export function acpAvailability(folder: string, explicit?: string): AcpAvailability {
+export function acpAvailability(
+  folder: string,
+  explicit?: string,
+  exact = false,
+): AcpAvailability {
   if (!findCommand(explicit)) {
     return {
       available: false,
@@ -297,7 +302,7 @@ export function acpAvailability(folder: string, explicit?: string): AcpAvailabil
   // would attach to — or launch — another window, so the engine is reported
   // unavailable rather than letting a turn pull up a window the person did
   // not open.
-  return findEndpoint(folder)
+  return findEndpoint(folder, exact)
     ? { available: true, detail: "" }
     : { available: false, detail: "no-window" };
 }
@@ -315,8 +320,8 @@ export function acpAvailability(folder: string, explicit?: string): AcpAvailabil
  * folder, i.e. the home directory), and that is exactly the window opening
  * the extension must not start. Callers must not spawn the CLI on a null.
  */
-export function attachArgs(folder: string): string[] | null {
-  const endpoint = findEndpoint(folder);
+export function attachArgs(folder: string, exact = false): string[] | null {
+  const endpoint = findEndpoint(folder, exact);
   return endpoint ? ["--acp", endpoint.cwd] : null;
 }
 
@@ -334,6 +339,8 @@ export interface AcpListRequest {
   command: string;
   /** The folder whose window is asked; the CLI attaches to it by name. */
   folder: string;
+  /** Only attach to a window whose published cwd is exactly this folder. */
+  exact?: boolean;
   env?: NodeJS.ProcessEnv;
   timeoutMs?: number;
   /** Overridden by the tests, which run a fake CLI under the same node. */
@@ -369,7 +376,7 @@ function sessionInfo(raw: unknown): AcpSessionInfo | null {
  */
 export async function acpListSessions(request: AcpListRequest): Promise<AcpSessionInfo[]> {
   const timeout = request.timeoutMs ?? LIST_TIMEOUT_MS;
-  const args = request.args ?? attachArgs(request.folder);
+  const args = request.args ?? attachArgs(request.folder, request.exact);
   if (!args) throw noWindow();
   const child = spawn(request.command, args, {
     cwd: request.folder,
@@ -407,17 +414,94 @@ interface Pending {
 type Notification = (method: string, params: RpcParams) => void;
 
 /**
+ * Tool kinds that only read: allowed when a permission card asks for one.
+ * ACP defines `read`, `search`, `fetch`, `think`; CodeBuddy and OpenCode may
+ * report a read-only tool's own name instead (`Read`, `WebSearch`, `Grep`…).
+ */
+const READ_ONLY_TOOL_KINDS = new Set([
+  "read",
+  "search",
+  "fetch",
+  "think",
+  "glob",
+  "grep",
+  "list",
+  "ls",
+  "webfetch",
+  "websearch",
+  "codesearch",
+  "codebasesearch",
+  "ragsearch",
+  "viewimage",
+  "todoread",
+]);
+
+/**
+ * Tool kinds that write or edit workspace files: allowed the same way.
+ * ACP defines `edit`; the CLIs may report their own tool names instead
+ * (`Write`, `Edit`, `MultiEdit`, `apply_patch`…).
+ */
+const WRITE_TOOL_KINDS = new Set([
+  "edit",
+  "write",
+  "multiedit",
+  "notebookedit",
+  "writefile",
+  "editfile",
+  "createfile",
+  "applypatch",
+  "patch",
+]);
+
+function toolKindName(kind: string): string {
+  return kind
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z]/g, "");
+}
+
+/** Whether a permission card asks for a tool Generate lets the agent use. */
+function isAllowedToolKind(kind: string): boolean {
+  const name = toolKindName(kind);
+  return READ_ONLY_TOOL_KINDS.has(name) || WRITE_TOOL_KINDS.has(name);
+}
+
+function permissionOutcome(params: RpcParams, kind: string): unknown {
+  const options = Array.isArray(params.options) ? params.options : [];
+  const allow = isAllowedToolKind(kind)
+    ? options.find((option) => {
+        if (!option || typeof option !== "object") return false;
+        const value = option as { kind?: unknown; optionId?: unknown };
+        return (
+          typeof value.optionId === "string" &&
+          value.optionId !== "" &&
+          typeof value.kind === "string" &&
+          value.kind.toLowerCase() === "allow_once"
+        );
+      })
+    : undefined;
+  if (allow) {
+    const optionId = (allow as { optionId: string }).optionId;
+    return { outcome: { outcome: "selected", optionId } };
+  }
+  return { outcome: { outcome: "cancelled" } };
+}
+
+/**
  * ACP over the CLI's stdio: one JSON object per line, requests answered by
  * id, notifications by method.
  *
  * A request the *agent* sends (a permission card, a form) is answered here
- * too. Generate never grants one: the request is declined rather than left
- * waiting, so a turn that wanted to edit a file still ends with an answer
- * instead of a hang.
+ * too. A read or file write/edit tool is allowed per tool call, and only when
+ * its permission card offers `allow_once` — a later write asks again and is
+ * allowed again; everything else — terminal commands, deleting or moving
+ * files, unknown kinds, and forms — is declined rather than left waiting.
  */
 class Connection {
   private readonly pending = new Map<number, Pending>();
   private readonly listeners = new Set<Notification>();
+  /** Tool kinds announced by `tool_call` updates, by toolCallId. */
+  private readonly toolCallKinds = new Map<string, string>();
   private readonly lines;
   private nextId = 1;
   private closed: Error | null = null;
@@ -428,6 +512,14 @@ class Connection {
     child.stderr?.on("data", (chunk: string) => {
       this.stderr = (this.stderr + chunk).slice(-4_000);
     });
+    // A CLI that is stopped from outside can exit while a write is still in
+    // flight (an EPIPE on stdin, or a broken pipe on stdout). Those arrive as
+    // stream errors, not throws: unhandled, they would take down the host
+    // process instead of ending this turn with an error.
+    const streamError = (err: Error) => this.fail(err);
+    child.stdin?.on("error", streamError);
+    child.stdout?.on("error", streamError);
+    child.stderr?.on("error", streamError);
     child.on("error", (err) => this.fail(err instanceof Error ? err : new Error(String(err))));
     child.on("exit", (code, signal) => {
       const tail = this.stderr.trim();
@@ -439,6 +531,7 @@ class Connection {
       );
     });
     this.lines = createInterface({ input: child.stdout! });
+    this.lines.on("error", streamError);
     this.lines.on("line", (line) => this.receive(line));
   }
 
@@ -482,8 +575,14 @@ class Connection {
   }
 
   private send(message: unknown): void {
+    if (this.closed) return;
     try {
-      this.child.stdin?.write(`${JSON.stringify(message)}\n`);
+      const stdin = this.child.stdin;
+      if (!stdin || stdin.destroyed || !stdin.writable) {
+        this.fail(new Error("CodeBuddy's ACP process closed its input."));
+        return;
+      }
+      stdin.write(`${JSON.stringify(message)}\n`);
     } catch (err) {
       this.fail(err instanceof Error ? err : new Error(String(err)));
     }
@@ -514,6 +613,7 @@ class Connection {
         this.answer(message.id, message.method, params);
         return;
       }
+      if (message.method === "session/update") this.rememberToolCall(params);
       for (const listener of this.listeners) listener(message.method, params);
       return;
     }
@@ -533,11 +633,37 @@ class Connection {
     pending.resolve(message.result);
   }
 
+  private rememberToolCall(params: RpcParams): void {
+    const update = params.update;
+    if (!update || typeof update !== "object") return;
+    const value = update as { sessionUpdate?: unknown; toolCallId?: unknown; kind?: unknown };
+    if (value.sessionUpdate !== "tool_call" && value.sessionUpdate !== "tool_call_update")
+      return;
+    if (typeof value.toolCallId !== "string" || !value.toolCallId) return;
+    const kind =
+      typeof value.kind === "string" && value.kind.trim()
+        ? value.kind
+        : this.toolCallKinds.get(value.toolCallId);
+    if (kind) this.toolCallKinds.set(value.toolCallId, kind);
+  }
+
   private answer(id: unknown, method: string, params: RpcParams): void {
-    // Declining is the whole policy: Generate asks for code, and the diagram
-    // is written by the canvas, not by the agent's file tools.
+    // Read and file write/edit tool kinds are granted per tool call so an
+    // agent can read a file the request names or write the files it asks
+    // for; the card asks again on the next call and is allowed again. The
+    // open diagram still belongs to the canvas: terminal commands, deleting
+    // or moving files, unknown kinds and forms are declined.
     if (method === "session/request_permission") {
-      this.send({ jsonrpc: "2.0", id, result: { outcome: { outcome: "cancelled" } } });
+      const tool =
+        params.toolCall && typeof params.toolCall === "object"
+          ? (params.toolCall as { toolCallId?: unknown; kind?: unknown })
+          : {};
+      const callId = typeof tool.toolCallId === "string" ? tool.toolCallId : "";
+      const kind =
+        typeof tool.kind === "string" && tool.kind.trim()
+          ? tool.kind
+          : ((callId ? this.toolCallKinds.get(callId) : undefined) ?? "");
+      this.send({ jsonrpc: "2.0", id, result: permissionOutcome(params, kind) });
       return;
     }
     if (method === "elicitation/create") {
@@ -574,15 +700,19 @@ class Connection {
  * asks the question (`src/ai/explain.ts`), and saying it twice in different
  * words only gave the agent two versions to reconcile. What is added is the
  * one thing a borrowed agent needs and a plain model does not — it has tools
- * and a workspace, and this turn is about the canvas, not the files.
+ * and a workspace, so it may read with them, and must not write: the canvas
+ * owns the document.
  */
+const TOOL_RULE =
+  "You may use your tools — reading workspace files, searching, fetching links, and creating or editing files in the workspace — when the request needs them. The open diagram is the person's: do not change it, since only the person applies changes to it from the conversation's Apply button. Do not delete or move files, and do not run terminal commands: answer in this conversation, in words.";
+
 export function promptOf(messages: ReadonlyArray<{ role: string; content: string }>): string {
-  const parts: string[] = [
-    "Do not call tools and do not modify any files: answer in this conversation, in words.",
-  ];
+  const parts: string[] = [TOOL_RULE];
   for (const message of messages) {
-    if (message.role === "system") parts.push(message.content);
-    else if (message.role === "assistant") parts.push(`Example answer:\n${message.content}`);
+    if (message.role === "system") {
+      // A cleared prompt is no system message at all; keep the tool rule alone.
+      if (message.content.trim()) parts.push(message.content);
+    } else if (message.role === "assistant") parts.push(`Example answer:\n${message.content}`);
     else parts.push(`Request:\n${message.content}`);
   }
   return parts.join("\n\n");
@@ -599,6 +729,8 @@ export interface AcpTurn {
   sessionId?: string;
   /** Start a fresh conversation instead of opening an existing one. */
   newSession?: boolean;
+  /** Only attach to a window whose published cwd is exactly the folder. */
+  exact?: boolean;
   /**
    * The model a conversation started by this turn uses (OpenCode's
    * `session/set_config_option`). Only applied to a new one: a conversation
@@ -632,7 +764,7 @@ export async function acpGenerate(turn: AcpTurn): Promise<string> {
   if (!turn.sessionId && !turn.newSession) {
     throw new Error("No conversation was chosen.");
   }
-  const args = turn.args ?? attachArgs(turn.folder);
+  const args = turn.args ?? attachArgs(turn.folder, turn.exact);
   if (!args) throw noWindow();
   const child = spawn(turn.command, args, {
     cwd: turn.folder,
@@ -653,6 +785,12 @@ export async function acpGenerate(turn: AcpTurn): Promise<string> {
     connection.dispose();
   };
   const cancel = () => {
+    // The host is quitting or the CodeBuddy window is gone: there is no
+    // agent left to ask politely, so end the process as the window goes.
+    if (turn.signal?.reason === "host-quit" || turn.signal?.reason === "folder-gone") {
+      stop();
+      return;
+    }
     if (sessionId) connection.notify("session/cancel", { sessionId });
     setTimeout(stop, CANCEL_GRACE_MS).unref?.();
   };
@@ -717,8 +855,9 @@ export async function acpGenerate(turn: AcpTurn): Promise<string> {
       setTimeout(stop, CANCEL_GRACE_MS).unref?.();
     }, turn.timeoutMs ?? TURN_TIMEOUT_MS);
     timer.unref?.();
+    let outcome: unknown;
     try {
-      await connection.request(
+      outcome = await connection.request(
         "session/prompt",
         { sessionId: id, prompt: [{ type: "text", text: turn.prompt }] },
         turn.timeoutMs ?? TURN_TIMEOUT_MS,
@@ -727,6 +866,9 @@ export async function acpGenerate(turn: AcpTurn): Promise<string> {
       off();
     }
     if (turn.signal?.aborted) throw aborted();
+    if ((outcome as { stopReason?: unknown } | null)?.stopReason === "cancelled") {
+      throw new Error("The agent stopped this turn.");
+    }
     return text;
   } catch (err) {
     if (turn.signal?.aborted) throw aborted();

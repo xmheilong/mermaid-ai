@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useGraphStore } from "../store";
 import { fakeProvider } from "./fake";
 import { splitAnswer } from "./answer";
-import { DEFAULT_SYSTEM_PROMPT, PROMPT_PRESETS, useAiPrompt } from "./prompt";
+import { PROMPT_PRESETS, useAiPrompt } from "./prompt";
 import { DEFAULT_AI_MODEL } from "./types";
 
 const START = "flowchart TD\n  a[Start] --> b[Done]\n";
@@ -78,9 +78,25 @@ describe("the Generate conversation slice", () => {
 
   it("splits its answer into words and the diagram it proposes", async () => {
     await useGraphStore.getState().aiGenerate("make the checkout clearer");
-    const { prose, code } = splitAnswer(useGraphStore.getState().aiTurns[0].answer);
+    const { prose, local, code } = splitAnswer(useGraphStore.getState().aiTurns[0].answer);
     expect(prose).toContain("Here is the shape");
+    expect(local?.startsWith("flowchart TD")).toBe(true);
     expect(code?.startsWith("flowchart TD")).toBe(true);
+  });
+
+  it("applies the whole block on request and records undo", async () => {
+    await useGraphStore.getState().aiGenerate("make the checkout clearer");
+    const turn = useGraphStore.getState().aiTurns[0];
+    await useGraphStore.getState().aiApply(turn.id);
+    const applied = useGraphStore.getState();
+    expect(applied.code).not.toBe(START);
+    expect(applied.code).toContain("Decide");
+    // The original drawing is one plain undo away.
+    await useGraphStore.getState().undo();
+    expect(useGraphStore.getState().code).toBe(START);
+    // After undo, the same answer can be applied again.
+    await useGraphStore.getState().aiApply(turn.id);
+    expect(useGraphStore.getState().code).toContain("Decide");
   });
 
   it("does not show the model the positions comment", async () => {
@@ -115,9 +131,9 @@ describe("the Generate conversation slice", () => {
     const generate = vi.spyOn(fakeProvider, "generate");
     const prompts = {
       ...useAiPrompt.getState().prompts,
-      custom: "Answer as a terse checklist.",
+      qa: "Answer as a terse checklist.",
     };
-    useAiPrompt.setState({ mode: "custom", prompts });
+    useAiPrompt.setState({ mode: "qa", prompts });
     try {
       await useGraphStore.getState().aiGenerate("why?");
       expect(generate.mock.calls[0][0][0]).toMatchObject({
@@ -126,23 +142,44 @@ describe("the Generate conversation slice", () => {
       });
     } finally {
       useAiPrompt.setState({
-        mode: "custom",
-        prompts: { ...useAiPrompt.getState().prompts, custom: DEFAULT_SYSTEM_PROMPT },
+        mode: "optimize",
+        prompts: { ...useAiPrompt.getState().prompts, qa: PROMPT_PRESETS.qa },
       });
     }
   });
 
   it("asks with the preset prompt of the mode the composer is on", async () => {
     const generate = vi.spyOn(fakeProvider, "generate");
-    useAiPrompt.setState({ mode: "teach" });
+    useAiPrompt.setState({ mode: "create" });
     try {
       await useGraphStore.getState().aiGenerate("why?");
       expect(generate.mock.calls[0][0][0]).toMatchObject({
         role: "system",
-        content: PROMPT_PRESETS.teach,
+        content: PROMPT_PRESETS.create,
       });
     } finally {
-      useAiPrompt.setState({ mode: "custom" });
+      useAiPrompt.setState({ mode: "optimize" });
+    }
+  });
+
+  it("attaches the document only in optimize, never in create or qa", async () => {
+    const generate = vi.spyOn(fakeProvider, "generate");
+    try {
+      useAiPrompt.setState({ mode: "optimize" });
+      await useGraphStore.getState().aiGenerate("why?");
+      expect(generate.mock.calls[0][0][1].content).toContain(START.trim());
+
+      useAiPrompt.setState({ mode: "create" });
+      await useGraphStore.getState().aiGenerate("draw a new one");
+      expect(generate.mock.calls[1][0][1].content).toBe("draw a new one");
+
+      useAiPrompt.setState({ mode: "qa" });
+      await useGraphStore.getState().aiGenerate("what is a subgraph?");
+      const qaChat = generate.mock.calls[2][0];
+      expect(qaChat).toHaveLength(1);
+      expect(qaChat[0]).toMatchObject({ role: "user", content: "what is a subgraph?" });
+    } finally {
+      useAiPrompt.setState({ mode: "optimize" });
     }
   });
 

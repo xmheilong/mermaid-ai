@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { buildExplainChat, explainDiagram } from "./explain";
-import { DEFAULT_SYSTEM_PROMPT } from "./prompt";
 import {
   DEFAULT_AI_MODEL,
   type AiProvider,
@@ -41,7 +40,7 @@ describe("explainDiagram", () => {
     expect(answer).toBe("两个节点，顺序执行。");
     expect(seen.chat?.[0].role).toBe("system");
     const system = seen.chat?.[0].content ?? "";
-    expect(system).toMatch(/as prose/i);
+    expect(system).toMatch(/without changing it/i);
     // The answer may propose a diagram, but the prompt says plainly that it
     // is displayed and never applied, and that the canvas is the person's.
     expect(system).toMatch(/never say you changed/i);
@@ -70,10 +69,10 @@ describe("explainDiagram", () => {
     expect(seen.chat?.[0].content).toBe("Answer in one short sentence.");
   });
 
-  it("falls back to the built-in prompt when the custom one is blank", async () => {
+  it("sends no system message when the custom prompt is blank", async () => {
     const { provider: p, seen } = provider("ok");
     await explainDiagram({ ...REQUEST, systemPrompt: "   " }, p);
-    expect(seen.chat?.[0].content).toBe(DEFAULT_SYSTEM_PROMPT);
+    expect(seen.chat?.map((m) => m.role)).toEqual(["user"]);
   });
 });
 
@@ -81,5 +80,17 @@ describe("buildExplainChat", () => {
   it("says the diagram is empty instead of sending nothing", () => {
     const chat = buildExplainChat({ ...REQUEST, code: "   " });
     expect(chat[1].content).toContain("(the diagram is empty)");
+  });
+
+  it("sends only the request when the mode asks for no document", () => {
+    const chat = buildExplainChat({
+      ...REQUEST,
+      attachDocument: false,
+      code: REQUEST.code,
+      request: "what is a subgraph?",
+    });
+    expect(chat[1].content).toBe("what is a subgraph?");
+    expect(chat[1].content).not.toContain("The open document");
+    expect(chat[1].content).not.toContain(REQUEST.code);
   });
 });
